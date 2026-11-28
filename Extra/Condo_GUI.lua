@@ -1,3 +1,4 @@
+-- [[ No longer needed really, but used to destroy those GOAT condo games (specifically targetting Receb Games). ]] --
 if not game:IsLoaded() then game.Loaded:Wait() end
 local g = getgenv()
 if not getgenv().GlobalEnvironmentFramework_Initialized then
