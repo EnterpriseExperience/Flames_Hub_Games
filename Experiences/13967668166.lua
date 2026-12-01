@@ -12,44 +12,12161 @@ if not game:IsLoaded() then
 end
 
 -- [[     INITIALIZATION (Roblox Environment)     ]] --
-local function valid_t(t) if t and typeof(t) == "table" then return t end; return false end
+local g = {}
+local Raw_Version = "V10.0.0"
+g.Script_Version = tostring(Raw_Version).."-LifeHub"
 local In_Studio = false
-local g
 -- [[ Really secure checking below. ]] --
-if game:GetService("RunService"):IsStudio() then
-    g = valid_t(_G) or {}
-    In_Studio = true
-else
-    g = valid_t(getgenv and getgenv()) or valid_t(_G) or {}
-end
+if game:GetService("RunService"):IsStudio() then In_Studio = true end
 wait(0.25)
 if game:GetService("RunService"):IsServer() then warn("This script can only be run on the client."); return end
 if game.PlaceId ~= 13967668166 and game.PlaceId ~= 99644611200703 and game.PlaceId ~= 99154507657228 then
-    if g.notify and typeof(g.notify) == "function" then
-        return g.notify("Error", "This game isn't allowed to run with this script (only: Life Together RP (main), Ski Resort, and Bora Bora).", 30)
-    else
-        return warn("This game isn't allowed to run with this script (only: Life Together RP (main), Ski Resort, and Bora Bora).")
-    end
+    warn("This game isn't allowed to run with this script (only: Life Together RP (main), Ski Resort, and Bora Bora).")
+    return 
 end
 wait(0.1)
-local blank_F = g.blank_function or g.blankfunction or function(...) return ... end
+local blank_F = function(...) return ... end
+local blank_T = function() return {} end
 local cloneref = typeof(cloneref) == "function" and cloneref or function(instance) return instance end
 -- [[ Should no longer break in Roblox Studio. 😈🚬 ]] --
 local http_game
+local http_get
 if In_Studio then
     http_game = blank_F
 else
-    http_game = (g["game"] or game)["HttpGet"]
-    g.http_get = function(url) return http_game(game, url) end
+    http_game = game["HttpGet"]
+    http_get = function(url) return http_game(game, url) end
 end
 wait(0.1)
-local StarterGui = g.StarterGui or cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")
-local Raw_Version = "V9.4.5"
-g.Script_Version = tostring(Raw_Version).."-LifeHub"
-local Players = g.Players or cloneref and cloneref(game:GetService("Players")) or game:GetService("Players") -- up here to let everything load first.
-local localPlayer = g.LocalPlayer or Players.LocalPlayer or Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+g.get_or_set = function(name, value)
+    if rawget and rawset and typeof(rawget) == "function" and typeof(rawset) == "function" then
+        local existing = rawget(g, name)
+        if existing == nil then
+            rawset(g, name, value)
+            return value
+        end
+        return existing
+    end
+
+    local existing = g[name]
+    if existing == nil then
+        g[name] = value
+        return value
+    end
+
+    return existing
+end
+local StarterGui = cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")
+local Players = cloneref and cloneref(game:GetService("Players")) or game:GetService("Players") -- up here to let everything load first.
+local localPlayer = Players.LocalPlayer or Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
 local speaker = localPlayer
+local LocalPlayer = localPlayer
 if In_Studio and script.Parent ~= StarterGui then script.Parent = StarterGui end
+local RunService = cloneref and cloneref(game:GetService("RunService")) or game:GetService("RunService")
+local Workspace = cloneref and cloneref(game:GetService("Workspace")) or game:GetService("Workspace")
+local TextChatService = cloneref and cloneref(game:GetService("TextChatService")) or game:GetService("TextChatService")
+local UserInputService = cloneref and cloneref(game:GetService("UserInputService")) or game:GetService("UserInputService")
+local CoreGui = cloneref and cloneref(game:GetService("CoreGui")) or game:GetService("CoreGui")
+local SoundService = cloneref and cloneref(game:GetService("SoundService")) or game:GetService("SoundService")
+local avatar_editor = cloneref and cloneref(game:GetService("AvatarEditorService")) or game:GetService("AvatarEditorService")
+local ReplicatedStorage = cloneref and cloneref(game:GetService("ReplicatedStorage")) or game:GetService("ReplicatedStorage")
+local TweenService = cloneref and cloneref(game:GetService("TweenService")) or game:GetService("TweenService")
+local Chat = cloneref and cloneref(game:GetService("Chat")) or game:GetService("Chat")
+local RobloxReplicatedStorage = cloneref and cloneref(game:GetService("RobloxReplicatedStorage")) or game:GetService("RobloxReplicatedStorage")
+local HttpService = cloneref and cloneref(game:GetService("HttpService")) or game:GetService("HttpService")
+local Debris = cloneref and cloneref(game:GetService("Debris")) or game:GetService("Debris")
+local Lighting = cloneref and cloneref(game:GetService("Lighting")) or game:GetService("Lighting")
+local TextService = cloneref and cloneref(game:GetService("TextService")) or game:GetService("TextService")
+local VirtualUser = cloneref and cloneref(game:GetService("VirtualUser")) or game:GetService("VirtualUser")
+local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or game:GetService("StarterPlayer")
+local TeleportService = cloneref and cloneref(game:GetService("TeleportService")) or game:GetService("TeleportService")
+local StarterPack = cloneref and cloneref(game:GetService("StarterPack")) or game:GetService("StarterPack")
+local Player_Scripts = speaker:FindFirstChildOfClass("PlayerScripts") or speaker:FindFirstChildWhichIsA("PlayerScripts")
+local Starter_Player_Scripts = StarterPlayer.StarterPlayerScripts
+local UIS = UserInputService
+local me = LocalPlayer or speaker or Players.LocalPlayer
+local plr = me
+local lighting = Lighting
+local work = Workspace
+local player_gui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:FindFirstChildWhichIsA("PlayerGui")
+local uis = UserInputService
+local ts  = TweenService
+local rs  = RunService
+local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local isMobile = IsMobile
+local Is_Mobile = IsMobile
+local parent_gui = (get_hidden_gui and get_hidden_gui()) or (gethui and gethui()) or CoreGui
+local service_cache = {} :: {[string]: any}
+local ControlModule
+if UserInputService.TouchEnabled then ControlModule = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"):WaitForChild("ControlModule")) end
+local function easy_wrapper(s)
+    local service_map = {
+        ["runservice"]             = "RunService",
+        ["players"]                = "Players",
+        ["userinputservice"]       = "UserInputService",
+        ["tweenservice"]           = "TweenService",
+        ["httpservice"]            = "HttpService",
+        ["marketplaceservice"]     = "MarketplaceService",
+        ["coregui"]                = "CoreGui",
+        ["starterplayer"]          = "StarterPlayer",
+        ["startergui"]             = "StarterGui",
+        ["starterpack"]            = "StarterPack",
+        ["workspace"]              = "Workspace",
+        ["replicatedstorage"]      = "ReplicatedStorage",
+        ["chat"]                   = "Chat",
+        ["teams"]                  = "Teams",
+        ["soundservice"]           = "SoundService",
+        ["pathfindingservice"]     = "PathfindingService",
+        ["physicsservice"]         = "PhysicsService",
+        ["textservice"]            = "TextService",
+        ["textchatservice"]        = "TextChatService",
+        ["virtualuser"]            = "VirtualUser",
+        ["guiservice"]             = "GuiService",
+        ["contextactionservice"]   = "ContextActionService",
+        ["contentprovider"]        = "ContentProvider",
+        ["badgeservice"]           = "BadgeService",
+        ["datastoreservice"]       = "DataStoreService",
+        ["groupservice"]           = "GroupService",
+        ["insertservice"]          = "InsertService",
+        ["localizationservice"]    = "LocalizationService",
+        ["logservice"]             = "LogService",
+        ["memorystoreservice"]     = "MemoryStoreService",
+        ["messagingservice"]       = "MessagingService",
+        ["notificationservice"]    = "NotificationService",
+        ["policyservice"]          = "PolicyService",
+        ["socialservice"]          = "SocialService",
+        ["stats"]                  = "Stats",
+        ["teleportservice"]        = "TeleportService",
+        ["vrservice"]              = "VRService",
+        ["scriptcontext"]          = "ScriptContext",
+        ["rendersettings"]         = "RenderSettings",
+        ["selection"]              = "Selection",
+        ["testservice"]            = "TestService",
+        ["lighting"]               = "Lighting",
+        ["collectionservice"]      = "CollectionService",
+        ["debris"]                 = "Debris",
+        ["geometryservice"]        = "GeometryService",
+        ["replicatedfirst"]        = "ReplicatedFirst",
+        ["assetservice"]           = "AssetService",
+        ["hapticservice"]          = "HapticService",
+        ["userservice"]            = "UserService",
+        ["proximatepromptservice"] = "ProximityPromptService",
+        ["avatareditservice"]      = "AvatarEditorService",
+        ["analyticsservice"]       = "AnalyticsService",
+    }
+
+    local instance
+    local service_name
+    if typeof(s) == "Instance" then
+        instance = s
+    elseif type(s) == "string" then
+        local normalized = s:lower():gsub("%s+", "")
+        if service_cache[normalized] then return service_cache[normalized] end
+        service_name = service_map[normalized]
+        if not service_name then
+            warn("[easy_wrapper]: unknown service -> " .. tostring(s))
+            return nil
+        end
+        local ok, result = pcall(function() return game:GetService(service_name) end)
+        if not ok or not result then
+            warn("[easy_wrapper]: GetService failed -> " .. tostring(service_name))
+            return nil
+        end
+        instance = result
+    else
+        warn("[easy_wrapper]: invalid argument type -> " .. tostring(typeof(s)))
+        return nil
+    end
+
+    if cloneref and typeof(cloneref) == "function" then
+        local ok, cloned = pcall(cloneref, instance)
+        if ok and cloned then instance = cloned end
+    end
+
+    if service_name then
+        service_cache[service_name:lower():gsub("%s+", "")] = instance
+        g[service_name] = instance
+    end
+    return instance
+end
+wait(0.1)
+easy_wrapper("Players")
+easy_wrapper("Workspace")
+easy_wrapper("HttpService")
+easy_wrapper("CoreGui")
+easy_wrapper("RunService")
+easy_wrapper("UserInputService")
+easy_wrapper("TweenService")
+easy_wrapper("MarketplaceService")
+easy_wrapper("TeleportService")
+easy_wrapper("ReplicatedStorage")
+easy_wrapper("StarterPlayer")
+easy_wrapper("StarterGui")
+easy_wrapper("Lighting")
+easy_wrapper("CollectionService")
+easy_wrapper("TextChatService")
+easy_wrapper("SoundService")
+easy_wrapper("PathfindingService")
+easy_wrapper("GuiService")
+easy_wrapper("ContextActionService")
+easy_wrapper("Debris")
+easy_wrapper("Chat")
+easy_wrapper("VRService")
+local roblox_hidden_gui_location = nil
+local has_gethui = (typeof(gethui) == "function")
+local has_gethidden = (typeof(get_hidden_gui) == "function")
+if not has_gethui and not has_gethidden and not roblox_hidden_gui_location then
+	if not roblox_hidden_gui_location then
+		for _, v in ipairs(CoreGui:GetChildren()) do
+			if v:IsA("ScreenGui") and v.Name == "RobloxGui" then
+				roblox_hidden_gui_location = v
+			end
+		end
+	end
+end
+
+g.colors = {
+	Color3.fromRGB(255,255,255),
+	Color3.fromRGB(128,128,128),
+	Color3.fromRGB(0,0,0),
+	Color3.fromRGB(0,0,255),
+	Color3.fromRGB(0,255,0),
+	Color3.fromRGB(0,255,255),
+	Color3.fromRGB(255,165,0),
+	Color3.fromRGB(139,69,19),
+	Color3.fromRGB(255,255,0),
+	Color3.fromRGB(50,205,50),
+	Color3.fromRGB(255,0,0),
+	Color3.fromRGB(255,155,172),
+	Color3.fromRGB(128,0,128),
+}
+
+local rgb_conns = {}
+local rgb_global_conn = nil
+local rgb_color_map = {
+    red = Color3.fromRGB(255,0,0),
+    darkred = Color3.fromRGB(139,0,0),
+    green = Color3.fromRGB(0,255,0),
+    darkgreen = Color3.fromRGB(0,100,0),
+    lime = Color3.fromRGB(50,205,50),
+    blue = Color3.fromRGB(0,0,255),
+    darkblue = Color3.fromRGB(0,0,139),
+    lightblue = Color3.fromRGB(173,216,230),
+    skyblue = Color3.fromRGB(135,206,235),
+    white = Color3.fromRGB(255,255,255),
+    black = Color3.fromRGB(0,0,0),
+    gray = Color3.fromRGB(128,128,128),
+    lightgray = Color3.fromRGB(211,211,211),
+    darkgray = Color3.fromRGB(64,64,64),
+    yellow = Color3.fromRGB(255,255,0),
+    gold = Color3.fromRGB(255,215,0),
+    orange = Color3.fromRGB(255,165,0),
+    darkorange = Color3.fromRGB(255,140,0),
+    purple = Color3.fromRGB(128,0,128),
+    violet = Color3.fromRGB(238,130,238),
+    indigo = Color3.fromRGB(75,0,130),
+    pink = Color3.fromRGB(255,105,180),
+    hotpink = Color3.fromRGB(255,20,147),
+    cyan = Color3.fromRGB(0,255,255),
+    teal = Color3.fromRGB(0,128,128),
+    brown = Color3.fromRGB(139,69,19),
+    tan = Color3.fromRGB(210,180,140),
+    magenta = Color3.fromRGB(255,0,255),
+    coral = Color3.fromRGB(255,127,80),
+    salmon = Color3.fromRGB(250,128,114)
+}
+
+local rgb_color_index = {}
+do
+    local i = 1
+    for name in pairs(rgb_color_map) do
+        rgb_color_index[i] = name
+        i = i + 1
+    end
+end
+
+local ensure_global_loop
+ensure_global_loop = function()
+    if rgb_global_conn then return end
+    rgb_global_conn = RunService.RenderStepped:Connect(function(dt)
+        local any = false
+        for _, data in pairs(rgb_conns) do
+            if data and data.obj then
+                any = true
+                if not data.paused then
+                    data.hue = (data.hue + (dt * data.speed)) % 1
+                    data.obj.BackgroundColor3 = Color3.fromHSV(data.hue, 1, 1)
+                end
+            end
+        end
+        if not any then
+            rgb_global_conn:Disconnect()
+            rgb_global_conn = nil
+        end
+    end)
+end
+
+local function resolve_color(input)
+    local color
+    if typeof(input) == "string" then
+        color = rgb_color_map[input:lower()]
+    elseif typeof(input) == "number" then
+        local cname = rgb_color_index[input]
+        if cname then color = rgb_color_map[cname] end
+    elseif typeof(input) == "Color3" then
+        color = input
+    end
+    if not color then
+        local keys = {}
+        for k in pairs(rgb_color_map) do keys[#keys+1] = k end
+        color = rgb_color_map[keys[math.random(1, #keys)]]
+    end
+    return color
+end
+
+local function _flowrgb(name, speed, obj, toggle)
+    if toggle == false then
+        rgb_conns[name] = nil
+        return
+    end
+    rgb_conns[name] = { obj = obj, speed = speed, hue = 0, paused = false }
+    ensure_global_loop()
+end
+
+local function _toggle_rgb(name, state)
+    local data = rgb_conns[name]
+    if data then data.paused = state end
+end
+
+local function _toggle_all_rgb(state)
+    for _, data in pairs(rgb_conns) do
+        if data then data.paused = state end
+    end
+end
+
+local function _set_rgb_color_smart(name, input)
+    local data = rgb_conns[name]
+    if not data or not data.obj then return end
+    data.obj.BackgroundColor3 = resolve_color(input)
+end
+
+local function _set_all_rgb_color_smart(input)
+    local color = resolve_color(input)
+    for _, data in pairs(rgb_conns) do
+        if data and data.obj then
+            data.obj.BackgroundColor3 = color
+        end
+    end
+end
+
+local function _set_all_rgb_color(color)
+    for _, data in pairs(rgb_conns) do
+        if data and data.obj then
+            data.obj.BackgroundColor3 = color
+        end
+    end
+end
+
+local function _type_chooser(value)
+    local ok, result = pcall(function() return typeof(value) end)
+    if ok and result then return result end
+    local ok2, result2 = pcall(function() return type(value) end)
+    if ok2 and result2 then return result2 end
+    return nil
+end
+task.wait(0.1)
+local aliases = {
+    rs = "ReplicatedStorage",
+    rf = "ReplicatedFirst",
+    ws = "Workspace",
+    works = "Workspace",
+    player = "Players",
+    plr = "Players",
+    plrs = "Players",
+    ts = "TweenService",
+    uis = "UserInputService",
+    aes = "AvatarEditorService",
+    rrs = "RobloxReplicatedStorage"
+}
+
+local virtuals = {lp = true, localplayer = true, localplr = true, lplr = true}
+local function levenshtein(a, b)
+    a = a:lower()
+    b = b:lower()
+    local len_a, len_b = #a, #b
+    if len_a == 0 then return len_b end
+    if len_b == 0 then return len_a end
+    local matrix = {}
+    for i = 0, len_a do matrix[i] = {[0] = i} end
+    for j = 0, len_b do matrix[0][j] = j end
+    for i = 1, len_a do
+        for j = 1, len_b do
+        local cost = (a:sub(i,i) == b:sub(j,j)) and 0 or 1
+        matrix[i][j] = math.min(
+            matrix[i-1][j] + 1,
+            matrix[i][j-1] + 1,
+            matrix[i-1][j-1] + cost
+        )
+        end
+    end
+
+    return matrix[len_a][len_b]
+end
+
+local function resolve_service(input)
+    if not input then return nil end
+    local lowered = tostring(input):lower()
+    if aliases[lowered] then return aliases[lowered] end
+    local children = game:GetChildren()
+    for _, svc in ipairs(children) do
+        if svc.Name:lower() == lowered then
+            return svc.Name
+        end
+    end
+
+    for _, svc in ipairs(children) do
+        if svc.Name:lower():find(lowered, 1, true) then
+            return svc.Name
+        end
+    end
+
+    local best_name
+    local best_score = math.huge
+
+    for _, svc in ipairs(children) do
+        local score = levenshtein(lowered, svc.Name:lower())
+        if score < best_score then
+            best_score = score
+            best_name = svc.Name
+        end
+    end
+
+    if best_score <= 4 then return best_name end
+    return nil
+end
+
+local function fetch_value(name)
+    if not name then return nil end
+    local lowered = tostring(name):lower()
+    if virtuals[lowered] then
+        local ok, players = pcall(function() return service_cache["Players"] end)
+        if not ok or not players then return nil end
+        local lp = players.LocalPlayer
+        if lp then return lowered, lp end
+        return nil
+    end
+
+    local resolved = resolve_service(name)
+    if not resolved then return nil end
+    local ok, svc = pcall(function() return game:GetService(resolved) end)
+    if not ok or not svc then return nil end
+    if cloneref and typeof(cloneref) == "function" then
+        local success, cloned = pcall(function() return cloneref(svc) end)
+        if success and cloned then svc = cloned end
+    end
+    return resolved, svc
+end
+
+if setmetatable and getmetatable and rawget and rawset then
+    if not getmetatable(service_cache) then
+        setmetatable(service_cache, {
+            __index = function(self, key)
+                local existing = rawget(self, key)
+                if existing then return existing end
+                local resolved_key, value = fetch_value(key)
+                if not value then return nil end
+                rawset(self, key, value)
+                if resolved_key and resolved_key ~= key then rawset(self, resolved_key, value) end
+                return value
+            end
+        })
+    end
+
+    local function _safe_wrapper(name)
+        if not name then return nil end
+        return service_cache[name]
+    end
+else
+    local function _safe_wrapper(name)
+        if not name then return nil end
+        if service_cache[name] then return service_cache[name] end
+        local resolved_key, value = fetch_value(name)
+        if not value then return nil end
+        service_cache[name] = value
+        if resolved_key and resolved_key ~= name then service_cache[resolved_key] = value end
+        return value
+    end
+end
+
+local function resolve_property(map, search)
+    local search_lower = search:lower()
+    local matches = {}
+    for _, prop_name in ipairs(map) do
+        if prop_name:lower():find(search_lower) then
+            table.insert(matches, prop_name)
+        end
+    end
+
+    return matches
+end
+
+local FL = {}
+FL._connections = {}
+FL.modules = {}
+FL.module_utils = {}
+FL.table_lib = {}
+FL.disconnect = function(name)
+    if type(name) ~= "string" then return end
+    if type(FL._connections) ~= "table" then return end
+    local list = FL._connections[name]
+    FL._connections[name] = nil
+    if type(list) ~= "table" then return end
+    local current = coroutine.running()
+    for _, item in ipairs(list) do
+        if typeof(item) == "RBXScriptConnection" then
+            if item.Connected then pcall(item.Disconnect, item) end
+        elseif type(item) == "thread" then
+            if item ~= current and coroutine.status(item) ~= "dead" then pcall(task.cancel, item) end
+        end
+    end
+end
+
+FL.connect = function(name, connection)
+    if type(name) ~= "string" then return end
+    if typeof(connection) ~= "RBXScriptConnection" then return end
+    if type(FL._connections) ~= "table" then FL._connections = {} end
+    FL.disconnect(name)
+    FL._connections[name] = {connection}
+    return connection
+end
+
+FL.spawn = function(name, mode, ...)
+    if type(name) ~= "string" or type(mode) ~= "string" then return end
+    if type(FL._connections) ~= "table" then FL._connections = {} end
+    if FL._connections[name] ~= nil and type(FL.disconnect) == "function" then FL.disconnect(name) end
+    local args = table.pack(...)
+    local thread
+    if mode == "spawn" or mode == "defer" or mode == "wrap" then
+        local func = args[1]
+        if type(func) ~= "function" then warn(("[FL.spawn] mode '%s' expects function at arg 3, got %s"):format(mode, type(func)), 2) end
+        if mode == "spawn" then
+            thread = task.spawn(func, table.unpack(args, 2, args.n))
+        elseif mode == "defer" then
+            thread = task.defer(func, table.unpack(args, 2, args.n))
+        elseif mode == "wrap" then
+            thread = coroutine.create(func)
+            coroutine.resume(thread, table.unpack(args, 2, args.n))
+        end
+    elseif mode == "delay" then
+        local delay_time = args[1]
+        local func       = args[2]
+        if type(delay_time) ~= "number" then warn(("[FL.spawn] delay mode expects number at arg 3, got %s — args may be swapped"):format(type(delay_time)), 2) end
+        if type(func) ~= "function" then warn(("[FL.spawn] delay mode expects function at arg 4, got %s"):format(type(func)), 2) end
+        local rest_count = args.n - 2
+        if rest_count > 0 then
+            thread = task.delay(delay_time, func, table.unpack(args, 3, args.n))
+        else
+            thread = task.delay(delay_time, func)
+        end
+    else
+        warn(("[FL.spawn] unknown mode '%s'"):format(tostring(mode)), 2)
+    end
+
+    local bucket = FL._connections[name]
+    if type(bucket) ~= "table" then bucket = {}; FL._connections[name] = bucket end
+    table.insert(bucket, thread)
+    return thread
+end
+
+FL.is_thread_alive = function(input)
+    if type(input) == "thread" then
+        local ok, status = pcall(coroutine.status, input)
+        if not ok then return false end
+        return status ~= "dead"
+    end
+
+    if type(input) == "string" then
+        local list = FL._connections[input]
+        if not list then return false end
+        for _, item in ipairs(list) do
+            if type(item) == "thread" then
+                local ok, status = pcall(coroutine.status, item)
+                if ok and status ~= "dead" then return true end
+            end
+        end
+        return false
+    end
+
+    return false
+end
+
+FL.is_alive = function(name)
+    local list = FL._connections[name]
+    if not list then return false end
+    for _, item in ipairs(list) do
+        if typeof(item) == "RBXScriptConnection" then
+            if item.Connected then return true end
+        elseif type(item) == "thread" then
+            if FL.is_thread_alive(item) then return true end
+        end
+    end
+    return false
+end
+
+FL.safe_func = function(...)
+    for i = 1, select("#", ...) do
+        local f = select(i, ...)
+        local ok, t = pcall(typeof, f)
+        if ok and t == "function" then return f end
+    end
+    return function() end
+end
+
+FL.wait = function(t)
+    if not t or t <= 0 then RunService.Heartbeat:Wait(); return end
+    local ok = pcall(task.wait, t)
+    if not ok then RunService.Heartbeat:Wait() end
+end
+
+FL.cleanup_all = function()
+    for name in pairs(FL._connections) do FL.disconnect(name) end
+end
+
+FL.modules.chat_filter_override = {
+    enabled = false,
+    _encoded_patterns = {
+        "c2hpdA==", "ZnVjaw==", "YXNz", "YmlhdGNo", "ZGFtbg==",
+        "Y3JhcA==", "aGVsbA==", "YmFzdGFyZA==", "ZGljaw==", "cGlzcw==",
+        "Y3VudA==", "Y29jaw==", "ZmFn", "c2x1dA==", "d2hvcmU=",
+        "bmln", "cmV0YXJk", "cmFwZQ==", "a2lsbCB5b3Vyc2VsZg==",
+        "a3lz", "ZmFnZ290", "dHdhdA=="
+    },
+
+    _bad_patterns = nil,
+    _decode_patterns = function(self)
+        if self._bad_patterns then return end
+        self._bad_patterns = {}
+        local b = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        for _, enc in ipairs(self._encoded_patterns) do
+            local decoded = enc:gsub("[^"..b.."=]", "")
+            local result = ""
+            local padding = decoded:sub(-2) == "==" and 2 or decoded:sub(-1) == "=" and 1 or 0
+            decoded = decoded:gsub("=", "A")
+            for i = 1, #decoded, 4 do
+                local c1, c2, c3, c4 = decoded:sub(i,i), decoded:sub(i+1,i+1), decoded:sub(i+2,i+2), decoded:sub(i+3,i+3)
+                local n1 = b:find(c1) - 1
+                local n2 = b:find(c2) - 1
+                local n3 = b:find(c3) - 1
+                local n4 = b:find(c4) - 1
+                local combined = n1 * 262144 + n2 * 4096 + n3 * 64 + n4
+                result = result .. string.char(
+                    math.floor(combined / 65536) % 256,
+                    math.floor(combined / 256) % 256,
+                    combined % 256
+                )
+            end
+            table.insert(self._bad_patterns, result:sub(1, #result - padding))
+        end
+    end,
+
+    _cache = {},
+    _cache_limit = 100,
+    _will_tag_sync = function(self, text)
+        self:_decode_patterns()
+        local lower = text:lower():gsub("%s+", " "):gsub("^%s*(.-)%s*$", "%1")
+        if self._cache[lower] ~= nil then return self._cache[lower] end
+        local result = false
+        for _, pattern in ipairs(self._bad_patterns) do if lower:find(pattern, 1, true) then result = true; break end end
+        if not result then
+            local spaced = lower:gsub("%s+", "")
+            for _, pattern in ipairs(self._bad_patterns) do if spaced:find(pattern:gsub("%s+", ""), 1, true) then result = true; break end end
+        end
+        if not result then
+            local leet_map = {
+                ["@"]="a",["4"]="a",["3"]="e",["1"]="i",
+                ["!"]="i",["0"]="o",["5"]="s",["$"]="s",
+                ["7"]="t",["+"]="t",
+            }
+            local decoded_text = lower:gsub(".", function(c) return leet_map[c] or c end)
+            for _, pattern in ipairs(self._bad_patterns) do if decoded_text:find(pattern, 1, true) then result = true; break end end
+        end
+        if #self._cache >= self._cache_limit then
+            local keys = {}
+            for k in pairs(self._cache) do table.insert(keys, k) end
+            for i = 1, math.floor(self._cache_limit / 2) do self._cache[keys[i]] = nil end
+        end
+        self._cache[lower] = result
+        return result
+    end,
+
+    _async_verify = function(self, text, on_result)
+        FL.spawn("chat_filter_async_verify", "spawn", function()
+            local filtered = nil
+            local speaker = Players.LocalPlayer
+            local ok = pcall(function() filtered = Chat:FilterStringForBroadcast(text, speaker) end)
+            local flagged = false
+            if ok and filtered ~= nil then
+                if #filtered ~= #text then
+                    flagged = true
+                else
+                    for i = 1, #text do if filtered:sub(i, i) == "#" and text:sub(i, i) ~= "#" then flagged = true; break end end
+                end
+            end
+            if on_result then on_result(flagged) end
+        end)
+    end,
+
+    start = function(self)
+        if self.enabled then return end
+        self.enabled = true
+        local speaker = Players.LocalPlayer
+        TextChatService.OnIncomingMessage = function(msg)
+            local prop = Instance.new("TextChatMessageProperties")
+            if not msg.TextSource then return prop end
+            if msg.TextSource.UserId ~= speaker.UserId then return prop end
+            local raw_text = msg.Text or ""
+            if self:_will_tag_sync(raw_text) then
+                prop.Text = ""
+                prop.PrefixText = ""
+                return prop
+            end
+            self:_async_verify(raw_text, function(async_flagged)
+                if async_flagged then
+                    self._cache[raw_text:lower():gsub("%s+", " "):gsub("^%s*(.-)%s*$", "%1")] = true
+                end
+            end)
+            return prop
+        end
+    end,
+
+    stop = function(self)
+        if not self.enabled then return end
+        self.enabled = false
+        pcall(function() TextChatService.OnIncomingMessage = nil end)
+        FL.disconnect("chat_filter_async_verify")
+    end,
+
+    toggle = function(self, state)
+        if state == nil then state = not self.enabled end
+        if state then self:start() else self:stop() end
+    end
+}
+
+FL.modules.disable_all = function()
+    for name, mod in pairs(FL.modules) do
+        if type(mod) == "table" and mod.stop then
+            mod:stop()
+        end
+    end
+end
+
+FL.modules.list_enabled = function()
+    local active = {}
+    for name, mod in pairs(FL.modules) do
+        if type(mod) == "table" and mod.enabled then
+            table.insert(active, name)
+        end
+    end
+    return active
+end
+
+FL.modules.list_disabled = function()
+    local inactive = {}
+    for name, mod in pairs(FL.modules) do
+        if type(mod) == "table" and not mod.enabled then
+            table.insert(inactive, name)
+        end
+    end
+    return inactive
+end
+
+FL.property_maps = {}
+FL.property_maps.humanoid = {
+    "AutoJumpEnabled",
+    "AutoRotate",
+    "AutomaticScalingEnabled",
+    "BreakJointsOnDeath",
+    "CameraOffset",
+    "CollisionType",
+    "DisplayDistanceType",
+    "DisplayName",
+    "EvaluateStateMachine",
+    "FloorMaterial",
+    "HealthDisplayDistance",
+    "HealthDisplayType",
+    "HipHeight",
+    "Jump",
+    "JumpHeight",
+    "JumpPower",
+    "LeftLeg",
+    "MaxSlopeAngle",
+    "MoveDirection",
+    "NameDisplayDistance",
+    "NameOcclusion",
+    "PlatformStand",
+    "RequiresNeck",
+    "RigType",
+    "RightLeg",
+    "RootPart",
+    "SeatPart",
+    "Sit",
+    "TargetPoint",
+    "Torso",
+    "UseJumpPower",
+    "WalkSpeed",
+    "WalkToPart",
+    "WalkToPoint",
+}
+
+FL.property_maps.starter_player = {
+    "AllowCustomAnimations",
+    "AutoJumpEnabled",
+    "AvatarJointUpgrade",
+    "CameraMaxZoomDistance",
+    "CameraMinZoomDistance",
+    "CameraMode",
+    "CharacterBreakJointsOnDeath",
+    "CharacterJumpHeight",
+    "CharacterJumpPower",
+    "CharacterMaxSlopeAngle",
+    "CharacterUseJumpPower",
+    "CharacterWalkSpeed",
+    "ClassicDeath",
+    "CreateDefaultPlayerModule",
+    "DevCameraOcclusionMode",
+    "DevComputerCameraMovementMode",
+    "DevComputerMovementMode",
+    "DevTouchCameraMovementMode",
+    "DevTouchMovementMode",
+    "EnableDynamicHeads",
+    "EnableMouseLockOption",
+    "GameSettingsAssetIDFace",
+    "GameSettingsAssetIDHead",
+    "GameSettingsAssetIDLeftArm",
+    "GameSettingsAssetIDLeftLeg",
+    "GameSettingsAssetIDPants",
+    "GameSettingsAssetIDRightArm",
+    "GameSettingsAssetIDRightLeg",
+    "GameSettingsAssetIDShirt",
+    "GameSettingsAssetIDTeeShirt",
+    "GameSettingsAssetIDTorso",
+    "GameSettingsAvatar",
+    "GameSettingsR15Collision",
+    "GameSettingsScaleRangeBodyType",
+    "GameSettingsScaleRangeHead",
+    "GameSettingsScaleRangeHeight",
+    "GameSettingsScaleRangeProportion",
+    "GameSettingsScaleRangeWidth",
+    "HealthDisplayDistance",
+    "LoadCharacterAppearance",
+    "LoadCharacterLayeredClothing",
+    "LuaCharacterController",
+    "NameDisplayDistance",
+    "UserEmotesEnabled",
+}
+
+FL.set_humanoid_property = function(humanoid, property, value)
+    if not humanoid or typeof(humanoid) ~= "Instance" or not humanoid:IsA("Humanoid") then return false, "invalid humanoid" end
+    local matches = resolve_property(FL.property_maps.humanoid, property)
+    if #matches == 0 then return false, "no matching humanoid property for: " .. tostring(property) end
+    if #matches > 1 then return false, "ambiguous property search: " .. tostring(property) .. " matched " .. table.concat(matches, ", ") end
+    local resolved = matches[1]
+    local success, err = pcall(function() humanoid[resolved] = value end)
+    if not success then return false, "failed to set " .. resolved .. ": " .. tostring(err) end
+    return true, resolved
+end
+
+FL.set_starter_player_property = function(property, value)
+    local starter_player = cloneref and cloneref(game:GetService("StarterPlayer")) or game:GetService("StarterPlayer")
+    local matches = resolve_property(FL.property_maps.starter_player, property)
+    if #matches == 0 then return false, "no matching starter_player property for: " .. tostring(property) end
+    if #matches > 1 then return false, "ambiguous property search: " .. tostring(property) .. " matched " .. table.concat(matches, ", ") end
+    local resolved = matches[1]
+    local success, err = pcall(function() starter_player[resolved] = value end)
+    if not success then return false, "failed to set " .. resolved .. ": " .. tostring(err) end
+    return true, resolved
+end
+
+FL.table_lib._is_table = function(value) return type(value) == "table" end
+FL.table_lib._is_index = function(value) return type(value) == "number" and value == math.floor(value) end
+FL.table_lib._is_frozen = function(tbl)
+    if not table.isfrozen then return false end
+    local ok, frozen = pcall(table.isfrozen, tbl)
+    return ok and frozen
+end
+
+FL.table_lib._deep_clone = function(source, seen)
+    local lib = FL.table_lib
+    if seen[source] then return seen[source] end
+    local copy = {}
+    seen[source] = copy
+    for key, value in next, source do
+        local new_key = lib._is_table(key) and lib._deep_clone(key, seen) or key
+        copy[new_key] = lib._is_table(value) and lib._deep_clone(value, seen) or value
+    end
+    local meta = getmetatable(source)
+    if lib._is_table(meta) then pcall(setmetatable, copy, meta) end
+    return copy
+end
+
+FL.table_lib._shallow_clone = function(source)
+    local lib = FL.table_lib
+    if table.clone then
+        local ok, copy = pcall(table.clone, source)
+        if ok then return copy end
+    end
+    local copy = {}
+    for key, value in next, source do copy[key] = value end
+    local meta = getmetatable(source)
+    if lib._is_table(meta) then pcall(setmetatable, copy, meta) end
+    return copy
+end
+
+FL.table_lib._deep_freeze = function(tbl, seen)
+    local lib = FL.table_lib
+    if seen[tbl] then return end
+    seen[tbl] = true
+    for key, value in next, tbl do
+        if lib._is_table(key) then lib._deep_freeze(key, seen) end
+        if lib._is_table(value) then lib._deep_freeze(value, seen) end
+    end
+    if not lib._is_frozen(tbl) then table.freeze(tbl) end
+end
+
+FL.table_lib.insert = function(tbl, ...)
+    local lib = FL.table_lib
+    if not lib._is_table(tbl) then return false, "invalid table" end
+    if lib._is_frozen(tbl) then return false, "table is frozen" end
+    local count = select("#", ...)
+    if count == 1 then
+        local value = ...
+        if value == nil then return false, "value is nil" end
+        local ok, err = pcall(table.insert, tbl, value)
+        if not ok then return false, "insert failed: " .. tostring(err) end
+        return true, #tbl
+    elseif count == 2 then
+        local position, value = ...
+        if not lib._is_index(position) then return false, "position must be an integer" end
+        if value == nil then return false, "value is nil" end
+        if position < 1 or position > #tbl + 1 then
+            return false, "position " .. tostring(position) .. " out of bounds (1 to " .. tostring(#tbl + 1) .. ")"
+        end
+        local ok, err = pcall(function() table.insert(tbl, value) end)
+        if not ok then return false, "insert failed: " .. tostring(err) end
+        return true, position
+    end
+    return false, "expected (value) or (position, value)"
+end
+
+FL.table_lib.remove = function(tbl, position)
+    local lib = FL.table_lib
+    if not lib._is_table(tbl) then return false, "invalid table" end
+    if lib._is_frozen(tbl) then return false, "table is frozen" end
+    local length = #tbl
+    if length == 0 then return false, "table is empty" end
+    if position ~= nil then
+        if not lib._is_index(position) then return false, "position must be an integer" end
+        if position < 1 or position > length then
+            return false, "position " .. tostring(position) .. " out of bounds (1 to " .. tostring(length) .. ")"
+        end
+    end
+    local ok, removed = pcall(table.remove, tbl, position)
+    if not ok then return false, "remove failed: " .. tostring(removed) end
+    return true, removed
+end
+
+FL.table_lib.clone = function(tbl, deep)
+    local lib = FL.table_lib
+    if not lib._is_table(tbl) then return false, "invalid table" end
+    local ok, result = pcall(function()
+        if deep == true then return lib._deep_clone(tbl, {}) end
+        return lib._shallow_clone(tbl)
+    end)
+    if not ok then return false, "clone failed: " .. tostring(result) end
+    return true, result
+end
+
+FL.table_lib.freeze = function(tbl, deep)
+    local lib = FL.table_lib
+    if not lib._is_table(tbl) then return false, "invalid table" end
+    if not table.freeze then return false, "table.freeze is not supported here" end
+    if deep ~= true and lib._is_frozen(tbl) then return true, tbl end
+    local ok, err = pcall(function()
+        if deep == true then
+            lib._deep_freeze(tbl, {})
+        else
+            table.freeze(tbl)
+        end
+    end)
+    if not ok then return false, "freeze failed: " .. tostring(err) end
+    return true, tbl
+end
+task.wait(0.1)
+local atlas_cache = nil
+local function _try_request(url)
+    local http_fn = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
+    if http_fn and type(http_fn) == "function" then
+        local ok, res = pcall(http_fn, { Url = url, Method = "GET" })
+        if ok and type(res) == "table" then
+            local status = res.StatusCode or res.statusCode or res.status or res.Status
+            local body   = res.Body or res.body or res.Response or res.response
+            if (status == 200 or status == nil) and type(body) == "string" and #body > 10 then return body end
+        end
+    end
+    if http_get and type(http_get) == "function" then
+        local ok, body = pcall(http_get, url)
+        if ok and type(body) == "string" and #body > 10 then return body end
+    end
+    return nil
+end
+
+local function try_load_chain(chain)
+    for _, url in ipairs(chain) do
+        local src = _try_request(url)
+        if not src then warn("[create_ui]: fetch failed -> " .. url); continue end
+        local fn, compile_err = loadstring(src)
+        if not fn then warn("[create_ui]: compile error from " .. url .. " -> " .. tostring(compile_err)); continue end
+        local run_ok, result = pcall(fn)
+        if not run_ok then warn("[create_ui]: runtime error from " .. url .. " -> " .. tostring(result)); continue end
+        if type(result) == "table" and type(result.new) == "function" then return result end
+        warn("[create_ui]: invalid Atlas return from " .. url .. ", trying next")
+    end
+    return nil
+end
+
+g.create_ui = function(config, global_name, atlas_chain)
+    config = config or {}
+    local default_chain = {
+        "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua",
+        "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/UIs/Atlas.lua",
+        "https://pastebin.com/raw/9Vs0Pq8k",
+        "https://pastefy.app/gTPqx1DG/raw",
+    }
+    local chain = atlas_chain or default_chain
+    local defaults = {
+        Name         = "Flames Hub",
+        ConfigFolder = "FlamesHub_Configuration",
+        Color        = Color3.fromRGB(21, 103, 251),
+        Credit       = "Flames Hub",
+        Bind         = "RightShift",
+    }
+    local resolved = {}
+    for k, v in next, defaults do resolved[k] = v end
+    for k, v in next, config do resolved[k] = v end
+    local ui, err
+    local done = false
+    FL.spawn("create_ui_load", "defer", function()
+        local ok, result = pcall(function()
+            local cache_valid = type(atlas_cache) == "table" and type(atlas_cache.new) == "function"
+            if not cache_valid then
+                atlas_cache = nil
+                local lib = try_load_chain(chain)
+                if not lib then warn("[create_ui]: all Atlas sources exhausted.") end
+                atlas_cache = lib
+            else
+                local existing = CoreGui:FindFirstChild("Atlas")
+                if existing and existing:IsA("ScreenGui") then
+                    existing:Destroy()
+                    local timeout = tick() + 5
+                    repeat FL.wait()
+                    until not CoreGui:FindFirstChild("Atlas") or tick() > timeout
+                end
+            end
+            return atlas_cache.new(resolved)
+        end)
+        if ok then ui = result else err = result; atlas_cache = nil end
+        done = true
+    end)
+
+    while not done do FL.wait() end
+    if err then warn("create_ui failed: " .. tostring(err)); return nil end
+    if global_name then g[global_name] = ui end
+    return ui
+end
+FL.wait(0.25)
+g.find_vehicles_folder = function()
+    local cache = g.vehicles_folder_in_ws_found
+    if cache and cache:IsA("Folder") then return cache end
+    for i, v in pairs(Workspace:GetChildren()) do
+        if v:IsA("Folder") and v.Name == "Vehicles" then
+            g.vehicles_folder_in_ws_found = v
+            return v
+        end
+    end
+
+    return nil
+end
+wait(0.1)
+if not g.vehicles_folder_in_ws_found then g.find_vehicles_folder() end
+
+g.get_vehicle = function()
+    local folder = g.vehicles_folder_in_ws_found or g.find_vehicles_folder()
+    if not folder or not folder:IsA("Folder") then return nil end
+    for i, v in pairs(folder:GetChildren()) do
+        if v.owner.Value == speaker then
+            return v
+        end
+    end
+
+    return nil
+end
+
+local function retrieve_executor()
+    local f = identifyexecutor
+    if f and type(f) == "function" then return { Name = f() } end
+    return { Name = tostring(f or "Unknown Executor") }
+end
+
+local function make_round(obj, radius)
+    local uic = Instance.new("UICorner")
+    uic.CornerRadius = UDim.new(0, radius)
+    uic.Parent = obj
+end
+
+local function make_stroke(obj, thickness, transparency)
+    local uistroke = Instance.new("UIStroke")
+    uistroke.Thickness = thickness or 1
+    uistroke.Transparency = transparency or 0
+    uistroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    uistroke.Parent = obj
+end
+
+local FlamesLibrary = FL
+local lib = FL
+local function hb() FL.wait() end
+local function identify_executor_clean() return tostring(retrieve_executor().Name) end
+local function blank(...) return ... end
+local Executor_Name = identify_executor_clean()
+local function set_fps(fps)
+    if setfpscap then return setfpscap(fps)
+    elseif setfps then return setfps(fps)
+    elseif set_fps_cap then return set_fps_cap(fps)
+    elseif set_fps then return set_fps(fps)
+    else return nil end
+end
+
+local function low_level_executor()
+    if Executor_Name == "Solara" or string.find(Executor_Name, "JJSploit") or Executor_Name == "Xeno" then
+        return true
+    else
+        return false
+    end
+end
+
+local Game = game
+local game_ref = Game
+local JobID = game_ref.JobId
+local PlaceID = game_ref.PlaceId
+pcall(function() set_fps(360) end)
+g.AllClipboards = FL.safe_func(setclipboard, toclipboard, set_clipboard, Clipboard and Clipboard.set)
+local queueteleport = FL.safe_func(syn and syn.queue_on_teleport, queue_on_teleport, fluxus and fluxus.queue_on_teleport)
+
+do
+    local active_frame      = nil
+    local active_drag_start = nil
+    local active_start_pos  = nil
+    local last_input_pos    = nil
+    local active_tween      = nil
+    local GLOBAL_KEY        = "dragify_global"
+    local TWEEN_INFO        = TweenInfo.new(0.05, Enum.EasingStyle.Linear)
+    local MIN_DELTA         = 2
+    local function cancel_tween()
+        if active_tween then
+            pcall(function() active_tween:Cancel() end)
+            active_tween = nil
+        end
+    end
+
+    local function stop_drag()
+        active_frame      = nil
+        active_drag_start = nil
+        active_start_pos  = nil
+        last_input_pos    = nil
+        cancel_tween()
+    end
+
+    local function frame_valid(f)
+        local ok, res = pcall(function() return f and f.Parent and f:IsDescendantOf(game) end)
+        return ok and res
+    end
+
+    FL.connect(GLOBAL_KEY .. "_heartbeat", RunService.Heartbeat:Connect(function()
+        if not active_frame or not last_input_pos then return end
+        if not frame_valid(active_frame) then stop_drag(); return end
+        local delta = last_input_pos - active_drag_start
+        if delta.Magnitude < MIN_DELTA then return end
+        local sp  = active_start_pos
+        local pos = UDim2.new(sp.X.Scale, sp.X.Offset + delta.X, sp.Y.Scale, sp.Y.Offset + delta.Y)
+        cancel_tween()
+        active_tween = TweenService:Create(active_frame, TWEEN_INFO, { Position = pos })
+        active_tween:Play()
+    end))
+
+    FL.connect(GLOBAL_KEY .. "_changed", UserInputService.InputChanged:Connect(function(input)
+        if not active_frame then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            last_input_pos = input.Position
+        end
+    end))
+
+    FL.connect(GLOBAL_KEY .. "_ended", UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            stop_drag()
+        end
+    end))
+
+    g.dragify = function(frame)
+        if not frame then return end
+        while not frame_valid(frame) do task.wait() end
+        local frame_key = "dragify_" .. tostring(frame) .. "_" .. tostring(frame:GetDebugId())
+        FL.connect(frame_key .. "_began", frame.InputBegan:Connect(function(input)
+            if not frame_valid(frame) then return end
+            if UserInputService:GetFocusedTextBox() then return end
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if active_frame and active_frame ~= frame then stop_drag() end
+                active_frame      = frame
+                active_drag_start = input.Position
+                active_start_pos  = frame.Position
+                last_input_pos    = input.Position
+            end
+        end))
+        FL.connect(frame_key .. "_ancestry", frame.AncestryChanged:Connect(function(_, parent)
+            if not parent then
+                if active_frame == frame then stop_drag() end
+                FL.disconnect(frame_key .. "_began")
+                FL.disconnect(frame_key .. "_ancestry")
+            end
+        end))
+    end
+end
+
+local fps_fn = setfpscap or setfps or set_fps_cap or set_fps or blank
+local _SetFPSCap = fps_fn
+local LibraryName = "Notification Library"
+local Notification_Library = {}
+local PlayerGui = LocalPlayer:FindFirstChildWhichIsA("PlayerGui") or LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 3)
+local library
+local Template_Folder
+local canvas
+local Notifications_Disabled = false
+Notification_Library.Load = function()
+    local objects = game:GetObjects("rbxassetid://15133757123")
+    if not objects or #objects == 0 then
+        warn("[NotificationLibrary]: Asset failed to load — rbxassetid://15133757123 returned nil or empty.")
+        return false
+    end
+    library = objects[1]
+    if not library then
+        warn("[NotificationLibrary]: Asset index [1] is nil after GetObjects call.")
+        return false
+    end
+    if not library:FindFirstChild("Templates") then
+        warn("[NotificationLibrary]: Loaded asset is missing 'Templates' folder.")
+        library:Destroy(); library = nil
+        return false
+    end
+    if not library:FindFirstChild("list") then
+        warn("[NotificationLibrary]: Loaded asset is missing 'list' canvas.")
+        library:Destroy(); library = nil
+        return false
+    end
+    Template_Folder = library.Templates
+    canvas = library.list
+    library.Name = LibraryName
+    library.Parent = parent_gui
+    return true
+end
+
+Notification_Library.SendNotification = function(Mode, Text, Duration)
+    local library_core = parent_gui:FindFirstChild(LibraryName)
+    if library_core and typeof(library_core) ~= "Instance" then library_core = nil end
+    if not library_core then
+        local loaded = Notification_Library.Load()
+        if not loaded then
+            warn("[NotificationLibrary]: SendNotification aborted — library failed to initialize.")
+            return
+        end
+    else
+        library       = library_core
+        Template_Folder = library:FindFirstChild("Templates")
+        canvas        = library:FindFirstChild("list")
+        if not Template_Folder or not canvas then
+            warn("[NotificationLibrary]: Cached library is corrupt — re-initializing.")
+            library_core:Destroy()
+            library = nil; Template_Folder = nil; canvas = nil
+            local loaded = Notification_Library.Load()
+            if not loaded then warn("[NotificationLibrary]: Re-initialization failed."); return end
+        end
+    end
+    if not Template_Folder or typeof(Template_Folder) ~= "Instance" then
+        warn("[NotificationLibrary]: Template_Folder is nil after init.")
+        return
+    end
+    if not Template_Folder:FindFirstChild(Mode) then
+        warn(tostring(Mode) .. " is not a valid Mode! (only: Warning, Success, Error, Info).")
+        return
+    end
+    task.spawn(function()
+        local success, err = pcall(function()
+            local Notification = Template_Folder:WaitForChild(Mode):Clone()
+            local filler = Notification.Filler
+            local bar = Notification.bar
+            Notification.Header.Text = Text
+            Notification.Visible = true
+            Notification.Parent = canvas
+            Notification.Size = UDim2.new(0, 0, 0.087, 0)
+            filler.Size = UDim2.new(1, 0, 1, 0)
+            local T1 = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            local T2 = TweenInfo.new(Duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+            local T3 = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            TweenService:Create(Notification, T1, {Size = UDim2.new(1, 0, 0.087, 0)}):Play()
+            task.wait(0.2)
+            TweenService:Create(filler, T3, {Size = UDim2.new(0.011, 0, 1, 0)}):Play()
+            TweenService:Create(bar, T2, {Size = UDim2.new(1, 0, 0.05, 0)}):Play()
+            task.wait(Duration)
+            TweenService:Create(filler, T1, {Size = UDim2.new(1, 0, 1, 0)}):Play()
+            task.wait(0.25)
+            TweenService:Create(Notification, T3, {Size = UDim2.new(0, 0, 0.087, 0)}):Play()
+            task.wait(0.25)
+            Notification:Destroy()
+        end)
+        if not success then warn("[NotificationLibrary]: Error during notification render:"); warn(err) end
+    end)
+end
+
+g.Network = require and require(ReplicatedStorage:FindFirstChild("Core", true):FindFirstChild("Net"))
+g.sendfunction = function(...) g.Network.get(...) end
+g.sendremote = function(...) g.Network.send(...) end
+g.show_notification = nil
+g.Send = g.sendremote
+g.Get = g.sendfunction
+g.Phone = require and require(ReplicatedStorage:FindFirstChild("Game", true):FindFirstChild("Phone"))
+g.shownotification = function(title, text, method, image)
+    if In_Studio then warn(tostring(method)..": "..tostring(title), tostring(text)); return end
+    if not g.Phone or typeof(g.Phone) ~= "table" then warn(tostring(method)..": "..tostring(title), tostring(text)); return end
+    if method == "Normal" and not image then
+        g.Phone.show_notification(tostring(title), tostring(text))
+    elseif method == "Warning" then
+        g.Phone.show_notification(tostring(title), tostring(text), nil, "rbxassetid://13828984843")
+    elseif method == "Error" then
+        g.Phone.show_notification(tostring(title), tostring(text), nil, "rbxassetid://14930908086")
+    end
+end
+wait(0.1)
+local Sound_ID_Windows   = "rbxassetid://8183296024"
+local Sound_ID_iPhone    = "rbxassetid://73722479618078"
+local Sound_ID_Android   = "rbxassetid://17582299860"
+local Sound_ID_Universal = "rbxassetid://18595195017"
+local function Device_Detector()
+    local platform = UserInputService:GetPlatform()
+    local platform_map = {
+        [Enum.Platform.Windows]    = "Windows",
+        [Enum.Platform.OSX]        = "OSX",
+        [Enum.Platform.IOS]        = "iOS",
+        [Enum.Platform.Android]    = "Android",
+        [Enum.Platform.XBoxOne]    = "Xbox One (Console)",
+        [Enum.Platform.PS4]        = "PS4 (Console)",
+        [Enum.Platform.XBox360]    = "Xbox 360 (Console)",
+        [Enum.Platform.WiiU]       = "Wii-U (Console)",
+        [Enum.Platform.NX]         = "Cisco Nexus",
+        [Enum.Platform.Ouya]       = "Ouya (Android-Based)",
+        [Enum.Platform.AndroidTV]  = "Android TV",
+        [Enum.Platform.Chromecast] = "Chromecast",
+        [Enum.Platform.Linux]      = "Linux (Desktop)",
+        [Enum.Platform.SteamOS]    = "Steam Client",
+        [Enum.Platform.WebOS]      = "Web-OS",
+        [Enum.Platform.DOS]        = "DOS",
+        [Enum.Platform.BeOS]       = "BeOS",
+        [Enum.Platform.UWP]        = "UWP (Go Back To Web Bro..)",
+        [Enum.Platform.PS5]        = "PS5 (Console)",
+        [Enum.Platform.MetaOS]     = "MetaOS",
+        [Enum.Platform.None]       = "Unknown Device"
+    }
+    return platform_map[platform] or "Unknown Device"
+end
+
+local device_platform = Device_Detector()
+local function Play_Notification_Sound()
+    local Notification_Sound = Instance.new("Sound")
+    Notification_Sound.Parent = Workspace
+    Notification_Sound.Volume = 1
+    if device_platform == "Windows" then
+        Notification_Sound.SoundId = Sound_ID_Windows
+    elseif device_platform == "iOS" then
+        Notification_Sound.SoundId = Sound_ID_iPhone
+    elseif device_platform == "Android" then
+        Notification_Sound.SoundId = Sound_ID_Android
+    else
+        Notification_Sound.SoundId = Sound_ID_Universal
+    end
+    task.wait()
+    Notification_Sound:Play()
+    Notification_Sound.Ended:Connect(function() Notification_Sound:Destroy() end)
+end
+
+local Notification_Wrapper = {}
+function Notification_Wrapper:External_Notification(Type, Content, Time)
+    if not Time then Time = 5 end
+    task.wait()
+    Play_Notification_Sound()
+    Notification_Library.SendNotification(tostring(Type), tostring(Content), tonumber(Time))
+end
+
+local valid_titles = {
+    success="Success", info="Info", warning="Warning", error="Error",
+    succes="Success", sucess="Success", eror="Error", erorr="Error", warnin="Warning"
+}
+
+local function format_title(str)
+    if typeof(str) ~= "string" then return "Info" end
+    return valid_titles[str:lower()] or "Info"
+end
+
+local function notify(title, msg, dur)
+    if not Notifications_Disabled then
+        local fixed_title = format_title(typeof(title) == "string" and title or "Info")
+        Notification_Wrapper:External_Notification(fixed_title, tostring(msg), tonumber(dur) or 5)
+    end
+end
+wait(0.1)
+g.notify = notify
+local Characters = {}
+local function wait_character(wait_for_char_player)
+    if wait_for_char_player.Character and wait_for_char_player.Character:IsDescendantOf(Workspace) and wait_for_char_player.Character:IsDescendantOf(game) then return wait_for_char_player.Character end
+    local char
+    repeat
+        char = wait_for_char_player.Character
+        hb()
+    until char and char:IsDescendantOf(Workspace) and char:IsDescendantOf(game)
+    return char
+end
+
+local function wait_instance(parent, resolver, timeout)
+    timeout = timeout or Players.RespawnTime + 0.75
+    if not parent or not parent:IsDescendantOf(game) then return nil end
+    local start_time = os.clock()
+    local inst
+    local ok = pcall(function() inst = resolver() end)
+    if ok and inst then return inst end
+    local conn
+    local success, _ = pcall(function() conn = parent.ChildAdded:Connect(function() pcall(function() inst = resolver() end) end) end)
+    if not success then return nil end
+    while not inst and os.clock() - start_time < timeout do
+        if not parent or not parent:IsDescendantOf(game) then break end
+        hb()
+    end
+    pcall(function() conn:Disconnect() end)
+    return inst
+end
+
+local char_currently_building = {}
+local function build_entry(build_entry_for_plr, character)
+    if char_currently_building[build_entry_for_plr] then return end
+    if not character or not character.Parent then return end
+    char_currently_building[build_entry_for_plr] = true
+    local ok, err = pcall(function()
+        local entry = Characters[build_entry_for_plr] or {}
+        entry.character = character
+        entry.humanoid = wait_instance(character, function()
+            if not character.Parent then return nil end
+            return character:FindFirstChildWhichIsA("Humanoid")
+        end)
+        entry.root = wait_instance(character, function()
+            if not character.Parent then return nil end
+            return character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+        end)
+        entry.head = wait_instance(character, function()
+            if not character.Parent then return nil end
+            return character:FindFirstChild("Head")
+        end)
+        if not character.Parent then return end
+        Characters[build_entry_for_plr] = entry
+    end)
+    if not ok then warn("build_entry(): Failed for " .. tostring(build_entry_for_plr.Name) .. ": " .. tostring(err)) end
+    char_currently_building[build_entry_for_plr] = nil
+end
+
+local function hook_player(hook_plr_call)
+    if hook_plr_call.Character and hook_plr_call.Character.Parent then task.spawn(function() build_entry(hook_plr_call, hook_plr_call.Character) end) end
+    hook_plr_call.CharacterAdded:Connect(function(char)
+        task.spawn(function()
+            task.wait(Players.RespawnTime + 0.75)
+            if char and char.Parent and char:IsDescendantOf(game) then build_entry(hook_plr_call, char) end
+        end)
+    end)
+end
+
+;(function()
+    for _, hook_for_player_main in ipairs(Players:GetPlayers()) do hook_player(hook_for_player_main) end
+end)()
+Players.PlayerAdded:Connect(hook_player)
+Players.PlayerRemoving:Connect(function(player_removed_from_hooking_left)
+    if Characters and Characters[player_removed_from_hooking_left] then Characters[player_removed_from_hooking_left] = nil end
+    if char_currently_building and char_currently_building[player_removed_from_hooking_left] then char_currently_building[player_removed_from_hooking_left] = nil end
+end)
+
+g.wait_for_datamodel = function(inst)
+    if not inst then return false end
+    local start_time = os.clock()
+    local timeout = Players.RespawnTime + 0.75
+    while os.clock() - start_time < timeout do
+        local ok, result = pcall(function()
+            return inst.Parent and inst:IsDescendantOf(workspace) and inst:IsDescendantOf(game)
+        end)
+        if ok and result then return true end
+        hb()
+    end
+    return false
+end
+
+local function wait_for_child_safe(parent, name, timeout)
+    if not parent or not parent:IsDescendantOf(game) then return nil end
+    local existing = parent:FindFirstChild(name)
+    if existing then return existing end
+    timeout = timeout or 10
+    local start_time = os.clock()
+    while os.clock() - start_time < timeout do
+        if not parent or not parent:IsDescendantOf(game) then break end
+        local ok, found = pcall(function() return parent:FindFirstChild(name) end)
+        if ok and found then return found end
+        hb()
+    end
+    return nil
+end
+
+local function return_char(player, timeout)
+    if not player or not player:IsA("Player") then return nil end
+    timeout = tonumber(timeout) or Players.RespawnTime + 1
+    local start = os.clock()
+    while os.clock() - start < timeout do
+        local char = player.Character
+        if char and char:IsDescendantOf(workspace) and char:IsDescendantOf(game) then
+            local ok, hum = pcall(function() return char:FindFirstChildOfClass("Humanoid") end)
+            if ok and hum and hum.Health > 0 then return char end
+        end
+        hb()
+    end
+    return nil
+end
+
+local function get_char(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    if not player or not player:IsA("Player") then return nil end
+    local char = player.Character
+    if char and char:IsDescendantOf(workspace) and char:IsDescendantOf(game) then return char end
+    local start = os.clock()
+    while os.clock() - start < time_out do
+        char = player.Character
+        if char and g.wait_for_datamodel(char) then return char end
+        hb()
+    end
+    return nil
+end
+
+local function get_human(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    local char = get_char(player, time_out)
+    if not char then return nil end
+    local existing = char:FindFirstChildOfClass("Humanoid")
+    if existing then return existing end
+    return wait_for_child_safe(char, "Humanoid", time_out)
+end
+
+local function get_root(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    local char = get_char(player, time_out)
+    if not char then return nil end
+    local existing = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+    if existing then return existing end
+    return wait_for_child_safe(char, "HumanoidRootPart", time_out)
+        or wait_for_child_safe(char, "UpperTorso", time_out)
+        or wait_for_child_safe(char, "Torso", time_out)
+end
+
+local function get_head(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    local char = get_char(player, time_out)
+    if not char then return nil end
+    local existing = char:FindFirstChild("Head")
+    if existing then return existing end
+    return wait_for_child_safe(char, "Head", time_out)
+end
+wait(0.1)
+local Character = speaker.Character or get_char(speaker)
+local HumanoidRootPart = Character and Character:FindFirstChild("HumanoidRootPart") or get_root(speaker)
+local Head = Character and Character:FindFirstChild("HumanoidRootPart") or get_head(speaker)
+local function Service_Wrap(name)
+    local cache = service_cache
+    if cache[name] then return cache[name] end
+    local ok, svc = pcall(function() local s = game:GetService(name); return cloneref and cloneref(s) or s end)
+    if not ok or not svc then return nil end
+    if rawset then rawset(cache, name, svc) else cache[name] = svc end
+    return svc
+end
+
+local tries = 0
+local max_tries = 100
+if not Service_Wrap then
+    repeat
+        task.wait()
+        tries += 1
+    until (Service_Wrap and typeof(Service_Wrap) == "function") or tries >= max_tries
+end
+
+local function init_services()
+    if g.__services_init then return end
+    g.__services_init = true
+    for _, name in ipairs({
+        "Players","Workspace","Lighting","ReplicatedStorage","TweenService","RunService",
+        "MaterialService","ReplicatedFirst","Teams","StarterPack","StarterPlayer",
+        "VoiceChatInternal","VoiceChatService","CoreGui","SoundService","StarterGui",
+        "MarketplaceService","TeleportService","Chat","AssetService","HttpService",
+        "UserInputService","TextChatService","ContextActionService","GuiService",
+        "PhysicsService","ScriptContext", "AvatarEditorService"
+    }) do
+        if not g[name] then
+            local ok, svc = pcall(g.Service_Wrap, name)
+            if ok and typeof(svc) == "Instance" then
+                g[name] = svc
+            end
+        end
+    end
+
+    if Players and Players:IsA("Players") and Players:IsDescendantOf(game) then while not Players.LocalPlayer do task.wait() end; g.LocalPlayer = Players.LocalPlayer end
+    local sp = g.StarterPlayer or cloneref and cloneref(game:GetService("StarterPlayer")) or game:GetService("StarterPlayer")
+    if sp then g.StarterPlayerScripts = sp:FindFirstChildOfClass("StarterPlayerScripts"); task.wait(); g.StarterCharacterScripts = sp:FindFirstChildOfClass("StarterCharacterScripts") end
+end
+wait(0.1)
+init_services()
+g.Character = get_char(LocalPlayer, Players.RespawnTime + 0.75) or g.LocalPlayer.Character or Players.LocalPlayer.Character
+g.Humanoid = get_human(LocalPlayer, Players.RespawnTime + 0.75) or Character and (Character:FindFirstChild("Humanoid") or Character:FindFirstChildOfClass("Humanoid")) or Character and Character:WaitForChild("Humanoid", Players.RespawnTime + 0.75)
+g.HumanoidRootPart = get_root(LocalPlayer, Players.RespawnTime + 0.75) or Character and (Character:FindFirstChild("HumanoidRootPart") or Character and Character:WaitForChild("HumanoidRootPart", Players.RespawnTime + 0.75))
+g.Head = get_head(LocalPlayer, Players.RespawnTime + 0.75) or Character and (Character:FindFirstChild("Head") or Character and Character:WaitForChild("Head", Players.RespawnTime + 0.5))
+-- too lazy to change anything, 11/21/2026 ; 11:51:55 PM 📝 --
+g.findplr = function(args)
+    local tbl = Players:GetPlayers()
+    if args == "random" then
+        local validPlayers = {}
+        for _, v in pairs(tbl) do
+            if v ~= LocalPlayer then
+                table.insert(validPlayers, v)
+            end
+        end
+        return #validPlayers > 0 and validPlayers[math.random(1, #validPlayers)] or nil
+    end
+
+    if args == "new" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v.AccountAge < 30 and v ~= LocalPlayer then
+                table.insert(vAges, v)
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "old" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v.AccountAge > 30 and v ~= LocalPlayer then
+                table.insert(vAges, v)
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "bacon" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v ~= LocalPlayer and get_char(v, Players.RespawnTime + 1) and (get_char(v, Players.RespawnTime + 1):FindFirstChild("Pal Hair") or get_char(v, Players.RespawnTime + 1):FindFirstChild("Kate Hair")) then
+                table.insert(vAges, v)
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "friend" then
+        local friendList = {}
+        for _, v in pairs(tbl) do
+            if v:IsFriendsWith(LocalPlayer.UserId) and v ~= LocalPlayer then
+                table.insert(friendList, v)
+            end
+        end
+        return #friendList > 0 and friendList[math.random(1, #friendList)] or nil
+    end
+
+    if args == "notfriend" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if not v:IsFriendsWith(LocalPlayer.UserId) and v ~= LocalPlayer then
+                table.insert(vAges, v)
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "ally" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v.Team == LocalPlayer.Team and v ~= LocalPlayer then
+                table.insert(vAges, v)
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "enemy" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v.Team ~= LocalPlayer.Team and v ~= LocalPlayer then
+                table.insert(vAges, v)
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "near" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v ~= LocalPlayer then
+                local vRootPart = get_root(v, 1)
+                local cmdlpRootPart = HumanoidRootPart or get_root(LocalPlayer, Players.RespawnTime + 0.75)
+                if vRootPart and cmdlpRootPart then
+                    local distance = (vRootPart.Position - cmdlpRootPart.Position).magnitude
+                    if distance < 30 then
+                        table.insert(vAges, v)
+                    end
+                end
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+    if args == "far" then
+        local vAges = {}
+        for _, v in pairs(tbl) do
+            if v ~= LocalPlayer then
+                local vRootPart = get_root(v, Players.RespawnTime + 1)
+                local cmdlpRootPart = HumanoidRootPart or get_root(LocalPlayer, Players.RespawnTime + 1)
+                if vRootPart and cmdlpRootPart then
+                    local distance = (vRootPart.Position - cmdlpRootPart.Position).magnitude
+                    if distance > 30 then
+                        table.insert(vAges, v)
+                    end
+                end
+            end
+        end
+        return #vAges > 0 and vAges[math.random(1, #vAges)] or nil
+    end
+
+	if typeof(args) ~= "string" or args == "" then return nil end
+	for _, v in pairs(tbl) do
+		local name, display = v.Name:lower(), v.DisplayName:lower()
+		if name:find(args:lower()) or display:find(args:lower()) then
+			if v == LocalPlayer then
+				if g.notify and typeof(g.notify) == "function" then g.notify("Error", "You cannot target yourself!", 1) end
+				return nil
+			end
+			return v
+		end
+	end
+
+	return nil
+end
+
+g.Noclip_Enabled = g.Noclip_Enabled or false
+g.Noclip_Connection = g.Noclip_Connection or nil
+g.noclip_parts = g.noclip_parts or {}
+local function refresh_parts()
+    table.clear(g.noclip_parts)
+    local Character = Character or LocalPlayer.Character or get_char(LocalPlayer, Players.RespawnTime + 1)
+    if not Character or not Character:FindFirstChild("HumanoidRootPart") or not Character:IsDescendantOf(game or workspace) then return end
+    for _, inst in ipairs(Character:GetDescendants()) do if inst:IsA("BasePart") then table.insert(g.noclip_parts, inst) end end
+end
+
+local function noclip_step()
+    local parts = g.noclip_parts
+    for i = 1, #parts do
+        local p = parts[i]
+        if p and p.Parent and p.CanCollide then p.CanCollide = false end
+    end
+end
+
+g.ToggleNoclip = function(state)
+	local lib = FlamesLibrary
+	local key = "noclip_stepped"
+
+	if state == true then
+		if g.Noclip_Enabled then
+			g.notify("Warning", "Noclip is already enabled!", 5)
+			return nil
+		end
+
+		if lib.is_alive(key) then lib.disconnect(key) end
+		refresh_parts()
+		lib.connect(key, RunService.Stepped:Connect(noclip_step))
+		g.Noclip_Enabled = true
+		g.notify("Success", "Noclip has been enabled.", 5)
+		return nil
+	elseif state == false then
+		if not g.Noclip_Enabled then
+			g.notify("Error", "Noclip is not enabled!", 5)
+			return nil
+		end
+
+		lib.disconnect(key)
+		for i = 1, #g.noclip_parts do
+			local part = g.noclip_parts[i]
+			if part and part.Parent then part.CanCollide = true end
+		end
+
+		table.clear(g.noclip_parts)
+		g.Noclip_Enabled = false
+		g.notify("Success", "Noclip has been disabled.", 5)
+		return nil
+	else
+		g.notify("Error", "Invalid arg, expected true/false", 5)
+		return nil
+	end
+end
+
+g.randomString = g.randomString or function()
+    local length = math.random(10,20)
+    local array = {}
+    for i = 1, length do array[i] = string.char(math.random(32, 126)) end
+    return table.concat(array)
+end
+
+g.findplayerchild = g.findplayerchild or function(plr, target)
+    if not plr or not target then return nil end
+    target = tostring(target):lower()
+    local class
+    if target == "playergui" then
+        class = "PlayerGui"
+    elseif target == "playerscripts" then
+        class = "PlayerScripts"
+    elseif target == "backpack" then
+        class = "Backpack"
+    end
+
+    local obj
+    if class then
+        obj = plr:FindFirstChildOfClass(class)
+        if not obj then obj = plr:FindFirstChildWhichIsA(class) end
+        if obj then return obj end
+    else
+        for _, c in ipairs(plr:GetChildren()) do if c.Name:lower() == target then return c end end
+    end
+
+    local conn
+    conn = plr.ChildAdded:Connect(function(c)
+        if class then
+            if c:IsA(class) then
+                obj = c
+                conn:Disconnect()
+            end
+        else
+            if c.Name:lower() == target then
+                obj = c
+                conn:Disconnect()
+            end
+        end
+    end)
+
+    while not obj do
+        task.wait()
+        if class then
+            local a = plr:FindFirstChildOfClass(class)
+            if not a then a = plr:FindFirstChildWhichIsA(class) end
+            if a then
+                obj = a
+                conn:Disconnect()
+                break
+            end
+        else
+            for _, c in ipairs(plr:GetChildren()) do
+                if c.Name:lower() == target then
+                    obj = c
+                    conn:Disconnect()
+                    break
+                end
+            end
+        end
+    end
+
+    return obj
+end
+
+g.findinstance = g.findinstance or function(class)
+    class = tostring(class):lower()
+    if class == "camera" and Workspace.CurrentCamera then return Workspace.CurrentCamera or workspace:FindFirstChildOfClass("Camera") end
+    if class == "terrain" and Workspace.Terrain then return Workspace.Terrain end
+    local canon = class:sub(1,1):upper() .. class:sub(2)
+    local child = Workspace:FindFirstChild(canon)
+    if child then return child end
+    for _, obj in ipairs(Workspace:GetChildren()) do if obj.ClassName:lower() == class then return obj end end
+    return nil
+end
+
+g.minigame_difficulty = {
+    memory = "Medium",
+    reaction = "Medium",
+    keypad = "Medium",
+    hacking = "Medium",
+    safe = "Medium",
+    wire = "Medium",
+    simon = "Medium",
+    morse = "Medium",
+    frequency = "Medium",
+    overload = "Medium",
+    terminal = "Medium",
+    decryption = "Medium",
+    voltage = "Medium",
+    shadow = "Medium",
+    bank_drill = "Medium",
+    fingerprint = "Medium",
+    dead_drop = "Medium",
+}
+
+g.minigame_difficulty_presets = {
+    memory = {
+        Easy   = {show_time = 14, max_mistakes = 5, pattern_min = 4, pattern_max = 6},
+        Medium = {show_time = 10, max_mistakes = 3, pattern_min = 6, pattern_max = 9},
+        Hard   = {show_time = 6,  max_mistakes = 2, pattern_min = 9, pattern_max = 12},
+    },
+    reaction = {
+        Easy   = {max_wins = 4, max_misses = 5, start_speed = 0.4, speed_step = 0.08, perfect_window = 0.03},
+        Medium = {max_wins = 5, max_misses = 3, start_speed = 0.6, speed_step = 0.15, perfect_window = 0.02},
+        Hard   = {max_wins = 7, max_misses = 2, start_speed = 0.9, speed_step = 0.22, perfect_window = 0.012},
+    },
+    keypad = {
+        Easy   = {code_length = 3, max_attempts = 7},
+        Medium = {code_length = 4, max_attempts = 5},
+        Hard   = {code_length = 5, max_attempts = 4},
+    },
+    hacking = {
+        Easy   = {sequence_length = 3, time_limit = 28, grid_cols = 6, grid_rows = 5},
+        Medium = {sequence_length = 4, time_limit = 20, grid_cols = 8, grid_rows = 6},
+        Hard   = {sequence_length = 6, time_limit = 14, grid_cols = 10, grid_rows = 7},
+    },
+    safe = {
+        Easy   = {sequence_count = 2, time_limit = 40, dial_speed = 60, target_window = 2},
+        Medium = {sequence_count = 3, time_limit = 30, dial_speed = 90, target_window = 1},
+        Hard   = {sequence_count = 4, time_limit = 22, dial_speed = 130, target_window = 0.5},
+    },
+    wire = {
+        Easy   = {wire_count = 4, time_limit = 32, clue_count = 3},
+        Medium = {wire_count = 5, time_limit = 25, clue_count = 2},
+        Hard   = {wire_count = 6, time_limit = 18, clue_count = 1},
+    },
+    simon = {
+        Easy   = {rounds_to_win = 3, flash_duration = 0.5, gap_duration = 0.25},
+        Medium = {rounds_to_win = 5, flash_duration = 0.4, gap_duration = 0.15},
+        Hard   = {rounds_to_win = 8, flash_duration = 0.25, gap_duration = 0.08},
+    },
+    lockpick = {
+        Easy   = {pin_count = 3, sweet_width = 26, tension_max = 140, tension_rate = 6, dial_speed = 70},
+        Medium = {pin_count = 4, sweet_width = 18, tension_max = 120, tension_rate = 9, dial_speed = 100},
+        Hard   = {pin_count = 5, sweet_width = 12, tension_max = 100, tension_rate = 13, dial_speed = 140},
+    },
+    laser = {
+        Easy   = {row_count = 4, beam_speed = 1.0, hazard_margin = 0.10, time_limit = 35},
+        Medium = {row_count = 6, beam_speed = 1.5, hazard_margin = 0.16, time_limit = 25},
+        Hard   = {row_count = 8, beam_speed = 2.2, hazard_margin = 0.24, time_limit = 18},
+    },
+    signal = {
+        Easy   = {tolerance = 8, time_limit = 35, drift_speed = 0},
+        Medium = {tolerance = 5, time_limit = 25, drift_speed = 6},
+        Hard   = {tolerance = 3, time_limit = 18, drift_speed = 12},
+    },
+    pipe = {
+        Easy   = {grid_size = 3, locked_count = 1, time_limit = 40},
+        Medium = {grid_size = 4, locked_count = 2, time_limit = 30},
+        Hard   = {grid_size = 5, locked_count = 3, time_limit = 22},
+    },
+    steady = {
+        Easy   = {drift_force = 40, zone_width = 0.30, hold_duration = 3, time_limit = 30},
+        Medium = {drift_force = 70, zone_width = 0.20, hold_duration = 4, time_limit = 25},
+        Hard   = {drift_force = 110, zone_width = 0.12, hold_duration = 5, time_limit = 20},
+    },
+    rhythm = {
+        Easy   = {note_count = 10, note_speed = 220, hit_window = 0.14, max_misses = 4},
+        Medium = {note_count = 14, note_speed = 300, hit_window = 0.10, max_misses = 3},
+        Hard   = {note_count = 18, note_speed = 400, hit_window = 0.07, max_misses = 2},
+    },
+    recall = {
+        Easy   = {card_count = 4, show_time = 0.8, grid_cols = 4},
+        Medium = {card_count = 6, show_time = 0.6, grid_cols = 4},
+        Hard   = {card_count = 8, show_time = 0.45, grid_cols = 4},
+    },
+    morse = {
+        Easy   = {sequence_length = 4, dit_duration = 0.5, gap_duration = 0.3, time_limit = 40},
+        Medium = {sequence_length = 6, dit_duration = 0.35, gap_duration = 0.2, time_limit = 30},
+        Hard   = {sequence_length = 8, dit_duration = 0.22, gap_duration = 0.12, time_limit = 22},
+    },
+    frequency = {
+        Easy   = {band_count = 3, drift_speed = 0.04, tolerance = 0.07, time_limit = 35},
+        Medium = {band_count = 4, drift_speed = 0.09, tolerance = 0.05, time_limit = 25},
+        Hard   = {band_count = 5, drift_speed = 0.16, tolerance = 0.03, time_limit = 18},
+    },
+    overload = {
+        Easy   = {node_count = 4, surge_interval = 2.4, max_overloads = 3, time_limit = 40},
+        Medium = {node_count = 6, surge_interval = 1.6, max_overloads = 2, time_limit = 30},
+        Hard   = {node_count = 8, surge_interval = 1.0, max_overloads = 1, time_limit = 22},
+    },
+    terminal = {
+        Easy   = {word_length = 4, max_attempts = 6, word_count = 6},
+        Medium = {word_length = 5, max_attempts = 4, word_count = 8},
+        Hard   = {word_length = 6, max_attempts = 3, word_count = 10},
+    },
+    decryption = {
+        Easy   = {segments = 3, rot_speed = 40,  time_limit = 35, key_count = 2},
+        Medium = {segments = 4, rot_speed = 65,  time_limit = 25, key_count = 3},
+        Hard   = {segments = 5, rot_speed = 100, time_limit = 18, key_count = 4},
+    },
+    voltage = {
+        Easy   = {step_count = 3, tolerance = 0.12, speed = 0.5,  time_limit = 40},
+        Medium = {step_count = 5, tolerance = 0.07, speed = 0.85, time_limit = 28},
+        Hard   = {step_count = 7, tolerance = 0.04, speed = 1.3,  time_limit = 20},
+    },
+    shadow = {
+        Easy   = {shape_count = 4, display_time = 1.2, pool_size = 5},
+        Medium = {shape_count = 6, display_time = 0.8, pool_size = 7},
+        Hard   = {shape_count = 8, display_time = 0.5, pool_size = 9},
+    },
+    bank_drill = {
+        Easy   = {heat_zones = 3, overheat_rate = 8,  cooldown_rate = 12, sweet_zone = 0.28, time_limit = 45},
+        Medium = {heat_zones = 5, overheat_rate = 14, cooldown_rate = 9,  sweet_zone = 0.18, time_limit = 32},
+        Hard   = {heat_zones = 7, overheat_rate = 22, cooldown_rate = 6,  sweet_zone = 0.10, time_limit = 22},
+    },
+    fingerprint = {
+        Easy   = {layers = 1, drift_speed = 0,    tolerance = 0.08, time_limit = 40},
+        Medium = {layers = 2, drift_speed = 0.012, tolerance = 0.05, time_limit = 28},
+        Hard   = {layers = 2, drift_speed = 0.025, tolerance = 0.03, time_limit = 18},
+    },
+    dead_drop = {
+        Easy   = {grid_cols = 2, grid_rows = 2, hop_interval = 3.5, max_misses = 4, signal_duration = 1.2, decoys = false},
+        Medium = {grid_cols = 3, grid_rows = 2, hop_interval = 2.4, max_misses = 3, signal_duration = 0.8, decoys = false},
+        Hard   = {grid_cols = 3, grid_rows = 3, hop_interval = 1.6, max_misses = 2, signal_duration = 0.5, decoys = true},
+    },
+}
+
+g.minigame_reward_multiplier = {Easy = 0.7, Medium = 1, Hard = 1.5}
+local DIFFICULTY_ORDER = {"Easy", "Medium", "Hard"}
+local DIFFICULTY_COLOR = {
+    Easy = Color3.fromRGB(60, 180, 100),
+    Medium = Color3.fromRGB(220, 160, 30),
+    Hard = Color3.fromRGB(200, 70, 70),
+}
+
+local function get_preset(game_key)
+    local difficulty = g.minigame_difficulty[game_key] or "Medium"
+    local presets = g.minigame_difficulty_presets[game_key]
+    return presets[difficulty] or presets.Medium, difficulty
+end
+
+g.Memory_Mini_Game_GUI = function()
+    local preset = get_preset("memory")
+    local GRID_SIZE = 5
+    local TILE_COUNT = GRID_SIZE * GRID_SIZE
+    local SHOW_TIME = preset.show_time
+    local MAX_MISTAKES = preset.max_mistakes
+    local GREEN = Color3.fromRGB(0, 255, 0)
+    local BLUE = Color3.fromRGB(30, 70, 120)
+    local DARK = Color3.fromRGB(20, 20, 20)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(150, 0, 0)
+    if g.memory_mini_game_cooldown and tick() - g.memory_mini_game_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.memory_mini_game_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+    
+    if CoreGui:FindFirstChild("MemoryMinigameGUI") then CoreGui.MemoryMinigameGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "MemoryMinigameGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.Size = UDim2.fromScale(0.85, 0.85)
+    frame.BackgroundColor3 = DARK
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 18)
+
+    local aspect = Instance.new("UIAspectRatioConstraint")
+    aspect.AspectRatio = 1
+    aspect.Parent = frame
+
+    local size_limit = Instance.new("UISizeConstraint")
+    size_limit.MaxSize = Vector2.new(520, 520)
+    size_limit.Parent = frame
+
+    local padding = Instance.new("UIPadding")
+    padding.PaddingTop = UDim.new(0.08, 0)
+    padding.PaddingBottom = UDim.new(0.04, 0)
+    padding.PaddingLeft = UDim.new(0.04, 0)
+    padding.PaddingRight = UDim.new(0.04, 0)
+    padding.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.fromScale(0.18, 0.08)
+    cancel.Position = UDim2.fromScale(0.99, 0.02)
+    cancel.AnchorPoint = Vector2.new(1, 0)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "Cancel"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 12)
+
+    local grid_frame = Instance.new("Frame")
+    grid_frame.BackgroundTransparency = 1
+    grid_frame.Size = UDim2.fromScale(1, 0.88)
+    grid_frame.Position = UDim2.fromScale(0, 0.12)
+    grid_frame.Parent = frame
+
+    local grid = Instance.new("UIGridLayout")
+    grid.CellPadding = UDim2.fromScale(0.03, 0.03)
+    grid.CellSize = UDim2.fromScale(1 / GRID_SIZE - 0.03, 1 / GRID_SIZE - 0.03)
+    grid.Parent = grid_frame
+
+    local tiles = {}
+    local pattern = {}
+    local found = {}
+    local mistakes = 0
+    local input_locked = true
+    local function cleanup() g.Keybind_Input_Disabled_For_Mini_Game = false; if gui then gui:Destroy() end end
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Mini-game cancelled.", 3) end
+        cleanup()
+    end)
+
+    for i = 1, TILE_COUNT do
+        local btn = Instance.new("TextButton")
+        btn.Text = ""
+        btn.BackgroundColor3 = BLUE
+        btn.AutoButtonColor = false
+        btn.Parent = grid_frame
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+        tiles[i] = btn
+    end
+
+    local function generate_pattern()
+        local count = math.random(preset.pattern_min, preset.pattern_max)
+        local used = {}
+        while #pattern < count do
+            local pick = math.random(1, TILE_COUNT)
+            if not used[pick] then
+                used[pick] = true
+                table.insert(pattern, pick)
+            end
+        end
+    end
+
+    local function check_win()
+        for _, index in ipairs(pattern) do if not found[index] then return end end
+        task.delay(0.02, function()
+            g.memory_mini_game_cooldown = tick()
+            if g.notify then g.notify("Success", "You completed the memory mini-game.", 5) end
+            cleanup()
+        end)
+    end
+
+    local function show_pattern() for _, index in ipairs(pattern) do tiles[index].BackgroundColor3 = GREEN end end
+    local function hide_pattern()
+        for i, btn in ipairs(tiles) do
+            if not found[i] then
+                btn.BackgroundColor3 = BLUE
+            end
+        end
+        input_locked = false
+    end
+
+    local function fail()
+        if g.notify then g.notify("Error", "You failed the memory mini-game.", 5) end
+        cleanup()
+    end
+
+    local function on_tile_clicked(index)
+        if input_locked then return end
+        if found[index] then return end
+        if table.find(pattern, index) then
+            found[index] = true
+            tiles[index].BackgroundColor3 = GREEN
+            check_win()
+        else
+            mistakes = mistakes + 1
+            tiles[index].BackgroundColor3 = RED
+            if mistakes >= MAX_MISTAKES then
+                fail()
+            end
+        end
+    end
+
+    for i, btn in ipairs(tiles) do
+        btn.MouseButton1Click:Connect(function()
+            on_tile_clicked(i)
+        end)
+    end
+
+    generate_pattern()
+    show_pattern()
+    task.delay(SHOW_TIME, hide_pattern)
+end
+
+g.reaction_time_minigame = function()
+    g.timing_game = g.timing_game or {}
+    local tg = g.timing_game
+    if tg.renderConn then tg.renderConn:Disconnect() end
+    if tg.gui then tg.gui:Destroy() end
+    if g.reaction_minigame_cooldown and tick() - g.reaction_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.reaction_minigame_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("reaction")
+    local MAX_WINS = preset.max_wins
+    local MAX_MISSES = preset.max_misses
+    local PURPLE = Color3.fromRGB(170, 85, 255)
+    local DARK = Color3.fromRGB(18, 18, 18)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    tg.wins = 0
+    tg.misses = 0
+    tg.speed = preset.start_speed
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "ReactionTimeMinigame"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+    tg.gui = gui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.fromScale(0.9, 0.32)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 18)
+
+    local ui_scale = Instance.new("UIScale")
+    ui_scale.Parent = frame
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.fromScale(0.9, 0.25)
+    bar.Position = UDim2.fromScale(0.05, 0.55)
+    bar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    bar.Parent = frame
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 14)
+
+    local target = Instance.new("Frame")
+    target.Size = UDim2.fromScale(0.12, 1)
+    target.BackgroundColor3 = PURPLE
+    target.Parent = bar
+    Instance.new("UICorner", target).CornerRadius = UDim.new(0, 12)
+
+    local arrow = Instance.new("Frame")
+    arrow.Size = UDim2.fromScale(0.05, 1)
+    arrow.BackgroundColor3 = WHITE
+    arrow.Parent = bar
+    Instance.new("UICorner", arrow).CornerRadius = UDim.new(0, 10)
+
+    local feedback = Instance.new("TextLabel")
+    feedback.Size = UDim2.fromScale(1, 0.25)
+    feedback.Position = UDim2.fromScale(0, 0)
+    feedback.BackgroundTransparency = 1
+    feedback.TextScaled = true
+    feedback.Font = Enum.Font.GothamBold
+    feedback.TextColor3 = WHITE
+    feedback.Text = "CLICK!"
+    feedback.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0.0399999991, 0, 0.219999999, 0)
+    cancel.Position = UDim2.new(1, 0, 0.00100000005, 0)
+    cancel.AnchorPoint = Vector2.new(1, 0)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 12)
+
+    local function flash(text, color)
+        feedback.Text = text
+        feedback.TextColor3 = color
+        task.delay(0.35, function()
+            if tg.wins < MAX_WINS and tg.misses < MAX_MISSES then
+                feedback.Text = "CLICK!"
+                feedback.TextColor3 = WHITE
+            end
+        end)
+    end
+
+    local function cleanup()
+        if tg.renderConn then tg.renderConn:Disconnect() end
+        if tg.gui then tg.gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        g.reaction_minigame_cooldown = tick()
+        if g.notify then
+            g.notify("Success", "You've won the mini-game.", 5)
+        end
+        task.delay(0.1, cleanup)
+    end
+
+    local function fail(msg)
+        if g.notify then
+            g.notify("Error", msg or "You failed the mini-game.", 5)
+        end
+        task.delay(0.1, cleanup)
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Mini-game cancelled.", 3) end
+        cleanup()
+    end)
+
+    local function new_target()
+        target.Position = UDim2.fromScale(math.random(10, 78) / 100, 0)
+    end
+
+    new_target()
+
+    local dir = 1
+    local pos = 0
+    tg.renderConn = RunService.RenderStepped:Connect(function(dt)
+        pos = pos + dt * tg.speed * dir
+        if pos >= 0.95 then dir = -1 end
+        if pos <= 0 then dir = 1 end
+        arrow.Position = UDim2.fromScale(pos, 0)
+    end)
+
+    local click = Instance.new("TextButton")
+    click.Size = UDim2.fromScale(1, 1)
+    click.Position = UDim2.fromScale(0, 0)
+    click.BackgroundTransparency = 1
+    click.Text = ""
+    click.Parent = frame
+
+    click.MouseButton1Click:Connect(function()
+        local a_min = arrow.Position.X.Scale
+        local a_max = a_min + arrow.Size.X.Scale
+        local t_min = target.Position.X.Scale
+        local t_max = t_min + target.Size.X.Scale
+        local overlap = math.min(a_max, t_max) - math.max(a_min, t_min)
+
+        if overlap > 0 then
+            local center_dist = math.abs((a_min + a_max) / 2 - (t_min + t_max) / 2)
+            if center_dist < preset.perfect_window then
+                flash("PERFECT", Color3.fromRGB(180, 255, 255))
+            else
+                flash("GOOD", PURPLE)
+            end
+            tg.wins = tg.wins + 1
+            tg.speed = tg.speed + preset.speed_step
+            new_target()
+            if tg.wins >= MAX_WINS then
+                win()
+            end
+        else
+            tg.misses = tg.misses + 1
+            flash("BAD", RED)
+            if tg.misses >= MAX_MISSES then
+                fail()
+            end
+        end
+    end)
+end
+
+g.keypad_minigame = function()
+    if g.keypad_minigame_cooldown and tick() - g.keypad_minigame_cooldown < 25 then
+        local remaining = math.ceil(25 - (tick() - g.keypad_minigame_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("keypad")
+    local DARK = Color3.fromRGB(18, 18, 18)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local GREEN = Color3.fromRGB(0, 220, 100)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local YELLOW = Color3.fromRGB(255, 200, 0)
+    local GREY = Color3.fromRGB(40, 40, 40)
+    local CODE_LENGTH = preset.code_length
+    local MAX_ATTEMPTS = preset.max_attempts
+    local secret_code = {}
+    local current_input = {}
+    local attempts = 0
+    local game_over = false
+    for i = 1, CODE_LENGTH do table.insert(secret_code, math.random(0, 9)) end
+    if CoreGui:FindFirstChild("KeypadMinigame") then CoreGui.KeypadMinigame:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "KeypadMinigame"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 300, 0, 420)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    Instance.new("UIStroke", frame).Color = Color3.fromRGB(60, 60, 60)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 40)
+    title.Position = UDim2.new(0, 0, 0, 10)
+    title.BackgroundTransparency = 1
+    title.Text = "KEYPAD HACK"
+    title.TextColor3 = YELLOW
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 18
+    title.Parent = frame
+
+    local attempts_label = Instance.new("TextLabel")
+    attempts_label.Size = UDim2.new(1, 0, 0, 24)
+    attempts_label.Position = UDim2.new(0, 0, 0, 48)
+    attempts_label.BackgroundTransparency = 1
+    attempts_label.Text = "Attempts: " .. MAX_ATTEMPTS
+    attempts_label.TextColor3 = WHITE
+    attempts_label.Font = Enum.Font.Gotham
+    attempts_label.TextSize = 13
+    attempts_label.Parent = frame
+
+    local display = Instance.new("Frame")
+    display.Size = UDim2.new(0.8, 0, 0, 50)
+    display.Position = UDim2.new(0.1, 0, 0, 78)
+    display.BackgroundColor3 = GREY
+    display.Parent = frame
+    Instance.new("UICorner", display).CornerRadius = UDim.new(0, 10)
+
+    local display_label = Instance.new("TextLabel")
+    display_label.Size = UDim2.new(1, 0, 1, 0)
+    display_label.BackgroundTransparency = 1
+    display_label.Text = string.rep("_ ", CODE_LENGTH):sub(1, -2)
+    display_label.TextColor3 = GREEN
+    display_label.Font = Enum.Font.Code
+    display_label.TextSize = 24
+    display_label.Parent = display
+
+    local feedback_label = Instance.new("TextLabel")
+    feedback_label.Size = UDim2.new(1, 0, 0, 24)
+    feedback_label.Position = UDim2.new(0, 0, 0, 134)
+    feedback_label.BackgroundTransparency = 1
+    feedback_label.Text = ""
+    feedback_label.TextColor3 = WHITE
+    feedback_label.Font = Enum.Font.Gotham
+    feedback_label.TextSize = 12
+    feedback_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 6)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+    local function cleanup() g.Keybind_Input_Disabled_For_Mini_Game = false; if gui then gui:Destroy() end end
+    local function update_display()
+        local parts = {}
+        for i = 1, CODE_LENGTH do
+            if current_input[i] then
+                table.insert(parts, tostring(current_input[i]))
+            else
+                table.insert(parts, "_")
+            end
+        end
+        display_label.Text = table.concat(parts, " ")
+    end
+
+    local function get_feedback(guess)
+        local correct_pos = 0
+        local correct_num = 0
+        local secret_used = {}
+        local guess_used = {}
+
+        for i = 1, CODE_LENGTH do
+            if guess[i] == secret_code[i] then
+                correct_pos = correct_pos + 1
+                secret_used[i] = true
+                guess_used[i] = true
+            end
+        end
+
+        for i = 1, CODE_LENGTH do
+            if not guess_used[i] then
+                for j = 1, CODE_LENGTH do
+                    if not secret_used[j] and guess[i] == secret_code[j] then
+                        correct_num = correct_num + 1
+                        secret_used[j] = true
+                        break
+                    end
+                end
+            end
+        end
+        return correct_pos, correct_num
+    end
+
+    local function win()
+        g.keypad_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Keypad cracked!.", 30) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail()
+        if g.notify then g.notify("Error", "Keypad locked out!.", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function submit()
+        if #current_input < CODE_LENGTH then return end
+        if game_over then return end
+        local correct_pos, correct_num = get_feedback(current_input)
+        if correct_pos == CODE_LENGTH then
+            game_over = true
+            display_label.TextColor3 = GREEN
+            feedback_label.Text = "ACCESS GRANTED"
+            feedback_label.TextColor3 = GREEN
+            win()
+            return
+        end
+
+        attempts = attempts + 1
+        attempts_label.Text = "Attempts: " .. (MAX_ATTEMPTS - attempts)
+        feedback_label.Text = correct_pos .. " correct position  |  " .. correct_num .. " correct number"
+        feedback_label.TextColor3 = YELLOW
+        current_input = {}
+        update_display()
+
+        if attempts >= MAX_ATTEMPTS then
+            game_over = true
+            display_label.TextColor3 = RED
+            feedback_label.Text = "ACCESS DENIED"
+            feedback_label.TextColor3 = RED
+            fail()
+        end
+    end
+
+    local button_grid = Instance.new("Frame")
+    button_grid.Size = UDim2.new(0.85, 0, 0, 220)
+    button_grid.Position = UDim2.new(0.075, 0, 0, 165)
+    button_grid.BackgroundTransparency = 1
+    button_grid.Parent = frame
+
+    local grid_layout = Instance.new("UIGridLayout")
+    grid_layout.CellSize = UDim2.new(0.3, 0, 0, 52)
+    grid_layout.CellPadding = UDim2.new(0.033, 0, 0, 6)
+    grid_layout.SortOrder = Enum.SortOrder.LayoutOrder
+    grid_layout.Parent = button_grid
+
+    local button_order = {7, 8, 9, 4, 5, 6, 1, 2, 3}
+    for _, num in ipairs(button_order) do
+        local btn = Instance.new("TextButton")
+        btn.Text = tostring(num)
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 20
+        btn.TextColor3 = WHITE
+        btn.BackgroundColor3 = GREY
+        btn.LayoutOrder = num
+        btn.Parent = button_grid
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+
+        btn.MouseButton1Click:Connect(function()
+            if game_over then return end
+            if #current_input >= CODE_LENGTH then return end
+            table.insert(current_input, num)
+            update_display()
+            if #current_input == CODE_LENGTH then
+                task.delay(0.1, submit)
+            end
+        end)
+    end
+
+    local zero_btn = Instance.new("TextButton")
+    zero_btn.Text = "0"
+    zero_btn.Font = Enum.Font.GothamBold
+    zero_btn.TextSize = 20
+    zero_btn.TextColor3 = WHITE
+    zero_btn.BackgroundColor3 = GREY
+    zero_btn.LayoutOrder = 10
+    zero_btn.Parent = button_grid
+    Instance.new("UICorner", zero_btn).CornerRadius = UDim.new(0, 10)
+
+    zero_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        if #current_input >= CODE_LENGTH then return end
+        table.insert(current_input, 0)
+        update_display()
+        if #current_input == CODE_LENGTH then
+            task.delay(0.1, submit)
+        end
+    end)
+
+    local clear_btn = Instance.new("TextButton")
+    clear_btn.Text = "CLR"
+    clear_btn.Font = Enum.Font.GothamBold
+    clear_btn.TextSize = 14
+    clear_btn.TextColor3 = WHITE
+    clear_btn.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
+    clear_btn.LayoutOrder = 11
+    clear_btn.Parent = button_grid
+    Instance.new("UICorner", clear_btn).CornerRadius = UDim.new(0, 10)
+
+    clear_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        current_input = {}
+        update_display()
+        feedback_label.Text = ""
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Keypad cancelled.", 3) end
+        cleanup()
+    end)
+
+    update_display()
+end
+
+g.hacking_minigame = function()
+    if g.hacking_minigame_cooldown and tick() - g.hacking_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.hacking_minigame_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("hacking")
+    local DARK = Color3.fromRGB(10, 10, 10)
+    local GREEN = Color3.fromRGB(0, 255, 100)
+    local DIM_GREEN = Color3.fromRGB(0, 100, 40)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local YELLOW = Color3.fromRGB(255, 200, 0)
+    local GRID_COLS = preset.grid_cols
+    local GRID_ROWS = preset.grid_rows
+    local SEQUENCE_LENGTH = preset.sequence_length
+    local TIME_LIMIT = preset.time_limit
+    local chars = {"A","B","C","D","E","F","1","2","3","4","5","6","7","8","9","0"}
+    local grid_data = {}
+    local target_sequence = {}
+    local current_sequence = {}
+    local selected_col = nil
+    local select_row = true
+    local game_over = false
+    local time_left = TIME_LIMIT
+    local render_conn = nil
+    local timer_conn = nil
+    for row = 1, GRID_ROWS do
+        grid_data[row] = {}
+        for col = 1, GRID_COLS do grid_data[row][col] = chars[math.random(1, #chars)] end
+    end
+
+    local start_col = math.random(1, GRID_COLS)
+    local cur_col = start_col
+    local picking_col = true
+    local cur_row = nil
+
+    for i = 1, SEQUENCE_LENGTH do
+        if picking_col then
+            cur_row = math.random(1, GRID_ROWS)
+            table.insert(target_sequence, grid_data[cur_row][cur_col])
+            picking_col = false
+        else
+            cur_col = math.random(1, GRID_COLS)
+            table.insert(target_sequence, grid_data[cur_row][cur_col])
+            picking_col = true
+        end
+    end
+
+    if CoreGui:FindFirstChild("HackingMinigame") then CoreGui.HackingMinigame:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "HackingMinigame"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, math.max(420, GRID_COLS * 62 + 20), 0, GRID_ROWS * 44 + 130)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local stroke = Instance.new("UIStroke", frame)
+    stroke.Color = GREEN
+    stroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.6, 0, 0, 36)
+    title.Position = UDim2.new(0, 10, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// BREACH PROTOCOL //"
+    title.TextColor3 = GREEN
+    title.Font = Enum.Font.Code
+    title.TextSize = 16
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.3, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.65, -40, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = YELLOW
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 16
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 6)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local seq_label = Instance.new("TextLabel")
+    seq_label.Size = UDim2.new(1, -20, 0, 22)
+    seq_label.Position = UDim2.new(0, 10, 0, 44)
+    seq_label.BackgroundTransparency = 1
+    seq_label.Text = "TARGET: " .. table.concat(target_sequence, "  ")
+    seq_label.TextColor3 = YELLOW
+    seq_label.Font = Enum.Font.Code
+    seq_label.TextSize = 14
+    seq_label.TextXAlignment = Enum.TextXAlignment.Left
+    seq_label.Parent = frame
+
+    local progress_label = Instance.new("TextLabel")
+    progress_label.Size = UDim2.new(1, -20, 0, 22)
+    progress_label.Position = UDim2.new(0, 10, 0, 64)
+    progress_label.BackgroundTransparency = 1
+    progress_label.Text = "INPUT:  "
+    progress_label.TextColor3 = GREEN
+    progress_label.Font = Enum.Font.Code
+    progress_label.TextSize = 14
+    progress_label.TextXAlignment = Enum.TextXAlignment.Left
+    progress_label.Parent = frame
+
+    local hint_label = Instance.new("TextLabel")
+    hint_label.Size = UDim2.new(1, -20, 0, 18)
+    hint_label.Position = UDim2.new(0, 10, 0, 86)
+    hint_label.BackgroundTransparency = 1
+    hint_label.Text = "Select from highlighted column"
+    hint_label.TextColor3 = DIM_GREEN
+    hint_label.Font = Enum.Font.Code
+    hint_label.TextSize = 11
+    hint_label.TextXAlignment = Enum.TextXAlignment.Left
+    hint_label.Parent = frame
+
+    local grid_frame = Instance.new("Frame")
+    grid_frame.Size = UDim2.new(1, -20, 0, GRID_ROWS * 46)
+    grid_frame.Position = UDim2.new(0, 10, 0, 112)
+    grid_frame.BackgroundTransparency = 1
+    grid_frame.Parent = frame
+
+    local cell_buttons = {}
+    local function cleanup()
+        if render_conn then render_conn:Disconnect() end
+        if timer_conn then timer_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function update_progress()
+        local parts = {}
+        for _, v in ipairs(current_sequence) do table.insert(parts, v) end
+        progress_label.Text = "INPUT:  " .. table.concat(parts, "  ")
+    end
+
+    local function win()
+        game_over = true
+        g.hacking_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Breach successful!.", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Breach failed!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function check_sequence()
+        if #current_sequence < SEQUENCE_LENGTH then return end
+        for i = 1, SEQUENCE_LENGTH do
+            if current_sequence[i] ~= target_sequence[i] then
+                fail("Wrong sequence!")
+                return
+            end
+        end
+        win()
+    end
+
+    local function highlight_cells()
+        for row = 1, GRID_ROWS do
+            for col = 1, GRID_COLS do
+                local btn = cell_buttons[row] and cell_buttons[row][col]
+                if not btn then continue end
+                if select_row then
+                    if selected_col and col == selected_col then
+                        btn.BackgroundColor3 = Color3.fromRGB(0, 60, 30)
+                        btn.TextColor3 = GREEN
+                    else
+                        btn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+                        btn.TextColor3 = DIM_GREEN
+                    end
+                else
+                    if selected_col and row == selected_col then
+                        btn.BackgroundColor3 = Color3.fromRGB(0, 60, 30)
+                        btn.TextColor3 = GREEN
+                    else
+                        btn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+                        btn.TextColor3 = DIM_GREEN
+                    end
+                end
+            end
+        end
+        if select_row then
+            hint_label.Text = "Select from highlighted COLUMN " .. (selected_col or "?")
+        else
+            hint_label.Text = "Select from highlighted ROW " .. (selected_col or "?")
+        end
+    end
+
+    for row = 1, GRID_ROWS do
+        cell_buttons[row] = {}
+        for col = 1, GRID_COLS do
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, 56, 0, 38)
+            btn.Position = UDim2.new(0, (col - 1) * 62, 0, (row - 1) * 44)
+            btn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+            btn.TextColor3 = DIM_GREEN
+            btn.Font = Enum.Font.Code
+            btn.TextSize = 16
+            btn.Text = grid_data[row][col]
+            btn.Parent = grid_frame
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+            cell_buttons[row][col] = btn
+            btn.MouseButton1Click:Connect(function()
+                if game_over then return end
+                local valid = false
+                if select_row and selected_col and col == selected_col then
+                    valid = true
+                elseif not select_row and selected_col and row == selected_col then
+                    valid = true
+                elseif selected_col == nil then
+                    valid = true
+                end
+
+                if not valid then return end
+                table.insert(current_sequence, grid_data[row][col])
+                update_progress()
+                if select_row then
+                    selected_col = row
+                    select_row = false
+                else
+                    selected_col = col
+                    select_row = true
+                end
+
+                highlight_cells()
+                check_sequence()
+            end)
+        end
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Hack cancelled.", 3) end
+        cleanup()
+    end)
+
+    selected_col = start_col
+    highlight_cells()
+    update_progress()
+    local elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        elapsed = elapsed + dt
+        time_left = TIME_LIMIT - elapsed
+        if time_left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up! -5 coins.")
+            return
+        end
+        local mins = math.floor(time_left / 60)
+        local secs = math.floor(time_left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if time_left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.safe_cracker_minigame = function()
+    if g.safe_cracker_cooldown and tick() - g.safe_cracker_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.safe_cracker_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("safe")
+    local DARK = Color3.fromRGB(12, 10, 8)
+    local GOLD = Color3.fromRGB(200, 160, 40)
+    local DIM_GOLD = Color3.fromRGB(80, 60, 10)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local SEQUENCE_COUNT = preset.sequence_count
+    local NOTCH_COUNT = 20
+    local TIME_LIMIT = preset.time_limit
+    local TARGET_WINDOW = preset.target_window
+    local targets = {}
+    for i = 1, SEQUENCE_COUNT do table.insert(targets, math.random(1, NOTCH_COUNT)) end
+    local current_step = 1
+    local dial_angle = 0
+    local dial_speed = preset.dial_speed
+    local spin_dir = 1
+    local game_over = false
+    local timer_conn = nil
+    local render_conn = nil
+    if CoreGui:FindFirstChild("SafeCrackerGUI") then CoreGui.SafeCrackerGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SafeCrackerGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 380, 0, 440)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = GOLD
+    fstroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// SAFE CRACKER //"
+    title.TextColor3 = GOLD
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.25, -40, 0, 36)
+    timer_label.Position = UDim2.new(0.65, -10, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = GOLD
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local step_label = Instance.new("TextLabel")
+    step_label.Size = UDim2.new(1, -20, 0, 22)
+    step_label.Position = UDim2.new(0, 10, 0, 42)
+    step_label.BackgroundTransparency = 1
+    step_label.Text = "Step 1 of " .. SEQUENCE_COUNT .. "  —  Target: " .. targets[1]
+    step_label.TextColor3 = GOLD
+    step_label.Font = Enum.Font.Code
+    step_label.TextSize = 13
+    step_label.TextXAlignment = Enum.TextXAlignment.Left
+    step_label.Parent = frame
+
+    local hint_label = Instance.new("TextLabel")
+    hint_label.Size = UDim2.new(1, -20, 0, 18)
+    hint_label.Position = UDim2.new(0, 10, 0, 64)
+    hint_label.BackgroundTransparency = 1
+    hint_label.Text = "Click when the marker lands on the target notch"
+    hint_label.TextColor3 = DIM_GOLD
+    hint_label.Font = Enum.Font.Code
+    hint_label.TextSize = 11
+    hint_label.TextXAlignment = Enum.TextXAlignment.Left
+    hint_label.Parent = frame
+
+    local dial_holder = Instance.new("Frame")
+    dial_holder.Size = UDim2.new(0, 240, 0, 240)
+    dial_holder.AnchorPoint = Vector2.new(0.5, 0)
+    dial_holder.Position = UDim2.new(0.5, 0, 0, 96)
+    dial_holder.BackgroundTransparency = 1
+    dial_holder.Parent = frame
+
+    local dial_bg = Instance.new("Frame")
+    dial_bg.Size = UDim2.fromScale(1, 1)
+    dial_bg.BackgroundColor3 = Color3.fromRGB(28, 24, 16)
+    dial_bg.BorderSizePixel = 0
+    dial_bg.Parent = dial_holder
+    Instance.new("UICorner", dial_bg).CornerRadius = UDim.new(0.5, 0)
+    local dstroke = Instance.new("UIStroke", dial_bg)
+    dstroke.Color = GOLD
+    dstroke.Thickness = 2
+
+    local notch_labels = {}
+    for i = 1, NOTCH_COUNT do
+        local angle = (i - 1) * (360 / NOTCH_COUNT)
+        local rad = math.rad(angle - 90)
+        local nx = 0.5 + math.cos(rad) * 0.42
+        local ny = 0.5 + math.sin(rad) * 0.42
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(0, 22, 0, 18)
+        lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+        lbl.Position = UDim2.new(nx, 0, ny, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = tostring(i)
+        lbl.Font = Enum.Font.Code
+        lbl.TextSize = 10
+        lbl.TextColor3 = DIM_GOLD
+        lbl.Parent = dial_holder
+        notch_labels[i] = lbl
+    end
+
+    local marker = Instance.new("Frame")
+    marker.Size = UDim2.new(0, 6, 0, 30)
+    marker.AnchorPoint = Vector2.new(0.5, 1)
+    marker.Position = UDim2.new(0.5, 0, 0.08, 0)
+    marker.BackgroundColor3 = WHITE
+    marker.BorderSizePixel = 0
+    marker.Parent = dial_holder
+    Instance.new("UICorner", marker).CornerRadius = UDim.new(0, 3)
+
+    local click_btn = Instance.new("TextButton")
+    click_btn.Size = UDim2.new(0, 120, 0, 42)
+    click_btn.AnchorPoint = Vector2.new(0.5, 0)
+    click_btn.Position = UDim2.new(0.5, 0, 0, 354)
+    click_btn.BackgroundColor3 = Color3.fromRGB(38, 30, 10)
+    click_btn.Text = "CRACK"
+    click_btn.Font = Enum.Font.GothamBold
+    click_btn.TextSize = 15
+    click_btn.TextColor3 = GOLD
+    click_btn.BorderSizePixel = 0
+    click_btn.Parent = frame
+    Instance.new("UICorner", click_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", click_btn).Color = GOLD
+
+    local feedback = Instance.new("TextLabel")
+    feedback.Size = UDim2.new(1, -20, 0, 22)
+    feedback.Position = UDim2.new(0, 10, 0, 406)
+    feedback.BackgroundTransparency = 1
+    feedback.Text = ""
+    feedback.TextColor3 = GREEN
+    feedback.Font = Enum.Font.Code
+    feedback.TextSize = 13
+    feedback.TextXAlignment = Enum.TextXAlignment.Center
+    feedback.Parent = frame
+
+    local function cleanup()
+        if render_conn then render_conn:Disconnect() end
+        if timer_conn then timer_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function get_current_notch()
+        local normalized = dial_angle % 360
+        local notch = math.round(normalized / (360 / NOTCH_COUNT)) % NOTCH_COUNT
+        if notch == 0 then notch = NOTCH_COUNT end
+        return notch
+    end
+
+    local function update_notch_colors()
+        local cur = get_current_notch()
+        local tgt = targets[current_step]
+        for i, lbl in ipairs(notch_labels) do
+            if i == tgt then
+                lbl.TextColor3 = GOLD
+            elseif i == cur then
+                lbl.TextColor3 = WHITE
+            else
+                lbl.TextColor3 = DIM_GOLD
+            end
+        end
+    end
+
+    local function win()
+        game_over = true
+        g.safe_cracker_cooldown = tick()
+        if g.notify then g.notify("Success", "Safe cracked!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Safe locked!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    click_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        local cur = get_current_notch()
+        local tgt = targets[current_step]
+        local diff = math.abs(cur - tgt)
+        local within = diff <= TARGET_WINDOW or diff >= NOTCH_COUNT - TARGET_WINDOW
+        if within then
+            feedback.Text = "Notch: " .. tgt .. " hit!"
+            feedback.TextColor3 = GREEN
+            current_step = current_step + 1
+            spin_dir = spin_dir * -1
+            dial_speed = dial_speed + 20
+
+            if current_step > SEQUENCE_COUNT then
+                win()
+            else
+                step_label.Text = "Step " .. current_step .. " of " .. SEQUENCE_COUNT .. "  —  Target: " .. targets[current_step]
+            end
+        else
+            feedback.Text = "✗ Missed! Got notch: " .. cur
+            feedback.TextColor3 = RED
+            fail("Wrong notch! -5 coins.")
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Safe cracker cancelled.", 3) end
+        cleanup()
+    end)
+
+    render_conn = RunService.RenderStepped:Connect(function(dt)
+        if game_over then return end
+        dial_angle = dial_angle + dial_speed * dt * spin_dir
+        update_notch_colors()
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up! -5 coins.")
+            return
+        end
+        local mins = math.floor(left / 60)
+        local secs = math.floor(left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.wire_cutter_minigame = function()
+    if g.wire_cutter_cooldown and tick() - g.wire_cutter_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.wire_cutter_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("wire")
+    local DARK = Color3.fromRGB(12, 12, 14)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local MUTED = Color3.fromRGB(120, 120, 130)
+    local RED = Color3.fromRGB(220, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local YELLOW = Color3.fromRGB(230, 200, 50)
+    local BLUE = Color3.fromRGB(80, 140, 240)
+    local ORANGE = Color3.fromRGB(230, 130, 40)
+    local WHITE_W = Color3.fromRGB(200, 200, 200)
+    local TIME_LIMIT = preset.time_limit
+    local WIRE_COLORS = {
+        {name = "Red",    color = RED},
+        {name = "Green",  color = GREEN},
+        {name = "Yellow", color = YELLOW},
+        {name = "Blue",   color = BLUE},
+        {name = "Orange", color = ORANGE},
+        {name = "White",  color = WHITE_W},
+    }
+    local WIRE_COUNT = preset.wire_count
+    local wires = {}
+    local used = {}
+    while #wires < WIRE_COUNT do
+        local pick = math.random(1, #WIRE_COLORS)
+        if not used[pick] then
+            used[pick] = true
+            table.insert(wires, {name = WIRE_COLORS[pick].name, color = WIRE_COLORS[pick].color, cut = false})
+        end
+    end
+
+    local safe_wire = math.random(1, WIRE_COUNT)
+    local positions = {"first", "second", "third", "fourth", "fifth", "sixth"}
+    local clue_types = {}
+    for i = 1, WIRE_COUNT do
+        if i ~= safe_wire then
+            local t = math.random(1, 3)
+            if t == 1 then
+                table.insert(clue_types, {wire = i, type = "color", text = "Do NOT cut the " .. wires[i].name .. " wire"})
+            elseif t == 2 then
+                table.insert(clue_types, {wire = i, type = "position", text = "The " .. positions[i] .. " wire is dangerous"})
+            else
+                table.insert(clue_types, {wire = i, type = "both", text = "Avoid the " .. positions[i] .. " (" .. wires[i].name .. ") wire"})
+            end
+        end
+    end
+
+    local shown_clues = {}
+    local indices = {}
+    for i = 1, #clue_types do indices[i] = i end
+    for i = #indices, 2, -1 do
+        local j = math.random(1, i)
+        indices[i], indices[j] = indices[j], indices[i]
+    end
+    for i = 1, math.min(preset.clue_count, #clue_types) do table.insert(shown_clues, clue_types[indices[i]]) end
+    local game_over = false
+    local timer_conn = nil
+    if CoreGui:FindFirstChild("WireCutterGUI") then CoreGui.WireCutterGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "WireCutterGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local wire_start_offset = 44 + (#shown_clues + 2) * 20
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 400, 0, wire_start_offset + WIRE_COUNT * 56 + 20)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = Color3.fromRGB(60, 60, 70)
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// WIRE CUTTER //"
+    title.TextColor3 = GREEN
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = YELLOW
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local clue_header = Instance.new("TextLabel")
+    clue_header.Size = UDim2.new(1, -20, 0, 20)
+    clue_header.Position = UDim2.new(0, 10, 0, 44)
+    clue_header.BackgroundTransparency = 1
+    clue_header.Text = "Intel:"
+    clue_header.TextColor3 = MUTED
+    clue_header.Font = Enum.Font.Code
+    clue_header.TextSize = 12
+    clue_header.TextXAlignment = Enum.TextXAlignment.Left
+    clue_header.Parent = frame
+
+    for i, clue in ipairs(shown_clues) do
+        local clue_lbl = Instance.new("TextLabel")
+        clue_lbl.Size = UDim2.new(1, -20, 0, 18)
+        clue_lbl.Position = UDim2.new(0, 10, 0, 44 + i * 20)
+        clue_lbl.BackgroundTransparency = 1
+        clue_lbl.Text = "• " .. clue.text
+        clue_lbl.TextColor3 = WHITE
+        clue_lbl.Font = Enum.Font.Code
+        clue_lbl.TextSize = 11
+        clue_lbl.TextXAlignment = Enum.TextXAlignment.Left
+        clue_lbl.Parent = frame
+    end
+
+    local wire_start_y = wire_start_offset
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.wire_cutter_cooldown = tick()
+        if g.notify then g.notify("Success", "Wire cut! Defused!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Wrong wire!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    for i, wire in ipairs(wires) do
+        local wire_row = Instance.new("Frame")
+        wire_row.Size = UDim2.new(1, -20, 0, 48)
+        wire_row.Position = UDim2.new(0, 10, 0, wire_start_y + (i - 1) * 56)
+        wire_row.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+        wire_row.BorderSizePixel = 0
+        wire_row.Parent = frame
+        Instance.new("UICorner", wire_row).CornerRadius = UDim.new(0, 8)
+        Instance.new("UIStroke", wire_row).Color = Color3.fromRGB(40, 40, 50)
+
+        local pos_lbl = Instance.new("TextLabel")
+        pos_lbl.Size = UDim2.new(0, 20, 1, 0)
+        pos_lbl.Position = UDim2.new(0, 8, 0, 0)
+        pos_lbl.BackgroundTransparency = 1
+        pos_lbl.Text = tostring(i)
+        pos_lbl.Font = Enum.Font.Code
+        pos_lbl.TextSize = 12
+        pos_lbl.TextColor3 = MUTED
+        pos_lbl.Parent = wire_row
+
+        local wire_line = Instance.new("Frame")
+        wire_line.Size = UDim2.new(0, 180, 0, 8)
+        wire_line.AnchorPoint = Vector2.new(0, 0.5)
+        wire_line.Position = UDim2.new(0, 30, 0.5, 0)
+        wire_line.BackgroundColor3 = wire.color
+        wire_line.BorderSizePixel = 0
+        wire_line.Parent = wire_row
+        Instance.new("UICorner", wire_line).CornerRadius = UDim.new(0.5, 0)
+
+        local name_lbl = Instance.new("TextLabel")
+        name_lbl.Size = UDim2.new(0, 60, 1, 0)
+        name_lbl.Position = UDim2.new(0, 216, 0, 0)
+        name_lbl.BackgroundTransparency = 1
+        name_lbl.Text = wire.name
+        name_lbl.Font = Enum.Font.Code
+        name_lbl.TextSize = 12
+        name_lbl.TextColor3 = wire.color
+        name_lbl.Parent = wire_row
+
+        local cut_btn = Instance.new("TextButton")
+        cut_btn.Size = UDim2.new(0, 52, 0, 30)
+        cut_btn.AnchorPoint = Vector2.new(1, 0.5)
+        cut_btn.Position = UDim2.new(1, -8, 0.5, 0)
+        cut_btn.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+        cut_btn.Text = "CUT"
+        cut_btn.Font = Enum.Font.GothamBold
+        cut_btn.TextSize = 12
+        cut_btn.TextColor3 = WHITE
+        cut_btn.BorderSizePixel = 0
+        cut_btn.Parent = wire_row
+        Instance.new("UICorner", cut_btn).CornerRadius = UDim.new(0, 6)
+        Instance.new("UIStroke", cut_btn).Color = Color3.fromRGB(70, 70, 80)
+
+        local wire_index = i
+        cut_btn.MouseButton1Click:Connect(function()
+            if game_over then return end
+            if wire_index == safe_wire then
+                wire_line.Size = UDim2.new(0, 80, 0, 8)
+                local gap = Instance.new("Frame")
+                gap.Size = UDim2.new(0, 20, 0, 8)
+                gap.AnchorPoint = Vector2.new(0, 0.5)
+                gap.Position = UDim2.new(0, 115, 0.5, 0)
+                gap.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+                gap.BorderSizePixel = 0
+                gap.Parent = wire_row
+                cut_btn.Text = "✅"
+                cut_btn.TextColor3 = GREEN
+                win()
+            else
+                cut_btn.TextColor3 = RED
+                cut_btn.Text = "X"
+                fail("Wrong wire cut!")
+            end
+        end)
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Wire cutter cancelled.", 3) end
+        cleanup()
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up!.")
+            return
+        end
+        local mins = math.floor(left / 60)
+        local secs = math.floor(left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.simon_says_minigame = function()
+    if g.simon_says_cooldown and tick() - g.simon_says_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.simon_says_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+    local preset = get_preset("simon")
+    local DARK = Color3.fromRGB(14, 14, 18)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local MUTED = Color3.fromRGB(100, 100, 110)
+    local ROUNDS_TO_WIN = preset.rounds_to_win
+    local BUTTONS = {
+        {name = "Red",    color = Color3.fromRGB(200, 50, 50),   dim = Color3.fromRGB(60, 15, 15)},
+        {name = "Green",  color = Color3.fromRGB(50, 200, 90),   dim = Color3.fromRGB(15, 60, 25)},
+        {name = "Blue",   color = Color3.fromRGB(60, 120, 220),  dim = Color3.fromRGB(15, 35, 70)},
+        {name = "Yellow", color = Color3.fromRGB(220, 200, 40),  dim = Color3.fromRGB(65, 58, 10)},
+    }
+    local sequence = {}
+    local player_index = 1
+    local round = 0
+    local accepting_input = false
+    local game_over = false
+    if CoreGui:FindFirstChild("SimonSaysGUI") then CoreGui.SimonSaysGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SimonSaysGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 340, 0, 400)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    Instance.new("UIStroke", frame).Color = Color3.fromRGB(50, 50, 60)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// SIMON SAYS //"
+    title.TextColor3 = Color3.fromRGB(180, 180, 220)
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local status_label = Instance.new("TextLabel")
+    status_label.Size = UDim2.new(1, -20, 0, 22)
+    status_label.Position = UDim2.new(0, 10, 0, 44)
+    status_label.BackgroundTransparency = 1
+    status_label.Text = "Watch the sequence..."
+    status_label.TextColor3 = MUTED
+    status_label.Font = Enum.Font.Code
+    status_label.TextSize = 12
+    status_label.TextXAlignment = Enum.TextXAlignment.Center
+    status_label.Parent = frame
+
+    local round_label = Instance.new("TextLabel")
+    round_label.Size = UDim2.new(1, -20, 0, 20)
+    round_label.Position = UDim2.new(0, 10, 0, 66)
+    round_label.BackgroundTransparency = 1
+    round_label.Text = "Round 0 / " .. ROUNDS_TO_WIN
+    round_label.TextColor3 = MUTED
+    round_label.Font = Enum.Font.Code
+    round_label.TextSize = 11
+    round_label.TextXAlignment = Enum.TextXAlignment.Center
+    round_label.Parent = frame
+
+    local grid = Instance.new("Frame")
+    grid.Size = UDim2.new(0, 260, 0, 260)
+    grid.AnchorPoint = Vector2.new(0.5, 0)
+    grid.Position = UDim2.new(0.5, 0, 0, 100)
+    grid.BackgroundTransparency = 1
+    grid.Parent = frame
+
+    local btn_refs = {}
+    local positions = {
+        UDim2.new(0, 0, 0, 0),
+        UDim2.new(0, 136, 0, 0),
+        UDim2.new(0, 0, 0, 136),
+        UDim2.new(0, 136, 0, 136),
+    }
+    local function cleanup() g.Keybind_Input_Disabled_For_Mini_Game = false; if gui then gui:Destroy() end end
+    local function win()
+        game_over = true
+        g.simon_says_cooldown = tick()
+        if g.notify then g.notify("Success", "Simon says well done!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Wrong button!", 5) end
+        task.delay(0.3, cleanup)
+    end
+
+    local function flash_button(index, duration, callback)
+        local b = btn_refs[index]
+        if not b then if callback then callback() end; return end
+        b.BackgroundColor3 = BUTTONS[index].color
+        task.delay(duration, function()
+            b.BackgroundColor3 = BUTTONS[index].dim
+            if callback then task.delay(preset.gap_duration, callback) end
+        end)
+    end
+
+    local function play_sequence(step, callback)
+        if step > #sequence then
+            if callback then callback() end
+            return
+        end
+        flash_button(sequence[step], preset.flash_duration, function()
+            task.delay(preset.gap_duration, function()
+                play_sequence(step + 1, callback)
+            end)
+        end)
+    end
+
+    local function start_round()
+        if game_over then return end
+        round = round + 1
+        round_label.Text = "Round " .. round .. " / " .. ROUNDS_TO_WIN
+        status_label.Text = "Watch..."
+        status_label.TextColor3 = MUTED
+        accepting_input = false
+        player_index = 1
+        table.insert(sequence, math.random(1, 4))
+        task.delay(0.6, function()
+            play_sequence(1, function()
+                if not game_over then
+                    accepting_input = true
+                    status_label.Text = "Your turn! Repeat the sequence"
+                    status_label.TextColor3 = WHITE
+                end
+            end)
+        end)
+    end
+
+    for i, data in ipairs(BUTTONS) do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0, 120, 0, 120)
+        btn.Position = positions[i]
+        btn.BackgroundColor3 = data.dim
+        btn.Text = data.name
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 14
+        btn.TextColor3 = WHITE
+        btn.BorderSizePixel = 0
+        btn.AutoButtonColor = false
+        btn.Parent = grid
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+        btn_refs[i] = btn
+
+        local idx = i
+        btn.MouseButton1Click:Connect(function()
+            if game_over or not accepting_input then return end
+            flash_button(idx, 0.2, nil)
+            if sequence[player_index] == idx then
+                player_index = player_index + 1
+                if player_index > #sequence then
+                    accepting_input = false
+                    if round >= ROUNDS_TO_WIN then
+                        win()
+                    else
+                        status_label.Text = "Correct! Next round..."
+                        status_label.TextColor3 = Color3.fromRGB(60, 200, 100)
+                        task.delay(0.8, start_round)
+                    end
+                end
+            else
+                fail("Wrong button!.")
+            end
+        end)
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify and typeof(g.notify) == "function" then g.notify("Info", "Simon Says cancelled.", 3) end
+        cleanup()
+    end)
+
+    start_round()
+end
+
+g.dead_drop_minigame = function()
+    if g.dead_drop_minigame_cooldown and tick() - g.dead_drop_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.dead_drop_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset     = get_preset("dead_drop")
+    local DARK       = Color3.fromRGB(8, 8, 10)
+    local WHITE      = Color3.fromRGB(240, 240, 240)
+    local MUTED      = Color3.fromRGB(80, 80, 95)
+    local GREEN      = Color3.fromRGB(60, 200, 100)
+    local RED        = Color3.fromRGB(200, 60, 60)
+    local SIGNAL_COL = Color3.fromRGB(60, 230, 160)
+    local DECOY_COL  = Color3.fromRGB(230, 180, 40)
+    local SCREEN_BG  = Color3.fromRGB(12, 14, 12)
+    local STATIC_LO  = Color3.fromRGB(18, 20, 18)
+    local STATIC_HI  = Color3.fromRGB(38, 42, 38)
+    local GRID_COLS       = preset.grid_cols
+    local GRID_ROWS       = preset.grid_rows
+    local HOP_INTERVAL    = preset.hop_interval
+    local MAX_MISSES      = preset.max_misses
+    local SIGNAL_DURATION = preset.signal_duration
+    local DECOYS          = preset.decoys
+    local FEED_COUNT      = GRID_COLS * GRID_ROWS
+    local ROUNDS_TO_WIN   = 6
+    local signal_feed    = math.random(1, FEED_COUNT)
+    local signal_visible = false
+    local misses         = 0
+    local rounds_won     = 0
+    local game_over      = false
+    local hop_elapsed    = 0
+    local signal_elapsed = 0
+    local static_elapsed = 0
+    local render_conn    = nil
+    local feed_frames    = {}
+    local feed_cells     = {}
+    local scanline_frames = {}
+    local CELL_COLS      = 10
+    local CELL_ROWS      = 8
+    if CoreGui:FindFirstChild("DeadDropGUI") then CoreGui.DeadDropGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "DeadDropGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local CELL_SIZE  = 54
+    local GRID_W     = GRID_COLS * (CELL_SIZE + 8) + 8
+    local GRID_H     = GRID_ROWS * (CELL_SIZE + 8) + 8
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, math.max(340, GRID_W + 40), 0, GRID_H + 160)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = Color3.fromRGB(40, 50, 40)
+    fstroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// DEAD DROP //"
+    title.TextColor3 = SIGNAL_COL
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.22, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.7, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "INTERCEPTS: 0/" .. ROUNDS_TO_WIN
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 10
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local miss_lbl = Instance.new("TextLabel")
+    miss_lbl.Size = UDim2.new(1, -20, 0, 16)
+    miss_lbl.Position = UDim2.new(0, 10, 0, 44)
+    miss_lbl.BackgroundTransparency = 1
+    miss_lbl.Text = "Misses: 0 / " .. MAX_MISSES .. "   —   Watch for the signal flicker."
+    miss_lbl.TextColor3 = MUTED
+    miss_lbl.Font = Enum.Font.Code
+    miss_lbl.TextSize = 10
+    miss_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    miss_lbl.Parent = frame
+
+    local grid_frame = Instance.new("Frame")
+    grid_frame.Size = UDim2.new(0, GRID_W, 0, GRID_H)
+    grid_frame.AnchorPoint = Vector2.new(0.5, 0)
+    grid_frame.Position = UDim2.new(0.5, 0, 0, 66)
+    grid_frame.BackgroundTransparency = 1
+    grid_frame.Parent = frame
+
+    local function cleanup()
+        if render_conn then render_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.dead_drop_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Signal intercepted!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Signal lost!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function hop_signal()
+        signal_visible = false
+        local prev = signal_feed
+        repeat signal_feed = math.random(1, FEED_COUNT) until signal_feed ~= prev
+        hop_elapsed    = 0
+        signal_elapsed = 0
+        signal_visible = false
+    end
+
+    local decoy_feeds  = {}
+    local function build_static(cells, intensity)
+        for r = 1, CELL_ROWS do
+            for c = 1, CELL_COLS do
+                local v = math.random()
+                local bright = v < intensity
+                cells[r][c].BackgroundColor3 = bright and STATIC_HI or STATIC_LO
+            end
+        end
+    end
+
+    local function build_signal_pattern(cells, col)
+        for r = 1, CELL_ROWS do
+            for c = 1, CELL_COLS do
+                local cx = (c - 0.5) / CELL_COLS
+                local cy = (r - 0.5) / CELL_ROWS
+                local dist = math.sqrt((cx - 0.5)^2 + (cy - 0.5)^2)
+                local ring = math.sin(dist * math.pi * 8) > 0.3
+                local v = math.random()
+                if ring and v > 0.3 then
+                    cells[r][c].BackgroundColor3 = col
+                else
+                    cells[r][c].BackgroundColor3 = v < 0.25 and STATIC_HI or STATIC_LO
+                end
+            end
+        end
+    end
+
+    for i = 1, FEED_COUNT do
+        local row = math.floor((i - 1) / GRID_COLS)
+        local col = (i - 1) % GRID_COLS
+        local px  = col * (CELL_SIZE + 8) + 8
+        local py  = row * (CELL_SIZE + 8) + 8
+
+        local feed = Instance.new("Frame")
+        feed.Size = UDim2.new(0, CELL_SIZE, 0, CELL_SIZE)
+        feed.Position = UDim2.new(0, px, 0, py)
+        feed.BackgroundColor3 = SCREEN_BG
+        feed.BorderSizePixel = 0
+        feed.ClipsDescendants = true
+        feed.Parent = grid_frame
+        Instance.new("UICorner", feed).CornerRadius = UDim.new(0, 6)
+        local feed_stroke = Instance.new("UIStroke", feed)
+        feed_stroke.Color = Color3.fromRGB(30, 35, 30)
+        feed_stroke.Thickness = 1
+
+        local cam_lbl = Instance.new("TextLabel")
+        cam_lbl.Size = UDim2.new(1, 0, 0, 8)
+        cam_lbl.Position = UDim2.new(0, 0, 0, 1)
+        cam_lbl.BackgroundTransparency = 1
+        cam_lbl.Text = "CAM " .. string.format("%02d", i)
+        cam_lbl.Font = Enum.Font.Code
+        cam_lbl.TextSize = 7
+        cam_lbl.TextColor3 = Color3.fromRGB(50, 70, 50)
+        cam_lbl.TextXAlignment = Enum.TextXAlignment.Left
+        cam_lbl.Parent = feed
+
+        local cell_grid = Instance.new("Frame")
+        cell_grid.Size = UDim2.new(1, 0, 1, -9)
+        cell_grid.Position = UDim2.new(0, 0, 0, 9)
+        cell_grid.BackgroundTransparency = 1
+        cell_grid.ClipsDescendants = true
+        cell_grid.Parent = feed
+
+        feed_cells[i] = {}
+        for r = 1, CELL_ROWS do
+            feed_cells[i][r] = {}
+            for c = 1, CELL_COLS do
+                local cell = Instance.new("Frame")
+                cell.Size = UDim2.new(1 / CELL_COLS, 0, 1 / CELL_ROWS, 0)
+                cell.Position = UDim2.new((c - 1) / CELL_COLS, 0, (r - 1) / CELL_ROWS, 0)
+                cell.BackgroundColor3 = STATIC_LO
+                cell.BorderSizePixel = 0
+                cell.Parent = cell_grid
+                feed_cells[i][r][c] = cell
+            end
+        end
+
+        local scanline = Instance.new("Frame")
+        scanline.Size = UDim2.new(1, 0, 0, 2)
+        scanline.Position = UDim2.new(0, 0, 0, 0)
+        scanline.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        scanline.BackgroundTransparency = 0.88
+        scanline.BorderSizePixel = 0
+        scanline.ZIndex = 4
+        scanline.Parent = feed
+        scanline_frames[i] = scanline
+
+        local click_btn = Instance.new("TextButton")
+        click_btn.Size = UDim2.fromScale(1, 1)
+        click_btn.BackgroundTransparency = 1
+        click_btn.Text = ""
+        click_btn.ZIndex = 5
+        click_btn.Parent = feed
+        feed_frames[i] = {frame = feed, stroke = feed_stroke, cam_lbl = cam_lbl}
+
+        local feed_idx = i
+        click_btn.MouseButton1Click:Connect(function()
+            if game_over then return end
+            if not signal_visible then return end
+            if feed_idx == signal_feed then
+                feed_stroke.Color = GREEN
+                feed_stroke.Thickness = 2
+                cam_lbl.TextColor3 = GREEN
+                rounds_won = rounds_won + 1
+                timer_label.Text = "INTERCEPTS: " .. rounds_won .. "/" .. ROUNDS_TO_WIN
+                signal_visible = false
+                if rounds_won >= ROUNDS_TO_WIN then
+                    win()
+                    return
+                end
+                task.delay(0.15, function()
+                    if game_over then return end
+                    feed_stroke.Color = Color3.fromRGB(30, 35, 30)
+                    feed_stroke.Thickness = 1
+                    cam_lbl.TextColor3 = Color3.fromRGB(50, 70, 50)
+                    hop_signal()
+                end)
+            else
+                local is_decoy = false
+                for _, di in ipairs(decoy_feeds) do
+                    if di == feed_idx then is_decoy = true; break end
+                end
+                if not is_decoy then
+                    misses = misses + 1
+                    miss_lbl.Text = "Misses: " .. misses .. " / " .. MAX_MISSES .. "   —   Watch for the signal flicker."
+                    feed_stroke.Color = RED
+                    feed_stroke.Thickness = 2
+                    task.delay(0.3, function()
+                        if game_over then return end
+                        feed_stroke.Color = Color3.fromRGB(30, 35, 30)
+                        feed_stroke.Thickness = 1
+                    end)
+                    if misses >= MAX_MISSES then
+                        fail("Too many wrong feeds!")
+                    end
+                end
+            end
+        end)
+    end
+
+    local scanline_pos = {}
+    for i = 1, FEED_COUNT do scanline_pos[i] = math.random() end
+
+    render_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        static_elapsed = static_elapsed + dt
+        hop_elapsed    = hop_elapsed    + dt
+        signal_elapsed = signal_elapsed + dt
+
+        if hop_elapsed >= HOP_INTERVAL then
+            misses = misses + 1
+            miss_lbl.Text = "Misses: " .. misses .. " / " .. MAX_MISSES .. "   —   Watch for the signal flicker."
+            if misses >= MAX_MISSES then
+                fail("Signal lost — too slow!")
+                return
+            end
+            hop_signal()
+        end
+
+        local show_signal = signal_elapsed <= SIGNAL_DURATION
+        signal_visible = show_signal
+
+        if DECOYS and show_signal then
+            decoy_feeds = {}
+            if math.random() > 0.6 then
+                local d = math.random(1, FEED_COUNT)
+                if d ~= signal_feed then
+                    table.insert(decoy_feeds, d)
+                end
+            end
+        else
+            decoy_feeds = {}
+        end
+
+        if static_elapsed > 0.05 then
+            static_elapsed = 0
+            for i = 1, FEED_COUNT do
+                local is_signal = (i == signal_feed and show_signal)
+                local is_decoy  = false
+                for _, di in ipairs(decoy_feeds) do if di == i then is_decoy = true; break end end
+
+                if is_signal then
+                    build_signal_pattern(feed_cells[i], SIGNAL_COL)
+                    feed_frames[i].stroke.Color = SIGNAL_COL
+                    feed_frames[i].stroke.Thickness = 2
+                elseif is_decoy then
+                    build_signal_pattern(feed_cells[i], DECOY_COL)
+                    feed_frames[i].stroke.Color = DECOY_COL
+                    feed_frames[i].stroke.Thickness = 1.5
+                else
+                    build_static(feed_cells[i], 0.18)
+                    feed_frames[i].stroke.Color = Color3.fromRGB(30, 35, 30)
+                    feed_frames[i].stroke.Thickness = 1
+                end
+
+                scanline_pos[i] = (scanline_pos[i] + dt * 0.4) % 1
+                scanline_frames[i].Position = UDim2.new(0, 0, scanline_pos[i], 0)
+            end
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Dead drop cancelled.", 3) end
+        cleanup()
+    end)
+end
+
+g.open_difficulty_editor = function()
+    if CoreGui:FindFirstChild("DifficultyEditorGUI") then
+        CoreGui.DifficultyEditorGUI.Frame.Visible = true
+        return
+    end
+
+    local DARK = Color3.fromRGB(18, 18, 18)
+    local SURFACE = Color3.fromRGB(26, 26, 26)
+    local BORDER = Color3.fromRGB(50, 50, 50)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local MUTED = Color3.fromRGB(140, 140, 140)
+    local GAME_LABELS = {
+        {key = "memory", name = "Memory Grid"},
+        {key = "reaction", name = "Reaction Time"},
+        {key = "keypad", name = "Keypad Hack"},
+        {key = "hacking", name = "Breach Protocol"},
+        {key = "safe", name = "Safe Cracker"},
+        {key = "wire", name = "Wire Cutter"},
+        {key = "simon", name = "Simon Says"},
+        {key = "lockpick", name = "Lockpick"},
+        {key = "laser", name = "Laser Grid"},
+        {key = "signal", name = "Signal Triangulation"},
+        {key = "pipe", name = "Pipe Reroute"},
+        {key = "steady", name = "Steady Hand"},
+        {key = "rhythm", name = "Rhythm Splice"},
+        {key = "recall", name = "Vault Recall"},
+        {key = "morse",      name = "Morse Decoder"},
+        {key = "frequency",  name = "Frequency Tuner"},
+        {key = "overload",   name = "Overload"},
+        {key = "terminal",   name = "Terminal Hack"},
+        {key = "voltage",    name = "Voltage Regulator"},
+        {key = "shadow",     name = "Shadow Recall"},
+        {key = "bank_drill", name = "Vault Drill"},
+        {key = "fingerprint", name = "Fingerprint Scanner"},
+        {key = "dead_drop", name = "Dead Drop"},
+    }
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "DifficultyEditorGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    local outer = Instance.new("Frame")
+    outer.Name = "Frame"
+    outer.AnchorPoint = Vector2.new(0.5, 0.5)
+    outer.Position = UDim2.fromScale(0.5, 0.5)
+    outer.Size = UDim2.new(0, 340, 0, 470)
+    outer.BackgroundColor3 = DARK
+    outer.BorderSizePixel = 0
+    outer.Parent = gui
+    Instance.new("UICorner", outer).CornerRadius = UDim.new(0, 14)
+    Instance.new("UIStroke", outer).Color = BORDER
+
+    local header = Instance.new("Frame")
+    header.Size = UDim2.new(1, 0, 0, 42)
+    header.BackgroundColor3 = SURFACE
+    header.BorderSizePixel = 0
+    header.Parent = outer
+    Instance.new("UICorner", header).CornerRadius = UDim.new(0, 14)
+
+    local hfix = Instance.new("Frame")
+    hfix.Size = UDim2.new(1, 0, 0.5, 0)
+    hfix.Position = UDim2.fromScale(0, 0.5)
+    hfix.BackgroundColor3 = SURFACE
+    hfix.BorderSizePixel = 0
+    hfix.Parent = header
+
+    local title_lbl = Instance.new("TextLabel")
+    title_lbl.Size = UDim2.new(1, -50, 1, 0)
+    title_lbl.Position = UDim2.new(0, 14, 0, 0)
+    title_lbl.BackgroundTransparency = 1
+    title_lbl.Text = "Difficulty Editor"
+    title_lbl.Font = Enum.Font.GothamBold
+    title_lbl.TextSize = 14
+    title_lbl.TextColor3 = WHITE
+    title_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    title_lbl.Parent = header
+
+    local close_btn = Instance.new("TextButton")
+    close_btn.Size = UDim2.new(0, 34, 0, 24)
+    close_btn.Position = UDim2.new(1, -42, 0.5, -12)
+    close_btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    close_btn.Text = "X"
+    close_btn.TextColor3 = MUTED
+    close_btn.Font = Enum.Font.GothamBold
+    close_btn.TextSize = 13
+    close_btn.BorderSizePixel = 0
+    close_btn.Parent = header
+    Instance.new("UICorner", close_btn).CornerRadius = UDim.new(0, 6)
+    close_btn.MouseButton1Click:Connect(function() outer.Visible = false end)
+
+    if g.dragify and typeof(g.dragify) == "function" then g.dragify(outer) end
+    local list_frame = Instance.new("ScrollingFrame")
+    list_frame.Size = UDim2.new(1, 0, 1, -92)
+    list_frame.Position = UDim2.new(0, 0, 0, 42)
+    list_frame.BackgroundTransparency = 1
+    list_frame.BorderSizePixel = 0
+    list_frame.ScrollBarThickness = 3
+    list_frame.CanvasSize = UDim2.new(0, 0, 0, 0)
+    list_frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    list_frame.Parent = outer
+
+    local ui_list = Instance.new("UIListLayout")
+    ui_list.Padding = UDim.new(0, 8)
+    ui_list.SortOrder = Enum.SortOrder.LayoutOrder
+    ui_list.Parent = list_frame
+
+    local list_pad = Instance.new("UIPadding")
+    list_pad.PaddingTop = UDim.new(0, 10)
+    list_pad.PaddingBottom = UDim.new(0, 10)
+    list_pad.PaddingLeft = UDim.new(0, 10)
+    list_pad.PaddingRight = UDim.new(0, 10)
+    list_pad.Parent = list_frame
+
+    local refresh_row
+    local function randomize_one(game_key)
+        g.minigame_difficulty[game_key] = DIFFICULTY_ORDER[math.random(1, #DIFFICULTY_ORDER)]
+        refresh_row(game_key)
+    end
+
+    local row_buttons = {}
+    local function build_row(entry, order)
+        local card = Instance.new("Frame")
+        card.Size = UDim2.new(1, 0, 0, 62)
+        card.BackgroundColor3 = SURFACE
+        card.BorderSizePixel = 0
+        card.LayoutOrder = order
+        card.Parent = list_frame
+        Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+        Instance.new("UIStroke", card).Color = BORDER
+
+        local name_lbl = Instance.new("TextLabel")
+        name_lbl.Size = UDim2.new(1, -20, 0, 18)
+        name_lbl.Position = UDim2.new(0, 10, 0, 6)
+        name_lbl.BackgroundTransparency = 1
+        name_lbl.Text = entry.name
+        name_lbl.Font = Enum.Font.GothamBold
+        name_lbl.TextSize = 12
+        name_lbl.TextColor3 = WHITE
+        name_lbl.TextXAlignment = Enum.TextXAlignment.Left
+        name_lbl.Parent = card
+
+        local btn_row = Instance.new("Frame")
+        btn_row.Size = UDim2.new(1, -20, 0, 28)
+        btn_row.Position = UDim2.new(0, 10, 0, 26)
+        btn_row.BackgroundTransparency = 1
+        btn_row.Parent = card
+
+        local btn_layout = Instance.new("UIListLayout")
+        btn_layout.FillDirection = Enum.FillDirection.Horizontal
+        btn_layout.Padding = UDim.new(0, 6)
+        btn_layout.SortOrder = Enum.SortOrder.LayoutOrder
+        btn_layout.Parent = btn_row
+
+        row_buttons[entry.key] = {}
+
+        for _, diff_name in ipairs(DIFFICULTY_ORDER) do
+            local diff_btn = Instance.new("TextButton")
+            diff_btn.Size = UDim2.new(0, 68, 1, 0)
+            diff_btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+            diff_btn.Text = diff_name
+            diff_btn.Font = Enum.Font.GothamBold
+            diff_btn.TextSize = 11
+            diff_btn.TextColor3 = MUTED
+            diff_btn.BorderSizePixel = 0
+            diff_btn.Parent = btn_row
+            Instance.new("UICorner", diff_btn).CornerRadius = UDim.new(0, 6)
+            row_buttons[entry.key][diff_name] = diff_btn
+
+            diff_btn.MouseButton1Click:Connect(function()
+                g.minigame_difficulty[entry.key] = diff_name
+                refresh_row(entry.key)
+            end)
+        end
+
+        local dice_btn = Instance.new("TextButton")
+        dice_btn.Size = UDim2.new(0, 28, 1, 0)
+        dice_btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+        dice_btn.Text = "🎲"
+        dice_btn.TextSize = 13
+        dice_btn.BorderSizePixel = 0
+        dice_btn.Parent = btn_row
+        Instance.new("UICorner", dice_btn).CornerRadius = UDim.new(0, 6)
+        dice_btn.MouseButton1Click:Connect(function() randomize_one(entry.key) end)
+    end
+
+    refresh_row = function(game_key)
+        local current = g.minigame_difficulty[game_key] or "Medium"
+        for diff_name, btn in pairs(row_buttons[game_key]) do
+            if diff_name == current then
+                btn.BackgroundColor3 = DIFFICULTY_COLOR[diff_name]
+                btn.TextColor3 = Color3.fromRGB(20, 20, 20)
+            else
+                btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+                btn.TextColor3 = MUTED
+            end
+        end
+    end
+
+    for i, entry in ipairs(GAME_LABELS) do build_row(entry, i) end
+    for _, entry in ipairs(GAME_LABELS) do refresh_row(entry.key) end
+    local footer = Instance.new("Frame")
+    footer.Size = UDim2.new(1, 0, 0, 50)
+    footer.Position = UDim2.new(0, 0, 1, -50)
+    footer.BackgroundColor3 = SURFACE
+    footer.BorderSizePixel = 0
+    footer.Parent = outer
+
+    local randomize_all_btn = Instance.new("TextButton")
+    randomize_all_btn.Size = UDim2.new(1, -20, 0, 32)
+    randomize_all_btn.Position = UDim2.new(0, 10, 0, 9)
+    randomize_all_btn.BackgroundColor3 = Color3.fromRGB(60, 50, 90)
+    randomize_all_btn.Text = "🎲 Randomize All"
+    randomize_all_btn.Font = Enum.Font.GothamBold
+    randomize_all_btn.TextSize = 13
+    randomize_all_btn.TextColor3 = WHITE
+    randomize_all_btn.BorderSizePixel = 0
+    randomize_all_btn.Parent = footer
+    Instance.new("UICorner", randomize_all_btn).CornerRadius = UDim.new(0, 8)
+    randomize_all_btn.MouseButton1Click:Connect(function() for _, entry in ipairs(GAME_LABELS) do randomize_one(entry.key) end end)
+end
+
+g.lockpick_minigame = function()
+    if g.lockpick_minigame_cooldown and tick() - g.lockpick_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.lockpick_minigame_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("lockpick")
+    local DARK = Color3.fromRGB(16, 14, 12)
+    local BRONZE = Color3.fromRGB(190, 140, 70)
+    local DIM_BRONZE = Color3.fromRGB(70, 55, 30)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local PIN_COUNT = preset.pin_count
+    local SWEET_WIDTH = preset.sweet_width
+    local TENSION_MAX = preset.tension_max
+    local TENSION_RATE = preset.tension_rate
+    local DIAL_SPEED = preset.dial_speed
+    local pin = 1
+    local angle = 0
+    local dir = 1
+    local sweet_start = math.random(0, 359)
+    local tension = 0
+    local holding_tension = false
+    local game_over = false
+    local render_conn = nil
+    local heartbeat_conn = nil
+    if CoreGui:FindFirstChild("LockpickGUI") then CoreGui.LockpickGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "LockpickGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 340, 0, 440)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = BRONZE
+    fstroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// LOCKPICK //"
+    title.TextColor3 = BRONZE
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local pin_label = Instance.new("TextLabel")
+    pin_label.Size = UDim2.new(1, -20, 0, 22)
+    pin_label.Position = UDim2.new(0, 10, 0, 44)
+    pin_label.BackgroundTransparency = 1
+    pin_label.Text = "Pin 1 of " .. PIN_COUNT
+    pin_label.TextColor3 = BRONZE
+    pin_label.Font = Enum.Font.Code
+    pin_label.TextSize = 13
+    pin_label.TextXAlignment = Enum.TextXAlignment.Left
+    pin_label.Parent = frame
+
+    local dial_holder = Instance.new("Frame")
+    dial_holder.Size = UDim2.new(0, 240, 0, 240)
+    dial_holder.AnchorPoint = Vector2.new(0.5, 0)
+    dial_holder.Position = UDim2.new(0.5, 0, 0, 76)
+    dial_holder.BackgroundTransparency = 1
+    dial_holder.Parent = frame
+
+    local dial_bg = Instance.new("Frame")
+    dial_bg.Size = UDim2.fromScale(1, 1)
+    dial_bg.BackgroundColor3 = Color3.fromRGB(24, 20, 16)
+    dial_bg.BorderSizePixel = 0
+    dial_bg.Parent = dial_holder
+    Instance.new("UICorner", dial_bg).CornerRadius = UDim.new(0.5, 0)
+    local dstroke = Instance.new("UIStroke", dial_bg)
+    dstroke.Color = DIM_BRONZE
+    dstroke.Thickness = 2
+
+    local sweet_arc = Instance.new("Frame")
+    sweet_arc.Size = UDim2.new(0, 10, 0, 40)
+    sweet_arc.AnchorPoint = Vector2.new(0.5, 1)
+    sweet_arc.BackgroundColor3 = GREEN
+    sweet_arc.BorderSizePixel = 0
+    sweet_arc.Parent = dial_holder
+    Instance.new("UICorner", sweet_arc).CornerRadius = UDim.new(0, 4)
+
+    local pick_marker = Instance.new("Frame")
+    pick_marker.Size = UDim2.new(0, 6, 0, 90)
+    pick_marker.AnchorPoint = Vector2.new(0.5, 1)
+    pick_marker.BackgroundColor3 = WHITE
+    pick_marker.BorderSizePixel = 0
+    pick_marker.Parent = dial_holder
+    Instance.new("UICorner", pick_marker).CornerRadius = UDim.new(0, 3)
+
+    local function position_at_angle(part, degrees, radius)
+        local rad = math.rad(degrees - 90)
+        local px = 0.5 + math.cos(rad) * radius
+        local py = 0.5 + math.sin(rad) * radius
+        part.Position = UDim2.new(px, 0, py, 0)
+        part.Rotation = degrees
+    end
+
+    position_at_angle(sweet_arc, sweet_start + SWEET_WIDTH / 2, 0.42)
+
+    local tension_bg = Instance.new("Frame")
+    tension_bg.Size = UDim2.new(1, -20, 0, 18)
+    tension_bg.Position = UDim2.new(0, 10, 0, 328)
+    tension_bg.BackgroundColor3 = Color3.fromRGB(30, 26, 20)
+    tension_bg.BorderSizePixel = 0
+    tension_bg.Parent = frame
+    Instance.new("UICorner", tension_bg).CornerRadius = UDim.new(0, 8)
+
+    local tension_fill = Instance.new("Frame")
+    tension_fill.Size = UDim2.new(0, 0, 1, 0)
+    tension_fill.BackgroundColor3 = GREEN
+    tension_fill.BorderSizePixel = 0
+    tension_fill.Parent = tension_bg
+    Instance.new("UICorner", tension_fill).CornerRadius = UDim.new(0, 8)
+
+    local tension_label = Instance.new("TextLabel")
+    tension_label.Size = UDim2.new(1, -20, 0, 16)
+    tension_label.Position = UDim2.new(0, 10, 0, 350)
+    tension_label.BackgroundTransparency = 1
+    tension_label.Text = "TENSION"
+    tension_label.TextColor3 = DIM_BRONZE
+    tension_label.Font = Enum.Font.Code
+    tension_label.TextSize = 11
+    tension_label.TextXAlignment = Enum.TextXAlignment.Center
+    tension_label.Parent = frame
+
+    local tension_btn = Instance.new("TextButton")
+    tension_btn.Size = UDim2.new(0, 160, 0, 40)
+    tension_btn.AnchorPoint = Vector2.new(0.5, 0)
+    tension_btn.Position = UDim2.new(0.5, 0, 0, 376)
+    tension_btn.BackgroundColor3 = Color3.fromRGB(38, 32, 20)
+    tension_btn.Text = "HOLD + SET PIN"
+    tension_btn.Font = Enum.Font.GothamBold
+    tension_btn.TextSize = 13
+    tension_btn.TextColor3 = BRONZE
+    tension_btn.BorderSizePixel = 0
+    tension_btn.Parent = frame
+    Instance.new("UICorner", tension_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", tension_btn).Color = BRONZE
+
+    local function cleanup()
+        if render_conn then render_conn:Disconnect() end
+        if heartbeat_conn then heartbeat_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.lockpick_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Lock picked!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Pick broke!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function next_pin()
+        pin = pin + 1
+        if pin > PIN_COUNT then
+            win()
+            return
+        end
+        pin_label.Text = "Pin " .. pin .. " of " .. PIN_COUNT
+        sweet_start = math.random(0, 359)
+        position_at_angle(sweet_arc, sweet_start + SWEET_WIDTH / 2, 0.42)
+        tension = math.max(0, tension - TENSION_MAX * 0.25)
+    end
+
+    tension_btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            holding_tension = true
+        end
+    end)
+
+    tension_btn.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            holding_tension = false
+        end
+    end)
+
+    tension_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        local diff = math.abs(angle - (sweet_start + SWEET_WIDTH / 2))
+        diff = math.min(diff, 360 - diff)
+        if diff <= SWEET_WIDTH / 2 then
+            next_pin()
+        else
+            tension = math.min(TENSION_MAX, tension + TENSION_RATE * 4)
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Lockpick cancelled.", 3) end
+        cleanup()
+    end)
+
+    render_conn = RunService.RenderStepped:Connect(function(dt)
+        if game_over then return end
+        angle = angle + DIAL_SPEED * dt * dir
+        if angle >= 360 then angle = angle - 360 end
+        if angle < 0 then angle = angle + 360 end
+        position_at_angle(pick_marker, angle, 0.45)
+    end)
+
+    heartbeat_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        if holding_tension then
+            tension = tension + TENSION_RATE * dt
+        else
+            tension = math.max(0, tension - TENSION_RATE * 1.5 * dt)
+        end
+        tension_fill.Size = UDim2.new(math.clamp(tension / TENSION_MAX, 0, 1), 0, 1, 0)
+        tension_fill.BackgroundColor3 = tension > TENSION_MAX * 0.75 and RED or GREEN
+        if tension >= TENSION_MAX then
+            fail("Pick snapped!")
+        end
+    end)
+end
+
+g.laser_grid_minigame = function()
+    if g.laser_grid_cooldown and tick() - g.laser_grid_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.laser_grid_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("laser")
+    local DARK = Color3.fromRGB(10, 10, 14)
+    local RED = Color3.fromRGB(220, 50, 50)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local MUTED = Color3.fromRGB(90, 90, 100)
+    local ROW_COUNT = preset.row_count
+    local BEAM_SPEED = preset.beam_speed
+    local HAZARD_MARGIN = preset.hazard_margin
+    local TIME_LIMIT = preset.time_limit
+    local BEAM_WIDTH = 0.08
+    local current_row = 1
+    local game_over = false
+    local timer_conn = nil
+    local render_conn = nil
+    local beam_phase = {}
+    for i = 1, ROW_COUNT do beam_phase[i] = math.random() * math.pi * 2 end
+
+    if CoreGui:FindFirstChild("LaserGridGUI") then CoreGui.LaserGridGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "LaserGridGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 340, 0, ROW_COUNT * 46 + 130)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = RED
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.7, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// LASER GRID //"
+    title.TextColor3 = RED
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local status_label = Instance.new("TextLabel")
+    status_label.Size = UDim2.new(1, -20, 0, 20)
+    status_label.Position = UDim2.new(0, 10, 0, 44)
+    status_label.BackgroundTransparency = 1
+    status_label.Text = "Row 1 of " .. ROW_COUNT .. " — advance between beams"
+    status_label.TextColor3 = MUTED
+    status_label.Font = Enum.Font.Code
+    status_label.TextSize = 11
+    status_label.TextXAlignment = Enum.TextXAlignment.Left
+    status_label.Parent = frame
+
+    local rows_holder = Instance.new("Frame")
+    rows_holder.Size = UDim2.new(1, -20, 0, ROW_COUNT * 46)
+    rows_holder.Position = UDim2.new(0, 10, 0, 70)
+    rows_holder.BackgroundTransparency = 1
+    rows_holder.Parent = frame
+
+    local lanes = {}
+    local token_col = 0.1
+    for i = 1, ROW_COUNT do
+        local lane = Instance.new("Frame")
+        lane.Size = UDim2.new(1, 0, 0, 38)
+        lane.Position = UDim2.new(0, 0, 0, (ROW_COUNT - i) * 46)
+        lane.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+        lane.BorderSizePixel = 0
+        lane.Parent = rows_holder
+        Instance.new("UICorner", lane).CornerRadius = UDim.new(0, 6)
+
+        local beam = Instance.new("Frame")
+        beam.Size = UDim2.new(BEAM_WIDTH, 0, 1, 0)
+        beam.BackgroundColor3 = RED
+        beam.BorderSizePixel = 0
+        beam.Parent = lane
+        Instance.new("UICorner", beam).CornerRadius = UDim.new(0, 6)
+
+        lanes[i] = {lane = lane, beam = beam}
+    end
+
+    local token = Instance.new("Frame")
+    token.Size = UDim2.new(0, 20, 0, 20)
+    token.AnchorPoint = Vector2.new(0.5, 0.5)
+    token.BackgroundColor3 = GREEN
+    token.BorderSizePixel = 0
+    token.Parent = lanes[1].lane
+    token.Position = UDim2.new(token_col, 0, 0.5, 0)
+    Instance.new("UICorner", token).CornerRadius = UDim.new(0.5, 0)
+
+    local advance_btn = Instance.new("TextButton")
+    advance_btn.Size = UDim2.new(0, 140, 0, 36)
+    advance_btn.AnchorPoint = Vector2.new(0.5, 0)
+    advance_btn.Position = UDim2.new(0.5, 0, 1, -46)
+    advance_btn.BackgroundColor3 = Color3.fromRGB(38, 30, 30)
+    advance_btn.Text = "ADVANCE"
+    advance_btn.Font = Enum.Font.GothamBold
+    advance_btn.TextSize = 13
+    advance_btn.TextColor3 = RED
+    advance_btn.BorderSizePixel = 0
+    advance_btn.Parent = frame
+    Instance.new("UICorner", advance_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", advance_btn).Color = RED
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if render_conn then render_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.laser_grid_cooldown = tick()
+        if g.notify then g.notify("Success", "Bypassed the laser grid!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Tripped a laser!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    advance_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        local row_data = lanes[current_row]
+        local beam_min = row_data.beam.Position.X.Scale - HAZARD_MARGIN / 2
+        local beam_max = beam_min + BEAM_WIDTH + HAZARD_MARGIN
+        if token_col >= beam_min and token_col <= beam_max then
+            fail("Tripped a laser!")
+            return
+        end
+        current_row = current_row + 1
+        if current_row > ROW_COUNT then
+            win()
+            return
+        end
+        token.Parent = lanes[current_row].lane
+        status_label.Text = "Row " .. current_row .. " of " .. ROW_COUNT .. " — advance between beams"
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Laser grid cancelled.", 3) end
+        cleanup()
+    end)
+
+    render_conn = RunService.RenderStepped:Connect(function(dt)
+        if game_over then return end
+        for i, row_data in ipairs(lanes) do
+            beam_phase[i] = beam_phase[i] + dt * BEAM_SPEED
+            local offset = (math.sin(beam_phase[i]) + 1) / 2 * (1 - BEAM_WIDTH)
+            row_data.beam.Position = UDim2.new(offset, 0, 0, 0)
+        end
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up!")
+            return
+        end
+        local mins = math.floor(left / 60)
+        local secs = math.floor(left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.signal_triangulation_minigame = function()
+    if g.signal_triangulation_cooldown and tick() - g.signal_triangulation_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.signal_triangulation_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local UserInputService = cloneref and cloneref(game:GetService("UserInputService")) or game:GetService("UserInputService")
+    local preset = get_preset("signal")
+    local DARK = Color3.fromRGB(10, 12, 16)
+    local CYAN = Color3.fromRGB(60, 200, 220)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local TOLERANCE = preset.tolerance
+    local DRIFT_SPEED = preset.drift_speed
+    local TIME_LIMIT = preset.time_limit
+    local target_pos = math.random(10, 90)
+    local handle_pos = 50
+    local dragging = false
+    local game_over = false
+    local drift_dir = 1
+    local timer_conn = nil
+    local input_ended_conn = nil
+    local input_changed_conn = nil
+
+    if CoreGui:FindFirstChild("SignalTriangulationGUI") then CoreGui.SignalTriangulationGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SignalTriangulationGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, 260)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = CYAN
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.7, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// SIGNAL TRIANGULATION //"
+    title.TextColor3 = CYAN
+    title.Font = Enum.Font.Code
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local strength_label = Instance.new("TextLabel")
+    strength_label.Size = UDim2.new(1, -20, 0, 30)
+    strength_label.Position = UDim2.new(0, 10, 0, 48)
+    strength_label.BackgroundTransparency = 1
+    strength_label.Text = "SIGNAL: 0%"
+    strength_label.TextColor3 = CYAN
+    strength_label.Font = Enum.Font.Code
+    strength_label.TextSize = 20
+    strength_label.TextXAlignment = Enum.TextXAlignment.Center
+    strength_label.Parent = frame
+
+    local strength_bar_bg = Instance.new("Frame")
+    strength_bar_bg.Size = UDim2.new(1, -40, 0, 14)
+    strength_bar_bg.Position = UDim2.new(0, 20, 0, 84)
+    strength_bar_bg.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+    strength_bar_bg.BorderSizePixel = 0
+    strength_bar_bg.Parent = frame
+    Instance.new("UICorner", strength_bar_bg).CornerRadius = UDim.new(0, 8)
+
+    local strength_bar_fill = Instance.new("Frame")
+    strength_bar_fill.Size = UDim2.new(0, 0, 1, 0)
+    strength_bar_fill.BackgroundColor3 = CYAN
+    strength_bar_fill.BorderSizePixel = 0
+    strength_bar_fill.Parent = strength_bar_bg
+    Instance.new("UICorner", strength_bar_fill).CornerRadius = UDim.new(0, 8)
+
+    local slider_bg = Instance.new("Frame")
+    slider_bg.Size = UDim2.new(1, -40, 0, 8)
+    slider_bg.Position = UDim2.new(0, 20, 0, 150)
+    slider_bg.BackgroundColor3 = Color3.fromRGB(30, 30, 34)
+    slider_bg.BorderSizePixel = 0
+    slider_bg.Parent = frame
+    Instance.new("UICorner", slider_bg).CornerRadius = UDim.new(0, 4)
+
+    local handle = Instance.new("TextButton")
+    handle.Size = UDim2.new(0, 24, 0, 24)
+    handle.AnchorPoint = Vector2.new(0.5, 0.5)
+    handle.Position = UDim2.new(handle_pos / 100, 0, 0.5, 0)
+    handle.BackgroundColor3 = WHITE
+    handle.Text = ""
+    handle.BorderSizePixel = 0
+    handle.Parent = slider_bg
+    Instance.new("UICorner", handle).CornerRadius = UDim.new(0.5, 0)
+
+    local lock_btn = Instance.new("TextButton")
+    lock_btn.Size = UDim2.new(0, 140, 0, 36)
+    lock_btn.AnchorPoint = Vector2.new(0.5, 0)
+    lock_btn.Position = UDim2.new(0.5, 0, 0, 190)
+    lock_btn.BackgroundColor3 = Color3.fromRGB(20, 34, 36)
+    lock_btn.Text = "LOCK SIGNAL"
+    lock_btn.Font = Enum.Font.GothamBold
+    lock_btn.TextSize = 13
+    lock_btn.TextColor3 = CYAN
+    lock_btn.BorderSizePixel = 0
+    lock_btn.Parent = frame
+    Instance.new("UICorner", lock_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", lock_btn).Color = CYAN
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if input_ended_conn then input_ended_conn:Disconnect() end
+        if input_changed_conn then input_changed_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.signal_triangulation_cooldown = tick()
+        if g.notify then g.notify("Success", "Signal triangulated!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Signal lost!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function update_strength()
+        local diff = math.abs(handle_pos - target_pos)
+        local strength = math.clamp(100 - diff * 2, 0, 100)
+        strength_label.Text = "SIGNAL: " .. math.floor(strength) .. "%"
+        strength_bar_fill.Size = UDim2.new(strength / 100, 0, 1, 0)
+        strength_bar_fill.BackgroundColor3 = strength > 80 and GREEN or CYAN
+    end
+
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+
+    input_ended_conn = UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    input_changed_conn = UserInputService.InputChanged:Connect(function(input)
+        if not dragging or game_over then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        local bar_pos = slider_bg.AbsolutePosition.X
+        local bar_size = slider_bg.AbsoluteSize.X
+        local mouse_x = input.Position.X
+        local scale = math.clamp((mouse_x - bar_pos) / bar_size, 0, 1)
+        handle_pos = scale * 100
+        handle.Position = UDim2.new(scale, 0, 0.5, 0)
+        update_strength()
+    end)
+
+    lock_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        if math.abs(handle_pos - target_pos) <= TOLERANCE then
+            win()
+        else
+            fail("Signal lost!")
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Signal triangulation cancelled.", 3) end
+        cleanup()
+    end)
+
+    update_strength()
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        if DRIFT_SPEED > 0 then
+            target_pos = target_pos + DRIFT_SPEED * dt * drift_dir
+            if target_pos >= 95 then drift_dir = -1 end
+            if target_pos <= 5 then drift_dir = 1 end
+            update_strength()
+        end
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up!")
+            return
+        end
+        local mins = math.floor(left / 60)
+        local secs = math.floor(left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.pipe_reroute_minigame = function()
+    if g.pipe_reroute_cooldown and tick() - g.pipe_reroute_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.pipe_reroute_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("pipe")
+    local DARK = Color3.fromRGB(14, 16, 14)
+    local TEAL = Color3.fromRGB(60, 200, 170)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local MUTED = Color3.fromRGB(90, 100, 95)
+    local GOLD = Color3.fromRGB(210, 170, 60)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local GRID_SIZE = preset.grid_size
+    local LOCKED_COUNT = preset.locked_count
+    local TIME_LIMIT = preset.time_limit
+    local DELTA = {[1] = {-1, 0}, [2] = {0, 1}, [3] = {1, 0}, [4] = {0, -1}}
+    local OPPOSITE = {[1] = 3, [2] = 4, [3] = 1, [4] = 2}
+    local GLYPHS_STRAIGHT = {"│", "─"}
+    local GLYPHS_ELBOW = {"└", "┌", "┐", "┘"}
+    local grid_data = {}
+    local game_over = false
+    local timer_conn = nil
+
+    for r = 1, GRID_SIZE do
+        grid_data[r] = {}
+        for c = 1, GRID_SIZE do
+            grid_data[r][c] = {
+                kind = math.random(1, 2) == 1 and "straight" or "elbow",
+                rotation = math.random(0, 3),
+                locked = false,
+            }
+        end
+    end
+
+    local locked_set = 0
+    while locked_set < LOCKED_COUNT do
+        local r = math.random(1, GRID_SIZE)
+        local c = math.random(1, GRID_SIZE)
+        if not grid_data[r][c].locked then
+            grid_data[r][c].locked = true
+            locked_set = locked_set + 1
+        end
+    end
+
+    local function connections_for(tile)
+        if tile.kind == "straight" then
+            if tile.rotation % 2 == 0 then return {[1] = true, [3] = true} else return {[2] = true, [4] = true} end
+        else
+            local a = ((1 - 1 + tile.rotation) % 4) + 1
+            local b = ((2 - 1 + tile.rotation) % 4) + 1
+            return {[a] = true, [b] = true}
+        end
+    end
+
+    local function glyph_for(tile)
+        if tile.kind == "straight" then
+            return tile.rotation % 2 == 0 and GLYPHS_STRAIGHT[1] or GLYPHS_STRAIGHT[2]
+        else
+            return GLYPHS_ELBOW[tile.rotation + 1]
+        end
+    end
+
+    local function check_solved()
+        local visited = {}
+        local queue = {{1, 1}}
+        visited["1_1"] = true
+        while #queue > 0 do
+            local cur = table.remove(queue)
+            local r, c = cur[1], cur[2]
+            if r == GRID_SIZE and c == GRID_SIZE then return true end
+            local conns = connections_for(grid_data[r][c])
+            for dir, open in pairs(conns) do
+                if open then
+                    local delta = DELTA[dir]
+                    local nr, nc = r + delta[1], c + delta[2]
+                    if nr >= 1 and nr <= GRID_SIZE and nc >= 1 and nc <= GRID_SIZE then
+                        local key = nr .. "_" .. nc
+                        if not visited[key] then
+                            local neighbor_conns = connections_for(grid_data[nr][nc])
+                            if neighbor_conns[OPPOSITE[dir]] then
+                                visited[key] = true
+                                table.insert(queue, {nr, nc})
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        return false
+    end
+
+    if CoreGui:FindFirstChild("PipeRerouteGUI") then CoreGui.PipeRerouteGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "PipeRerouteGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local cell_size = 52
+    local grid_pixel = GRID_SIZE * cell_size
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, grid_pixel + 100, 0, grid_pixel + 130)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = TEAL
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.7, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// PIPE REROUTE //"
+    title.TextColor3 = TEAL
+    title.Font = Enum.Font.Code
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.6, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local hint_label = Instance.new("TextLabel")
+    hint_label.Size = UDim2.new(1, -20, 0, 20)
+    hint_label.Position = UDim2.new(0, 10, 0, 44)
+    hint_label.BackgroundTransparency = 1
+    hint_label.Text = "Connect top-left to bottom-right."
+    hint_label.TextColor3 = MUTED
+    hint_label.Font = Enum.Font.Code
+    hint_label.TextSize = 11
+    hint_label.TextScaled = true
+    hint_label.TextXAlignment = Enum.TextXAlignment.Left
+    hint_label.Parent = frame
+
+    local grid_frame = Instance.new("Frame")
+    grid_frame.Size = UDim2.new(0, grid_pixel, 0, grid_pixel)
+    grid_frame.AnchorPoint = Vector2.new(0.5, 0)
+    grid_frame.Position = UDim2.new(0.5, 0, 0, 70)
+    grid_frame.BackgroundTransparency = 1
+    grid_frame.Parent = frame
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.pipe_reroute_cooldown = tick()
+        if g.notify then g.notify("Success", "Circuit rerouted!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Time's up!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    for r = 1, GRID_SIZE do
+        for c = 1, GRID_SIZE do
+            local tile = grid_data[r][c]
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, cell_size - 6, 0, cell_size - 6)
+            btn.Position = UDim2.new(0, (c - 1) * cell_size, 0, (r - 1) * cell_size)
+            btn.BackgroundColor3 = tile.locked and Color3.fromRGB(50, 40, 15) or Color3.fromRGB(22, 24, 22)
+            btn.Text = glyph_for(tile)
+            btn.Font = Enum.Font.Code
+            btn.TextSize = 26
+            btn.TextColor3 = tile.locked and GOLD or TEAL
+            btn.BorderSizePixel = 0
+            btn.Parent = grid_frame
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+
+            btn.MouseButton1Click:Connect(function()
+                if game_over or tile.locked then return end
+                tile.rotation = (tile.rotation + 1) % 4
+                btn.Text = glyph_for(tile)
+                if check_solved() then win() end
+            end)
+        end
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Pipe reroute cancelled.", 3) end
+        cleanup()
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up!")
+            return
+        end
+        local mins = math.floor(left / 60)
+        local secs = math.floor(left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+
+    if check_solved() then win() end
+end
+
+g.steady_hand_minigame = function()
+    if g.steady_hand_cooldown and tick() - g.steady_hand_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.steady_hand_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("steady")
+    local DARK = Color3.fromRGB(14, 14, 16)
+    local ORANGE = Color3.fromRGB(230, 140, 40)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local MUTED = Color3.fromRGB(90, 90, 100)
+    local DRIFT_FORCE = preset.drift_force
+    local ZONE_WIDTH = preset.zone_width
+    local HOLD_DURATION = preset.hold_duration
+    local TIME_LIMIT = preset.time_limit
+    local needle_pos = 0.5
+    local velocity = 0
+    local holding = false
+    local progress = 0
+    local game_over = false
+    local timer_conn = nil
+    local heartbeat_conn = nil
+
+    if CoreGui:FindFirstChild("SteadyHandGUI") then CoreGui.SteadyHandGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SteadyHandGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, 260)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = ORANGE
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.7, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// STEADY HAND //"
+    title.TextColor3 = ORANGE
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local bar_bg = Instance.new("Frame")
+    bar_bg.Size = UDim2.new(1, -40, 0, 40)
+    bar_bg.Position = UDim2.new(0, 20, 0, 60)
+    bar_bg.BackgroundColor3 = Color3.fromRGB(22, 22, 24)
+    bar_bg.BorderSizePixel = 0
+    bar_bg.Parent = frame
+    Instance.new("UICorner", bar_bg).CornerRadius = UDim.new(0, 10)
+
+    local zone = Instance.new("Frame")
+    zone.Size = UDim2.new(ZONE_WIDTH, 0, 1, 0)
+    zone.Position = UDim2.new(0.5 - ZONE_WIDTH / 2, 0, 0, 0)
+    zone.BackgroundColor3 = GREEN
+    zone.BackgroundTransparency = 0.6
+    zone.BorderSizePixel = 0
+    zone.Parent = bar_bg
+    Instance.new("UICorner", zone).CornerRadius = UDim.new(0, 10)
+
+    local needle = Instance.new("Frame")
+    needle.Size = UDim2.new(0, 6, 1, 10)
+    needle.AnchorPoint = Vector2.new(0.5, 0.5)
+    needle.Position = UDim2.new(needle_pos, 0, 0.5, 0)
+    needle.BackgroundColor3 = WHITE
+    needle.BorderSizePixel = 0
+    needle.Parent = bar_bg
+    Instance.new("UICorner", needle).CornerRadius = UDim.new(0, 3)
+
+    local progress_bg = Instance.new("Frame")
+    progress_bg.Size = UDim2.new(1, -40, 0, 14)
+    progress_bg.Position = UDim2.new(0, 20, 0, 116)
+    progress_bg.BackgroundColor3 = Color3.fromRGB(22, 22, 24)
+    progress_bg.BorderSizePixel = 0
+    progress_bg.Parent = frame
+    Instance.new("UICorner", progress_bg).CornerRadius = UDim.new(0, 8)
+
+    local progress_fill = Instance.new("Frame")
+    progress_fill.Size = UDim2.new(0, 0, 1, 0)
+    progress_fill.BackgroundColor3 = GREEN
+    progress_fill.BorderSizePixel = 0
+    progress_fill.Parent = progress_bg
+    Instance.new("UICorner", progress_fill).CornerRadius = UDim.new(0, 8)
+
+    local hint_label = Instance.new("TextLabel")
+    hint_label.Size = UDim2.new(1, -40, 0, 18)
+    hint_label.Position = UDim2.new(0, 20, 0, 138)
+    hint_label.BackgroundTransparency = 1
+    hint_label.Text = "Hold STEADY to keep the needle in the zone"
+    hint_label.TextColor3 = MUTED
+    hint_label.Font = Enum.Font.Code
+    hint_label.TextSize = 11
+    hint_label.TextXAlignment = Enum.TextXAlignment.Center
+    hint_label.Parent = frame
+
+    local steady_btn = Instance.new("TextButton")
+    steady_btn.Size = UDim2.new(0, 160, 0, 44)
+    steady_btn.AnchorPoint = Vector2.new(0.5, 0)
+    steady_btn.Position = UDim2.new(0.5, 0, 0, 168)
+    steady_btn.BackgroundColor3 = Color3.fromRGB(40, 30, 16)
+    steady_btn.Text = "STEADY"
+    steady_btn.Font = Enum.Font.GothamBold
+    steady_btn.TextSize = 14
+    steady_btn.TextColor3 = ORANGE
+    steady_btn.BorderSizePixel = 0
+    steady_btn.Parent = frame
+    Instance.new("UICorner", steady_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", steady_btn).Color = ORANGE
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if heartbeat_conn then heartbeat_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.steady_hand_cooldown = tick()
+        if g.notify then g.notify("Success", "Held steady!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Hand slipped!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    steady_btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            holding = true
+        end
+    end)
+
+    steady_btn.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            holding = false
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Steady hand cancelled.", 3) end
+        cleanup()
+    end)
+
+    heartbeat_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        local drift = (math.random() - 0.5) * DRIFT_FORCE
+        velocity = velocity + drift * dt
+        if holding then
+            velocity = velocity + (0.5 - needle_pos) * DRIFT_FORCE * 1.2 * dt
+        end
+        velocity = velocity * 0.96
+        needle_pos = math.clamp(needle_pos + velocity * dt, 0, 1)
+        needle.Position = UDim2.new(needle_pos, 0, 0.5, 0)
+
+        local zone_min = 0.5 - ZONE_WIDTH / 2
+        local zone_max = 0.5 + ZONE_WIDTH / 2
+        if needle_pos >= zone_min and needle_pos <= zone_max then
+            progress = progress + dt
+            progress_fill.BackgroundColor3 = GREEN
+        else
+            progress = math.max(0, progress - dt * 2)
+            progress_fill.BackgroundColor3 = RED
+        end
+        progress_fill.Size = UDim2.new(math.clamp(progress / HOLD_DURATION, 0, 1), 0, 1, 0)
+        if progress >= HOLD_DURATION then
+            win()
+        end
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then
+            timer_label.Text = "00:00"
+            fail("Time's up!")
+            return
+        end
+        local mins = math.floor(left / 60)
+        local secs = math.floor(left % 60)
+        timer_label.Text = string.format("%02d:%02d", mins, secs)
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.rhythm_splice_minigame = function()
+    if g.rhythm_splice_cooldown and tick() - g.rhythm_splice_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.rhythm_splice_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("rhythm")
+    local DARK = Color3.fromRGB(12, 12, 18)
+    local PINK = Color3.fromRGB(230, 80, 160)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local NOTE_COUNT = preset.note_count
+    local NOTE_SPEED = preset.note_speed
+    local HIT_WINDOW = preset.hit_window
+    local MAX_MISSES = preset.max_misses
+    local spawn_interval = 1.1
+    local notes_spawned = 0
+    local notes_resolved = 0
+    local misses = 0
+    local active_notes = {}
+    local game_over = false
+    local elapsed = 0
+    local next_spawn = 0
+    local render_conn = nil
+    if CoreGui:FindFirstChild("RhythmSpliceGUI") then CoreGui.RhythmSpliceGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "RhythmSpliceGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 420, 0, 220)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = PINK
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.6, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// RHYTHM SPLICE //"
+    title.TextColor3 = PINK
+    title.Font = Enum.Font.Code
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local status_label = Instance.new("TextLabel")
+    status_label.Size = UDim2.new(0.35, 0, 0, 36)
+    status_label.Position = UDim2.new(0.62, 0, 0, 6)
+    status_label.BackgroundTransparency = 1
+    status_label.Text = "Misses: 0 / " .. MAX_MISSES
+    status_label.TextColor3 = WHITE
+    status_label.Font = Enum.Font.Code
+    status_label.TextSize = 12
+    status_label.TextXAlignment = Enum.TextXAlignment.Right
+    status_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local lane = Instance.new("Frame")
+    lane.Size = UDim2.new(1, -40, 0, 60)
+    lane.Position = UDim2.new(0, 20, 0, 60)
+    lane.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+    lane.BorderSizePixel = 0
+    lane.ClipsDescendants = true
+    lane.Parent = frame
+    Instance.new("UICorner", lane).CornerRadius = UDim.new(0, 10)
+
+    local hit_line = Instance.new("Frame")
+    hit_line.Size = UDim2.new(0, 4, 1, 0)
+    hit_line.Position = UDim2.new(0, 40, 0, 0)
+    hit_line.BackgroundColor3 = PINK
+    hit_line.BorderSizePixel = 0
+    hit_line.Parent = lane
+    Instance.new("UICorner", hit_line).CornerRadius = UDim.new(0, 2)
+
+    local hit_btn = Instance.new("TextButton")
+    hit_btn.Size = UDim2.new(0, 160, 0, 44)
+    hit_btn.AnchorPoint = Vector2.new(0.5, 0)
+    hit_btn.Position = UDim2.new(0.5, 0, 0, 140)
+    hit_btn.BackgroundColor3 = Color3.fromRGB(40, 16, 30)
+    hit_btn.Text = "HIT"
+    hit_btn.Font = Enum.Font.GothamBold
+    hit_btn.TextSize = 16
+    hit_btn.TextColor3 = PINK
+    hit_btn.BorderSizePixel = 0
+    hit_btn.Parent = frame
+    Instance.new("UICorner", hit_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", hit_btn).Color = PINK
+
+    local function cleanup()
+        if render_conn then render_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.rhythm_splice_cooldown = tick()
+        if g.notify then g.notify("Success", "Perfect splice!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Splice failed!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function register_miss()
+        misses = misses + 1
+        notes_resolved = notes_resolved + 1
+        status_label.Text = "Misses: " .. misses .. " / " .. MAX_MISSES
+        if misses >= MAX_MISSES then
+            fail("Too many misses!")
+        elseif notes_resolved >= NOTE_COUNT and not game_over then
+            win()
+        end
+    end
+
+    local function register_hit()
+        notes_resolved = notes_resolved + 1
+        if notes_resolved >= NOTE_COUNT and not game_over then win() end
+    end
+
+    hit_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        local best_index = nil
+        local best_dist = math.huge
+        for i, note in ipairs(active_notes) do
+            local dist = math.abs(note.frame.Position.X.Offset - 40)
+            if dist < best_dist then
+                best_dist = dist
+                best_index = i
+            end
+        end
+        if best_index and best_dist <= HIT_WINDOW * NOTE_SPEED then
+            active_notes[best_index].frame:Destroy()
+            table.remove(active_notes, best_index)
+            register_hit()
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Rhythm splice cancelled.", 3) end
+        cleanup()
+    end)
+
+    render_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        elapsed = elapsed + dt
+        local lane_width = lane.AbsoluteSize.X
+
+        if notes_spawned < NOTE_COUNT and elapsed >= next_spawn then
+            notes_spawned = notes_spawned + 1
+            next_spawn = elapsed + spawn_interval
+            local note = Instance.new("Frame")
+            note.Size = UDim2.new(0, 26, 0, 26)
+            note.AnchorPoint = Vector2.new(0.5, 0.5)
+            note.Position = UDim2.new(0, lane_width - 20, 0.5, 0)
+            note.BackgroundColor3 = PINK
+            note.BorderSizePixel = 0
+            note.Parent = lane
+            Instance.new("UICorner", note).CornerRadius = UDim.new(0.5, 0)
+            table.insert(active_notes, {frame = note, spawn_time = elapsed})
+        end
+
+        for i = #active_notes, 1, -1 do
+            local note = active_notes[i]
+            local traveled = NOTE_SPEED * (elapsed - note.spawn_time)
+            local new_x = (lane_width - 20) - traveled
+            note.frame.Position = UDim2.new(0, new_x, 0.5, 0)
+            if new_x < 40 - HIT_WINDOW * NOTE_SPEED then
+                note.frame:Destroy()
+                table.remove(active_notes, i)
+                register_miss()
+            end
+        end
+    end)
+end
+
+g.card_recall_minigame = function()
+    if g.card_recall_cooldown and tick() - g.card_recall_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.card_recall_cooldown))
+        if g.notify then g.notify("Warning", "You must wait " .. remaining .. " seconds before playing again.", 5) end
+        return
+    end
+
+    local preset = get_preset("recall")
+    local DARK = Color3.fromRGB(14, 12, 18)
+    local PURPLE = Color3.fromRGB(160, 100, 220)
+    local DIM_PURPLE = Color3.fromRGB(50, 40, 70)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED = Color3.fromRGB(200, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local CARD_COUNT = preset.card_count
+    local SHOW_TIME = preset.show_time
+    local GRID_COLS = preset.grid_cols
+    local reveal_order = {}
+    for i = 1, CARD_COUNT do reveal_order[i] = i end
+    for i = CARD_COUNT, 2, -1 do
+        local j = math.random(1, i)
+        reveal_order[i], reveal_order[j] = reveal_order[j], reveal_order[i]
+    end
+
+    local player_index = 1
+    local accepting_input = false
+    local game_over = false
+    if CoreGui:FindFirstChild("CardRecallGUI") then CoreGui.CardRecallGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "CardRecallGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+    local grid_rows = math.ceil(CARD_COUNT / GRID_COLS)
+    local cell_size = 64
+    local grid_width = GRID_COLS * cell_size
+    local grid_height = grid_rows * cell_size
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, grid_width + 40, 0, grid_height + 110)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = PURPLE
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.7, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// VAULT RECALL //"
+    title.TextColor3 = PURPLE
+    title.Font = Enum.Font.Code
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local status_label = Instance.new("TextLabel")
+    status_label.Size = UDim2.new(1, -20, 0, 22)
+    status_label.Position = UDim2.new(0, 10, 0, 44)
+    status_label.BackgroundTransparency = 1
+    status_label.Text = "Watch the sequence..."
+    status_label.TextColor3 = DIM_PURPLE
+    status_label.Font = Enum.Font.Code
+    status_label.TextSize = 12
+    status_label.TextXAlignment = Enum.TextXAlignment.Center
+    status_label.Parent = frame
+
+    local grid_frame = Instance.new("Frame")
+    grid_frame.Size = UDim2.new(0, grid_width, 0, grid_height)
+    grid_frame.AnchorPoint = Vector2.new(0.5, 0)
+    grid_frame.Position = UDim2.new(0.5, 0, 0, 74)
+    grid_frame.BackgroundTransparency = 1
+    grid_frame.Parent = frame
+
+    local card_buttons = {}
+    for i = 1, CARD_COUNT do
+        local row = math.floor((i - 1) / GRID_COLS)
+        local col = (i - 1) % GRID_COLS
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0, cell_size - 8, 0, cell_size - 8)
+        btn.Position = UDim2.new(0, col * cell_size, 0, row * cell_size)
+        btn.BackgroundColor3 = DIM_PURPLE
+        btn.Text = "?"
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 18
+        btn.TextColor3 = WHITE
+        btn.BorderSizePixel = 0
+        btn.Parent = grid_frame
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+        card_buttons[i] = btn
+    end
+
+    local function cleanup() g.Keybind_Input_Disabled_For_Mini_Game = false; if gui then gui:Destroy() end end
+    local function win()
+        game_over = true
+        g.card_recall_cooldown = tick()
+        if g.notify then g.notify("Success", "Vault sequence recalled!", 5) end
+        task.delay(0.4, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Wrong card!", 5) end
+        task.delay(0.4, cleanup)
+    end
+
+    local function show_sequence(step)
+        if step > CARD_COUNT then
+            status_label.Text = "Your turn! Repeat the sequence"
+            status_label.TextColor3 = WHITE
+            accepting_input = true
+            return
+        end
+        local card_index = reveal_order[step]
+        local btn = card_buttons[card_index]
+        btn.BackgroundColor3 = PURPLE
+        btn.Text = tostring(step)
+        task.delay(SHOW_TIME, function()
+            if game_over then return end
+            btn.BackgroundColor3 = DIM_PURPLE
+            btn.Text = "?"
+            task.delay(0.15, function()
+                show_sequence(step + 1)
+            end)
+        end)
+    end
+
+    for i, btn in ipairs(card_buttons) do
+        btn.MouseButton1Click:Connect(function()
+            if game_over or not accepting_input then return end
+            if reveal_order[player_index] == i then
+                btn.BackgroundColor3 = GREEN
+                player_index = player_index + 1
+                if player_index > CARD_COUNT then
+                    win()
+                end
+            else
+                btn.BackgroundColor3 = RED
+                fail("Wrong card!")
+            end
+        end)
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Vault recall cancelled.", 3) end
+        cleanup()
+    end)
+
+    task.delay(0.6, function() show_sequence(1) end)
+end
+
+g.morse_minigame = function()
+    if g.morse_minigame_cooldown and tick() - g.morse_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.morse_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("morse")
+    local DARK  = Color3.fromRGB(12, 12, 16)
+    local AMBER = Color3.fromRGB(230, 160, 40)
+    local DIM   = Color3.fromRGB(60, 45, 10)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED   = Color3.fromRGB(200, 60, 60)
+    local MUTED = Color3.fromRGB(100, 100, 110)
+    local MORSE_TABLE = {
+        A=".-",  B="-...", C="-.-.", D="-..",  E=".",    F="..-.",
+        G="--.",  H="....", I="..",   J=".---", K="-.-",  L=".-..",
+        M="--",   N="-.",   O="---",  P=".--.", Q="--.-", R=".-.",
+        S="...",  T="-",    U="..-",  V="...-", W=".--",  X="-..-",
+        Y="-.--", Z="--..",
+    }
+    local ALPHA = {}
+    for k in pairs(MORSE_TABLE) do table.insert(ALPHA, k) end
+    local sequence = {}
+    for i = 1, preset.sequence_length do
+        local letter = ALPHA[math.random(1, #ALPHA)]
+        table.insert(sequence, {letter = letter, code = MORSE_TABLE[letter]})
+    end
+
+    local current_letter = 1
+    local player_input   = ""
+    local game_over      = false
+    local playing        = false
+    local timer_conn     = nil
+    local dot_btn_ref    = nil
+    local dash_btn_ref   = nil
+    local submit_btn_ref = nil
+
+    if CoreGui:FindFirstChild("MorseGUI") then CoreGui.MorseGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "MorseGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, 300)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = AMBER
+    fstroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// MORSE DECODER //"
+    title.TextColor3 = AMBER
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", preset.time_limit)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local progress_lbl = Instance.new("TextLabel")
+    progress_lbl.Size = UDim2.new(1, -20, 0, 20)
+    progress_lbl.Position = UDim2.new(0, 10, 0, 44)
+    progress_lbl.BackgroundTransparency = 1
+    progress_lbl.Text = "Letter 1 of " .. preset.sequence_length
+    progress_lbl.TextColor3 = MUTED
+    progress_lbl.Font = Enum.Font.Code
+    progress_lbl.TextSize = 12
+    progress_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    progress_lbl.Parent = frame
+
+    local flash_indicator = Instance.new("Frame")
+    flash_indicator.Size = UDim2.new(0, 60, 0, 60)
+    flash_indicator.AnchorPoint = Vector2.new(0.5, 0)
+    flash_indicator.Position = UDim2.new(0.5, 0, 0, 72)
+    flash_indicator.BackgroundColor3 = DIM
+    flash_indicator.BorderSizePixel = 0
+    flash_indicator.Parent = frame
+    Instance.new("UICorner", flash_indicator).CornerRadius = UDim.new(0.5, 0)
+
+    local input_display = Instance.new("TextLabel")
+    input_display.Size = UDim2.new(1, -20, 0, 28)
+    input_display.Position = UDim2.new(0, 10, 0, 146)
+    input_display.BackgroundTransparency = 1
+    input_display.Text = "Input: "
+    input_display.TextColor3 = AMBER
+    input_display.Font = Enum.Font.Code
+    input_display.TextSize = 20
+    input_display.TextXAlignment = Enum.TextXAlignment.Center
+    input_display.Parent = frame
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.morse_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Morse decoded!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Decode failed!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function set_input_locked(locked)
+        if dot_btn_ref then dot_btn_ref.Active = not locked; dot_btn_ref.BackgroundTransparency = locked and 0.6 or 0 end
+        if dash_btn_ref then dash_btn_ref.Active = not locked; dash_btn_ref.BackgroundTransparency = locked and 0.6 or 0 end
+        if submit_btn_ref then submit_btn_ref.Active = not locked; submit_btn_ref.BackgroundTransparency = locked and 0.6 or 0 end
+    end
+
+    local function play_letter(idx, callback)
+        if game_over then return end
+        playing = true
+        set_input_locked(true)
+        local code = sequence[idx].code
+        local function play_symbol(s_idx)
+            if game_over then return end
+            if s_idx > #code then
+                playing = false
+                set_input_locked(false)
+                if callback then callback() end
+                return
+            end
+            local sym = code:sub(s_idx, s_idx)
+            local duration = sym == "." and preset.dit_duration or preset.dit_duration * 3
+            flash_indicator.BackgroundColor3 = AMBER
+            task.delay(duration, function()
+                if game_over then return end
+                flash_indicator.BackgroundColor3 = DIM
+                task.delay(preset.gap_duration, function()
+                    play_symbol(s_idx + 1)
+                end)
+            end)
+        end
+        play_symbol(1)
+    end
+
+    local btn_row = Instance.new("Frame")
+    btn_row.Size = UDim2.new(1, -20, 0, 40)
+    btn_row.Position = UDim2.new(0, 10, 0, 184)
+    btn_row.BackgroundTransparency = 1
+    btn_row.Parent = frame
+
+    local btn_layout = Instance.new("UIListLayout")
+    btn_layout.FillDirection = Enum.FillDirection.Horizontal
+    btn_layout.Padding = UDim.new(0, 8)
+    btn_layout.SortOrder = Enum.SortOrder.LayoutOrder
+    btn_layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    btn_layout.Parent = btn_row
+
+    local function make_btn(text, color, order)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(0, 80, 1, 0)
+        b.BackgroundColor3 = color
+        b.Text = text
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 18
+        b.TextColor3 = WHITE
+        b.BorderSizePixel = 0
+        b.LayoutOrder = order
+        b.Parent = btn_row
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+        return b
+    end
+
+    local dot_btn  = make_btn("•", Color3.fromRGB(60, 100, 180), 1)
+    local dash_btn = make_btn("—", Color3.fromRGB(100, 60, 180), 2)
+    dot_btn_ref  = dot_btn
+    dash_btn_ref = dash_btn
+
+    local clear_btn = Instance.new("TextButton")
+    clear_btn.Size = UDim2.new(0, 60, 0, 26)
+    clear_btn.Position = UDim2.new(0, 10, 0, 234)
+    clear_btn.BackgroundColor3 = Color3.fromRGB(50, 30, 30)
+    clear_btn.Text = "CLR"
+    clear_btn.Font = Enum.Font.GothamBold
+    clear_btn.TextSize = 12
+    clear_btn.TextColor3 = WHITE
+    clear_btn.BorderSizePixel = 0
+    clear_btn.Parent = frame
+    Instance.new("UICorner", clear_btn).CornerRadius = UDim.new(0, 6)
+
+    local replay_btn = Instance.new("TextButton")
+    replay_btn.Size = UDim2.new(0, 80, 0, 26)
+    replay_btn.AnchorPoint = Vector2.new(0.5, 0)
+    replay_btn.Position = UDim2.new(0.5, 0, 0, 234)
+    replay_btn.BackgroundColor3 = Color3.fromRGB(30, 50, 40)
+    replay_btn.Text = "REPLAY"
+    replay_btn.Font = Enum.Font.GothamBold
+    replay_btn.TextSize = 12
+    replay_btn.TextColor3 = WHITE
+    replay_btn.BorderSizePixel = 0
+    replay_btn.Parent = frame
+    Instance.new("UICorner", replay_btn).CornerRadius = UDim.new(0, 6)
+
+    local submit_btn = Instance.new("TextButton")
+    submit_btn.Size = UDim2.new(0, 80, 0, 26)
+    submit_btn.AnchorPoint = Vector2.new(1, 0)
+    submit_btn.Position = UDim2.new(1, -10, 0, 234)
+    submit_btn.BackgroundColor3 = Color3.fromRGB(30, 60, 30)
+    submit_btn.Text = "SUBMIT"
+    submit_btn.Font = Enum.Font.GothamBold
+    submit_btn.TextSize = 12
+    submit_btn.TextColor3 = WHITE
+    submit_btn.BorderSizePixel = 0
+    submit_btn.Parent = frame
+    Instance.new("UICorner", submit_btn).CornerRadius = UDim.new(0, 6)
+    submit_btn_ref = submit_btn
+
+    local function update_display()
+        input_display.Text = "Input: " .. player_input
+    end
+
+    dot_btn.MouseButton1Click:Connect(function()
+        if game_over or playing then return end
+        player_input = player_input .. "."
+        update_display()
+    end)
+
+    dash_btn.MouseButton1Click:Connect(function()
+        if game_over or playing then return end
+        player_input = player_input .. "-"
+        update_display()
+    end)
+
+    clear_btn.MouseButton1Click:Connect(function()
+        if game_over or playing then return end
+        player_input = ""
+        update_display()
+    end)
+
+    replay_btn.MouseButton1Click:Connect(function()
+        if game_over or playing then return end
+        player_input = ""
+        update_display()
+        play_letter(current_letter, nil)
+    end)
+
+    submit_btn.MouseButton1Click:Connect(function()
+        if game_over or playing then return end
+        local expected = sequence[current_letter].code
+        if player_input == expected then
+            current_letter = current_letter + 1
+            player_input = ""
+            update_display()
+            if current_letter > preset.sequence_length then
+                win()
+            else
+                progress_lbl.Text = "Letter " .. current_letter .. " of " .. preset.sequence_length
+                task.delay(0.3, function() play_letter(current_letter, nil) end)
+            end
+        else
+            fail("Wrong code! Expected: " .. expected)
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Morse cancelled.", 3) end
+        cleanup()
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = preset.time_limit - time_elapsed
+        if left <= 0 then timer_label.Text = "00:00"; fail("Time's up!"); return end
+        timer_label.Text = string.format("%02d:%02d", math.floor(left / 60), math.floor(left % 60))
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+
+    play_letter(1, nil)
+end
+
+g.frequency_minigame = function()
+    if g.frequency_minigame_cooldown and tick() - g.frequency_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.frequency_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("frequency")
+    local DARK  = Color3.fromRGB(10, 14, 18)
+    local CYAN  = Color3.fromRGB(60, 210, 230)
+    local WHITE = Color3.fromRGB(240, 240, 240)
+    local RED   = Color3.fromRGB(200, 60, 60)
+    local GREEN = Color3.fromRGB(60, 200, 100)
+    local MUTED = Color3.fromRGB(90, 100, 110)
+    local DIM   = Color3.fromRGB(20, 30, 35)
+
+    local BAND_COUNT  = preset.band_count
+    local DRIFT_SPEED = preset.drift_speed
+    local TOLERANCE   = preset.tolerance
+    local TIME_LIMIT  = preset.time_limit
+
+    local bands = {}
+    for i = 1, BAND_COUNT do
+        bands[i] = {
+            target = math.random(15, 85) / 100,
+            handle = 0.5,
+            drift  = (math.random() > 0.5 and 1 or -1),
+            locked = false,
+        }
+    end
+
+    local game_over   = false
+    local timer_conn  = nil
+    local dragging    = nil
+    local handle_refs = {}
+    if CoreGui:FindFirstChild("FrequencyGUI") then CoreGui.FrequencyGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "FrequencyGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local ROW_H = 58
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 380, 0, BAND_COUNT * ROW_H + 130)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = CYAN
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.7, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// FREQUENCY TUNER //"
+    title.TextColor3 = CYAN
+    title.Font = Enum.Font.Code
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local hint = Instance.new("TextLabel")
+    hint.Size = UDim2.new(1, -20, 0, 18)
+    hint.Position = UDim2.new(0, 10, 0, 44)
+    hint.BackgroundTransparency = 1
+    hint.Text = "Drag all bands into the green zone, then LOCK."
+    hint.TextColor3 = MUTED
+    hint.Font = Enum.Font.Code
+    hint.TextSize = 11
+    hint.TextXAlignment = Enum.TextXAlignment.Left
+    hint.Parent = frame
+
+    local rows_holder = Instance.new("Frame")
+    rows_holder.Size = UDim2.new(1, -20, 0, BAND_COUNT * ROW_H)
+    rows_holder.Position = UDim2.new(0, 10, 0, 66)
+    rows_holder.BackgroundTransparency = 1
+    rows_holder.Parent = frame
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.frequency_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "All frequencies locked!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Signal lost!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function check_all_locked()
+        for _, b in ipairs(bands) do
+            if not b.locked then return end
+        end
+        win()
+    end
+
+    for i, band in ipairs(bands) do
+        local row = Instance.new("Frame")
+        row.Size = UDim2.new(1, 0, 0, ROW_H - 10)
+        row.Position = UDim2.new(0, 0, 0, (i - 1) * ROW_H)
+        row.BackgroundColor3 = DIM
+        row.BorderSizePixel = 0
+        row.Parent = rows_holder
+        Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
+
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(0, 50, 0, 14)
+        lbl.Position = UDim2.new(0, 6, 0, 4)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = "BAND " .. i
+        lbl.Font = Enum.Font.Code
+        lbl.TextSize = 10
+        lbl.TextColor3 = MUTED
+        lbl.Parent = row
+
+        local track_bg = Instance.new("Frame")
+        track_bg.Size = UDim2.new(1, -100, 0, 10)
+        track_bg.Position = UDim2.new(0, 6, 0, 22)
+        track_bg.BackgroundColor3 = Color3.fromRGB(25, 30, 34)
+        track_bg.BorderSizePixel = 0
+        track_bg.Parent = row
+        Instance.new("UICorner", track_bg).CornerRadius = UDim.new(0, 5)
+
+        local zone_marker = Instance.new("Frame")
+        zone_marker.Size = UDim2.new(TOLERANCE * 2, 0, 1, 4)
+        zone_marker.AnchorPoint = Vector2.new(0.5, 0.5)
+        zone_marker.Position = UDim2.new(band.target, 0, 0.5, 0)
+        zone_marker.BackgroundColor3 = GREEN
+        zone_marker.BackgroundTransparency = 0.5
+        zone_marker.BorderSizePixel = 0
+        zone_marker.Parent = track_bg
+        Instance.new("UICorner", zone_marker).CornerRadius = UDim.new(0, 4)
+
+        local handle = Instance.new("TextButton")
+        handle.Size = UDim2.new(0, 16, 0, 18)
+        handle.AnchorPoint = Vector2.new(0.5, 0.5)
+        handle.Position = UDim2.new(band.handle, 0, 0.5, 0)
+        handle.BackgroundColor3 = WHITE
+        handle.Text = ""
+        handle.BorderSizePixel = 0
+        handle.Parent = track_bg
+        Instance.new("UICorner", handle).CornerRadius = UDim.new(0, 4)
+
+        local lock_btn = Instance.new("TextButton")
+        lock_btn.Size = UDim2.new(0, 70, 0, 26)
+        lock_btn.AnchorPoint = Vector2.new(1, 0.5)
+        lock_btn.Position = UDim2.new(1, -4, 0.5, 4)
+        lock_btn.BackgroundColor3 = Color3.fromRGB(30, 40, 30)
+        lock_btn.Text = "LOCK"
+        lock_btn.Font = Enum.Font.GothamBold
+        lock_btn.TextSize = 11
+        lock_btn.TextColor3 = CYAN
+        lock_btn.BorderSizePixel = 0
+        lock_btn.Parent = row
+        Instance.new("UICorner", lock_btn).CornerRadius = UDim.new(0, 6)
+        Instance.new("UIStroke", lock_btn).Color = CYAN
+
+        handle_refs[i] = {handle = handle, track = track_bg, band = band, lock_btn = lock_btn}
+
+        local band_idx = i
+        handle.InputBegan:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                dragging = band_idx
+            end
+        end)
+
+        lock_btn.MouseButton1Click:Connect(function()
+            if game_over or band.locked then return end
+            if math.abs(band.handle - band.target) <= TOLERANCE then
+                band.locked = true
+                handle.BackgroundColor3 = GREEN
+                lock_btn.Text = "✓ LOCKED"
+                lock_btn.TextColor3 = GREEN
+                check_all_locked()
+            else
+                if g.notify then g.notify("Warning", "Band " .. band_idx .. " not in range.", 3) end
+            end
+        end)
+    end
+
+    UserInputService.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            dragging = nil
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(inp)
+        if not dragging or game_over then return end
+        if inp.UserInputType ~= Enum.UserInputType.MouseMovement and inp.UserInputType ~= Enum.UserInputType.Touch then return end
+        local ref = handle_refs[dragging]
+        if not ref or ref.band.locked then return end
+        local bar_pos  = ref.track.AbsolutePosition.X
+        local bar_size = ref.track.AbsoluteSize.X
+        local new_scale = math.clamp((inp.Position.X - bar_pos) / bar_size, 0, 1)
+        ref.band.handle = new_scale
+        ref.handle.Position = UDim2.new(new_scale, 0, 0.5, 0)
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Frequency tuner cancelled.", 3) end
+        cleanup()
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then timer_label.Text = "00:00"; fail("Time's up!"); return end
+        for i, ref in ipairs(handle_refs) do
+            if not ref.band.locked then
+                ref.band.handle = math.clamp(ref.band.handle + ref.band.drift * DRIFT_SPEED * dt, 0, 1)
+                ref.handle.Position = UDim2.new(ref.band.handle, 0, 0.5, 0)
+                if ref.band.handle >= 0.99 or ref.band.handle <= 0.01 then ref.band.drift = -ref.band.drift end
+            end
+        end
+        timer_label.Text = string.format("%02d:%02d", math.floor(left / 60), math.floor(left % 60))
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.overload_minigame = function()
+    if g.overload_minigame_cooldown and tick() - g.overload_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.overload_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("overload")
+    local DARK   = Color3.fromRGB(10, 10, 14)
+    local YELLOW = Color3.fromRGB(240, 200, 40)
+    local WHITE  = Color3.fromRGB(240, 240, 240)
+    local RED    = Color3.fromRGB(220, 60, 60)
+    local GREEN  = Color3.fromRGB(60, 200, 100)
+    local MUTED  = Color3.fromRGB(90, 90, 100)
+    local DIM    = Color3.fromRGB(28, 28, 34)
+    local NODE_COUNT     = preset.node_count
+    local SURGE_INTERVAL = preset.surge_interval
+    local MAX_OVERLOADS  = preset.max_overloads
+    local TIME_LIMIT     = preset.time_limit
+    local nodes        = {}
+    local overloads    = 0
+    local game_over    = false
+    local timer_conn   = nil
+    local surge_conn   = nil
+    if CoreGui:FindFirstChild("OverloadGUI") then CoreGui.OverloadGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "OverloadGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, 400)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = YELLOW
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// OVERLOAD //"
+    title.TextColor3 = YELLOW
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local overload_lbl = Instance.new("TextLabel")
+    overload_lbl.Size = UDim2.new(1, -20, 0, 20)
+    overload_lbl.Position = UDim2.new(0, 10, 0, 44)
+    overload_lbl.BackgroundTransparency = 1
+    overload_lbl.Text = "Overloads: 0 / " .. MAX_OVERLOADS
+    overload_lbl.TextColor3 = MUTED
+    overload_lbl.Font = Enum.Font.Code
+    overload_lbl.TextSize = 12
+    overload_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    overload_lbl.Parent = frame
+
+    local hint = Instance.new("TextLabel")
+    hint.Size = UDim2.new(1, -20, 0, 16)
+    hint.Position = UDim2.new(0, 10, 0, 62)
+    hint.BackgroundTransparency = 1
+    hint.Text = "Click surging nodes before they overload."
+    hint.TextColor3 = MUTED
+    hint.Font = Enum.Font.Code
+    hint.TextSize = 11
+    hint.TextXAlignment = Enum.TextXAlignment.Left
+    hint.Parent = frame
+
+    local grid_frame = Instance.new("Frame")
+    grid_frame.Size = UDim2.new(1, -20, 0, 300)
+    grid_frame.Position = UDim2.new(0, 10, 0, 84)
+    grid_frame.BackgroundTransparency = 1
+    grid_frame.Parent = frame
+
+    local grid_layout = Instance.new("UIGridLayout")
+    grid_layout.CellSize = UDim2.new(0, 80, 0, 80)
+    grid_layout.CellPadding = UDim2.new(0, 10, 0, 10)
+    grid_layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    grid_layout.VerticalAlignment = Enum.VerticalAlignment.Center
+    grid_layout.SortOrder = Enum.SortOrder.LayoutOrder
+    grid_layout.Parent = grid_frame
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if surge_conn then surge_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.overload_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Grid stabilized!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Grid overloaded!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    for i = 1, NODE_COUNT do
+        local node_frame = Instance.new("Frame")
+        node_frame.BackgroundColor3 = DIM
+        node_frame.BorderSizePixel = 0
+        node_frame.LayoutOrder = i
+        node_frame.Parent = grid_frame
+        Instance.new("UICorner", node_frame).CornerRadius = UDim.new(0, 12)
+        Instance.new("UIStroke", node_frame).Color = Color3.fromRGB(50, 50, 60)
+
+        local charge_bar_bg = Instance.new("Frame")
+        charge_bar_bg.Size = UDim2.new(0.8, 0, 0, 8)
+        charge_bar_bg.AnchorPoint = Vector2.new(0.5, 1)
+        charge_bar_bg.Position = UDim2.new(0.5, 0, 1, -8)
+        charge_bar_bg.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+        charge_bar_bg.BorderSizePixel = 0
+        charge_bar_bg.Parent = node_frame
+        Instance.new("UICorner", charge_bar_bg).CornerRadius = UDim.new(0, 4)
+
+        local charge_fill = Instance.new("Frame")
+        charge_fill.Size = UDim2.new(0, 0, 1, 0)
+        charge_fill.BackgroundColor3 = GREEN
+        charge_fill.BorderSizePixel = 0
+        charge_fill.Parent = charge_bar_bg
+        Instance.new("UICorner", charge_fill).CornerRadius = UDim.new(0, 4)
+
+        local node_lbl = Instance.new("TextLabel")
+        node_lbl.Size = UDim2.new(1, 0, 0.6, 0)
+        node_lbl.Position = UDim2.new(0, 0, 0, 6)
+        node_lbl.BackgroundTransparency = 1
+        node_lbl.Text = "⚡"
+        node_lbl.TextScaled = true
+        node_lbl.Font = Enum.Font.GothamBold
+        node_lbl.TextColor3 = MUTED
+        node_lbl.Parent = node_frame
+
+        local click_btn = Instance.new("TextButton")
+        click_btn.Size = UDim2.fromScale(1, 1)
+        click_btn.BackgroundTransparency = 1
+        click_btn.Text = ""
+        click_btn.Parent = node_frame
+
+        local node_data = {
+            frame      = node_frame,
+            fill       = charge_fill,
+            lbl        = node_lbl,
+            charge     = 0,
+            surging    = false,
+            surge_rate = 0,
+        }
+        nodes[i] = node_data
+
+        local node_idx = i
+        click_btn.MouseButton1Click:Connect(function()
+            if game_over then return end
+            local nd = nodes[node_idx]
+            if nd.surging then
+                nd.surging    = false
+                nd.charge     = 0
+                nd.surge_rate = 0
+                nd.fill.Size  = UDim2.new(0, 0, 1, 0)
+                nd.fill.BackgroundColor3 = GREEN
+                nd.lbl.TextColor3 = MUTED
+                node_frame.BackgroundColor3 = DIM
+            end
+        end)
+    end
+
+    local time_elapsed  = 0
+    local surge_elapsed = 0
+    local surging_count = 0
+    local function pick_new_surge()
+        local candidates = {}
+        for i, nd in ipairs(nodes) do
+            if not nd.surging then table.insert(candidates, i) end
+        end
+        if #candidates == 0 then return end
+        local pick = candidates[math.random(1, #candidates)]
+        local nd = nodes[pick]
+        nd.surging    = true
+        nd.charge     = 0
+        nd.surge_rate = math.random(18, 35) / 100
+        nd.lbl.TextColor3 = YELLOW
+        surging_count = surging_count + 1
+    end
+
+    surge_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed  = time_elapsed  + dt
+        surge_elapsed = surge_elapsed + dt
+
+        if surge_elapsed >= SURGE_INTERVAL then
+            surge_elapsed = 0
+            pick_new_surge()
+        end
+
+        for _, nd in ipairs(nodes) do
+            if nd.surging then
+                nd.charge = nd.charge + nd.surge_rate * dt
+                local pct = math.clamp(nd.charge, 0, 1)
+                nd.fill.Size = UDim2.new(pct, 0, 1, 0)
+                nd.fill.BackgroundColor3 = pct < 0.5 and GREEN or (pct < 0.8 and YELLOW or RED)
+                nd.frame.BackgroundColor3 = pct > 0.8 and Color3.fromRGB(50, 10, 10) or DIM
+                if nd.charge >= 1 then
+                    nd.surging = false
+                    overloads  = overloads + 1
+                    nd.charge  = 0
+                    nd.fill.Size = UDim2.new(0, 0, 1, 0)
+                    nd.lbl.TextColor3 = MUTED
+                    nd.frame.BackgroundColor3 = DIM
+                    overload_lbl.Text = "Overloads: " .. overloads .. " / " .. MAX_OVERLOADS
+                    if overloads >= MAX_OVERLOADS then
+                        fail("Grid overloaded!")
+                        return
+                    end
+                end
+            end
+        end
+
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then timer_label.Text = "00:00"; win(); return end
+        timer_label.Text = string.format("%02d:%02d", math.floor(left / 60), math.floor(left % 60))
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Overload cancelled.", 3) end
+        cleanup()
+    end)
+end
+
+g.terminal_minigame = function()
+    if g.terminal_minigame_cooldown and tick() - g.terminal_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.terminal_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("terminal")
+    local DARK   = Color3.fromRGB(10, 14, 10)
+    local GREEN  = Color3.fromRGB(60, 220, 80)
+    local DIM    = Color3.fromRGB(25, 35, 25)
+    local WHITE  = Color3.fromRGB(240, 240, 240)
+    local RED    = Color3.fromRGB(200, 60, 60)
+    local YELLOW = Color3.fromRGB(230, 200, 50)
+    local MUTED  = Color3.fromRGB(80, 110, 80)
+
+    local WORD_LENGTH  = preset.word_length
+    local MAX_ATTEMPTS = preset.max_attempts
+    local WORD_COUNT   = preset.word_count
+
+    local WORD_POOL_RAW = {
+        "ALPHA","BRAVO","CHAIN","DELTA","EAGLE","FLARE","GHOST","HYDRA",
+        "INPUT","JOKER","KNIFE","LANCE","MICRO","NERVE","ORBIT","PILOT",
+        "QUAKE","RADON","SCOPE","TIGER","ULTRA","VAPOR","WITCH","XENON",
+        "YIELD","ZONES","BLAST","CLOAK","DRONE","EMBER","FROST","GLIDE",
+        "HAUNT","IONIC","JADED","KNEEL","LUMEN","MECHA","NEXUS","OZONE",
+        "PARSE","QUERY","RELAY","SURGE","TRACE","UMBRA","VALVE","WIRED",
+        "XERIC","YARNS","ZILCH","ABBOT","BARON","CEDAR","DIGIT","ENVOY",
+    }
+
+    local filtered = {}
+    for _, w in ipairs(WORD_POOL_RAW) do
+        if #w == WORD_LENGTH then table.insert(filtered, w) end
+    end
+
+    if #filtered < WORD_COUNT then
+        local all_alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        while #filtered < WORD_COUNT + 5 do
+            local w = ""
+            for i = 1, WORD_LENGTH do
+                local idx = math.random(1, 26)
+                w = w .. all_alpha:sub(idx, idx)
+            end
+            local dup = false
+            for _, fw in ipairs(filtered) do if fw == w then dup = true; break end end
+            if not dup then table.insert(filtered, w) end
+        end
+    end
+
+    local shuffled = {}
+    for i = #filtered, 1, -1 do
+        local j = math.random(1, i)
+        filtered[i], filtered[j] = filtered[j], filtered[i]
+    end
+    for i = 1, WORD_COUNT do shuffled[i] = filtered[i] end
+
+    local answer      = shuffled[math.random(1, #shuffled)]
+    local attempts    = 0
+    local game_over   = false
+    local btn_refs    = {}
+
+    if CoreGui:FindFirstChild("TerminalGUI") then CoreGui.TerminalGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "TerminalGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, math.max(400, WORD_COUNT * 36 + 160))
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = GREEN
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// TERMINAL HACK //"
+    title.TextColor3 = GREEN
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local attempts_lbl = Instance.new("TextLabel")
+    attempts_lbl.Size = UDim2.new(1, -20, 0, 20)
+    attempts_lbl.Position = UDim2.new(0, 10, 0, 44)
+    attempts_lbl.BackgroundTransparency = 1
+    attempts_lbl.Text = "Attempts remaining: " .. MAX_ATTEMPTS
+    attempts_lbl.TextColor3 = MUTED
+    attempts_lbl.Font = Enum.Font.Code
+    attempts_lbl.TextSize = 12
+    attempts_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    attempts_lbl.Parent = frame
+
+    local feedback_lbl = Instance.new("TextLabel")
+    feedback_lbl.Size = UDim2.new(1, -20, 0, 20)
+    feedback_lbl.Position = UDim2.new(0, 10, 0, 64)
+    feedback_lbl.BackgroundTransparency = 1
+    feedback_lbl.Text = "Select the correct access word."
+    feedback_lbl.TextColor3 = MUTED
+    feedback_lbl.Font = Enum.Font.Code
+    feedback_lbl.TextSize = 11
+    feedback_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    feedback_lbl.Parent = frame
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -20, 1, -100)
+    scroll.Position = UDim2.new(0, 10, 0, 90)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 3
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.Parent = frame
+
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0, 6)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Parent = scroll
+
+    local function cleanup()
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.terminal_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Access granted!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Locked out!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function get_likeness(a, b)
+        local count = 0
+        for i = 1, #a do
+            if a:sub(i, i) == b:sub(i, i) then count = count + 1 end
+        end
+        return count
+    end
+
+    for i, word in ipairs(shuffled) do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 30)
+        btn.BackgroundColor3 = DIM
+        btn.Text = "> " .. word
+        btn.Font = Enum.Font.Code
+        btn.TextSize = 14
+        btn.TextColor3 = GREEN
+        btn.TextXAlignment = Enum.TextXAlignment.Left
+        btn.BorderSizePixel = 0
+        btn.LayoutOrder = i
+        btn.Parent = scroll
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+        local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0, 10)
+        pad.Parent = btn
+
+        btn_refs[word] = btn
+
+        btn.MouseButton1Click:Connect(function()
+            if game_over then return end
+            if word == answer then
+                btn.BackgroundColor3 = Color3.fromRGB(20, 60, 20)
+                btn.TextColor3 = Color3.fromRGB(100, 255, 100)
+                win()
+                return
+            end
+            attempts = attempts + 1
+            local likeness = get_likeness(word, answer)
+            btn.BackgroundColor3 = Color3.fromRGB(40, 20, 20)
+            btn.TextColor3 = MUTED
+            btn.Text = "> " .. word .. "  [" .. likeness .. "/" .. WORD_LENGTH .. "]"
+            btn.Active = false
+            attempts_lbl.Text = "Attempts remaining: " .. (MAX_ATTEMPTS - attempts)
+            feedback_lbl.Text = likeness .. " character" .. (likeness == 1 and "" or "s") .. " match."
+            feedback_lbl.TextColor3 = likeness > 0 and YELLOW or RED
+            if attempts >= MAX_ATTEMPTS then
+                fail("Locked out!")
+            end
+        end)
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Terminal cancelled.", 3) end
+        cleanup()
+    end)
+end
+
+g.voltage_minigame = function()
+    if g.voltage_minigame_cooldown and tick() - g.voltage_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.voltage_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+    local preset = get_preset("voltage")
+    local DARK   = Color3.fromRGB(10, 10, 16)
+    local BLUE   = Color3.fromRGB(80, 140, 240)
+    local WHITE  = Color3.fromRGB(240, 240, 240)
+    local RED    = Color3.fromRGB(200, 60, 60)
+    local GREEN  = Color3.fromRGB(60, 200, 100)
+    local MUTED  = Color3.fromRGB(90, 90, 110)
+    local STEP_COUNT  = preset.step_count
+    local TOLERANCE   = preset.tolerance
+    local SPEED       = preset.speed
+    local TIME_LIMIT  = preset.time_limit
+    local targets = {}
+    for i = 1, STEP_COUNT do targets[i] = math.random(15, 85) / 100 end
+    local current_step = 1
+    local needle_pos   = 0.5
+    local needle_dir   = 1
+    local game_over    = false
+    local timer_conn   = nil
+    local render_conn  = nil
+    if CoreGui:FindFirstChild("VoltageGUI") then CoreGui.VoltageGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "VoltageGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, 280)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = BLUE
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// VOLTAGE REGULATOR //"
+    title.TextColor3 = BLUE
+    title.Font = Enum.Font.Code
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local step_lbl = Instance.new("TextLabel")
+    step_lbl.Size = UDim2.new(1, -20, 0, 20)
+    step_lbl.Position = UDim2.new(0, 10, 0, 44)
+    step_lbl.BackgroundTransparency = 1
+    step_lbl.Text = "Step 1 of " .. STEP_COUNT
+    step_lbl.TextColor3 = MUTED
+    step_lbl.Font = Enum.Font.Code
+    step_lbl.TextSize = 12
+    step_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    step_lbl.Parent = frame
+
+    local bar_bg = Instance.new("Frame")
+    bar_bg.Size = UDim2.new(1, -40, 0, 24)
+    bar_bg.Position = UDim2.new(0, 20, 0, 78)
+    bar_bg.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+    bar_bg.BorderSizePixel = 0
+    bar_bg.Parent = frame
+    Instance.new("UICorner", bar_bg).CornerRadius = UDim.new(0, 8)
+
+    local target_marker = Instance.new("Frame")
+    target_marker.Size = UDim2.new(TOLERANCE * 2, 0, 1, 8)
+    target_marker.AnchorPoint = Vector2.new(0.5, 0.5)
+    target_marker.Position = UDim2.new(targets[1], 0, 0.5, 0)
+    target_marker.BackgroundColor3 = GREEN
+    target_marker.BackgroundTransparency = 0.5
+    target_marker.BorderSizePixel = 0
+    target_marker.Parent = bar_bg
+    Instance.new("UICorner", target_marker).CornerRadius = UDim.new(0, 6)
+
+    local needle = Instance.new("Frame")
+    needle.Size = UDim2.new(0, 6, 1, 10)
+    needle.AnchorPoint = Vector2.new(0.5, 0.5)
+    needle.Position = UDim2.new(needle_pos, 0, 0.5, 0)
+    needle.BackgroundColor3 = BLUE
+    needle.BorderSizePixel = 0
+    needle.Parent = bar_bg
+    Instance.new("UICorner", needle).CornerRadius = UDim.new(0, 3)
+
+    local tap_btn = Instance.new("TextButton")
+    tap_btn.Size = UDim2.new(0, 160, 0, 44)
+    tap_btn.AnchorPoint = Vector2.new(0.5, 0)
+    tap_btn.Position = UDim2.new(0.5, 0, 0, 126)
+    tap_btn.BackgroundColor3 = Color3.fromRGB(20, 28, 50)
+    tap_btn.Text = "REGULATE"
+    tap_btn.Font = Enum.Font.GothamBold
+    tap_btn.TextSize = 14
+    tap_btn.TextColor3 = BLUE
+    tap_btn.BorderSizePixel = 0
+    tap_btn.Parent = frame
+    Instance.new("UICorner", tap_btn).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", tap_btn).Color = BLUE
+
+    local feedback_lbl = Instance.new("TextLabel")
+    feedback_lbl.Size = UDim2.new(1, -20, 0, 20)
+    feedback_lbl.Position = UDim2.new(0, 10, 0, 182)
+    feedback_lbl.BackgroundTransparency = 1
+    feedback_lbl.Text = ""
+    feedback_lbl.TextColor3 = GREEN
+    feedback_lbl.Font = Enum.Font.Code
+    feedback_lbl.TextSize = 13
+    feedback_lbl.TextXAlignment = Enum.TextXAlignment.Center
+    feedback_lbl.Parent = frame
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if render_conn then render_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.voltage_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Voltage regulated!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Voltage spiked!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    tap_btn.MouseButton1Click:Connect(function()
+        if game_over then return end
+        local diff = math.abs(needle_pos - targets[current_step])
+        if diff <= TOLERANCE then
+            feedback_lbl.Text = "✓ Step " .. current_step .. " locked"
+            feedback_lbl.TextColor3 = GREEN
+            current_step = current_step + 1
+            if current_step > STEP_COUNT then
+                win()
+                return
+            end
+            step_lbl.Text = "Step " .. current_step .. " of " .. STEP_COUNT
+            target_marker.Position = UDim2.new(targets[current_step], 0, 0.5, 0)
+            SPEED = SPEED + 0.15
+        else
+            feedback_lbl.Text = "✗ Missed"
+            feedback_lbl.TextColor3 = RED
+            fail("Voltage spiked!")
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Voltage cancelled.", 3) end
+        cleanup()
+    end)
+
+    render_conn = RunService.RenderStepped:Connect(function(dt)
+        if game_over then return end
+        needle_pos = needle_pos + SPEED * dt * needle_dir
+        if needle_pos >= 1 then needle_dir = -1 end
+        if needle_pos <= 0 then needle_dir = 1 end
+        needle.Position = UDim2.new(math.clamp(needle_pos, 0, 1), 0, 0.5, 0)
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then timer_label.Text = "00:00"; fail("Time's up!"); return end
+        timer_label.Text = string.format("%02d:%02d", math.floor(left / 60), math.floor(left % 60))
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+end
+
+g.shadow_minigame = function()
+    if g.shadow_minigame_cooldown and tick() - g.shadow_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.shadow_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("shadow")
+    local DARK   = Color3.fromRGB(10, 10, 12)
+    local PURPLE = Color3.fromRGB(160, 80, 240)
+    local WHITE  = Color3.fromRGB(240, 240, 240)
+    local MUTED  = Color3.fromRGB(80, 80, 100)
+    local DIM    = Color3.fromRGB(28, 26, 36)
+    local SHAPE_COUNT   = preset.shape_count
+    local DISPLAY_TIME  = preset.display_time
+    local POOL_SIZE     = preset.pool_size
+    local SHAPES = {"▲","■","●","◆","★","▼","▶","◀","♦","♠"}
+    local sequence = {}
+    for i = 1, SHAPE_COUNT do table.insert(sequence, SHAPES[math.random(1, #SHAPES)]) end
+    local player_index  = 1
+    local show_phase    = true
+    local game_over     = false
+
+    if CoreGui:FindFirstChild("ShadowGUI") then CoreGui.ShadowGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "ShadowGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 360, 0, 340)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = PURPLE
+    fstroke.Thickness = 1
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// SHADOW RECALL //"
+    title.TextColor3 = PURPLE
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local status_lbl = Instance.new("TextLabel")
+    status_lbl.Size = UDim2.new(1, -20, 0, 22)
+    status_lbl.Position = UDim2.new(0, 10, 0, 44)
+    status_lbl.BackgroundTransparency = 1
+    status_lbl.Text = "Memorize the sequence..."
+    status_lbl.TextColor3 = MUTED
+    status_lbl.Font = Enum.Font.Code
+    status_lbl.TextSize = 12
+    status_lbl.TextXAlignment = Enum.TextXAlignment.Center
+    status_lbl.Parent = frame
+
+    local display_frame = Instance.new("Frame")
+    display_frame.Size = UDim2.new(1, -20, 0, 80)
+    display_frame.Position = UDim2.new(0, 10, 0, 70)
+    display_frame.BackgroundColor3 = DIM
+    display_frame.BorderSizePixel = 0
+    display_frame.Parent = frame
+    Instance.new("UICorner", display_frame).CornerRadius = UDim.new(0, 10)
+
+    local display_lbl = Instance.new("TextLabel")
+    display_lbl.Size = UDim2.fromScale(1, 1)
+    display_lbl.BackgroundTransparency = 1
+    display_lbl.Text = ""
+    display_lbl.TextScaled = true
+    display_lbl.Font = Enum.Font.GothamBold
+    display_lbl.TextColor3 = PURPLE
+    display_lbl.Parent = display_frame
+
+    local btn_grid = Instance.new("Frame")
+    btn_grid.Size = UDim2.new(1, -20, 0, 160)
+    btn_grid.Position = UDim2.new(0, 10, 0, 162)
+    btn_grid.BackgroundTransparency = 1
+    btn_grid.Parent = frame
+
+    local grid_layout = Instance.new("UIGridLayout")
+    grid_layout.CellSize = UDim2.new(0, 60, 0, 60)
+    grid_layout.CellPadding = UDim2.new(0, 8, 0, 8)
+    grid_layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    grid_layout.VerticalAlignment = Enum.VerticalAlignment.Center
+    grid_layout.SortOrder = Enum.SortOrder.LayoutOrder
+    grid_layout.Parent = btn_grid
+
+    local pool = {}
+    local used = {}
+    for _, s in ipairs(sequence) do used[s] = true end
+    for _, s in ipairs(sequence) do
+        if not pool[s] then pool[s] = true; table.insert(pool, s) end
+    end
+    while #pool < POOL_SIZE do
+        local pick = SHAPES[math.random(1, #SHAPES)]
+        if not used[pick] then
+            used[pick] = true
+            table.insert(pool, pick)
+        end
+    end
+    for i = #pool, 2, -1 do
+        local j = math.random(1, i)
+        pool[i], pool[j] = pool[j], pool[i]
+    end
+
+    local function cleanup()
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.shadow_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Sequence recalled!", 5) end
+        task.delay(0.4, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Wrong shape!", 5) end
+        task.delay(0.4, cleanup)
+    end
+
+    local btn_refs_shadow = {}
+    for i, shape in ipairs(pool) do
+        local btn = Instance.new("TextButton")
+        btn.BackgroundColor3 = DIM
+        btn.Text = shape
+        btn.Font = Enum.Font.GothamBold
+        btn.TextScaled = true
+        btn.TextColor3 = WHITE
+        btn.BorderSizePixel = 0
+        btn.LayoutOrder = i
+        btn.Active = false
+        btn.Parent = btn_grid
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+        Instance.new("UIStroke", btn).Color = Color3.fromRGB(50, 40, 70)
+        btn_refs_shadow[i] = {btn = btn, shape = shape}
+
+        btn.MouseButton1Click:Connect(function()
+            if game_over or show_phase then return end
+            if shape == sequence[player_index] then
+                btn.BackgroundColor3 = Color3.fromRGB(20, 50, 20)
+                player_index = player_index + 1
+                if player_index > #sequence then win() end
+            else
+                btn.BackgroundColor3 = Color3.fromRGB(50, 10, 10)
+                fail("Wrong shape!")
+            end
+        end)
+    end
+
+    local function show_sequence(idx, callback)
+        if idx > #sequence then
+            display_lbl.Text = "?"
+            display_lbl.TextColor3 = MUTED
+            show_phase = false
+            status_lbl.Text = "Repeat the sequence"
+            status_lbl.TextColor3 = WHITE
+            for _, ref in ipairs(btn_refs_shadow) do ref.btn.Active = true end
+            if callback then callback() end
+            return
+        end
+        display_lbl.Text = sequence[idx]
+        display_lbl.TextColor3 = PURPLE
+        task.delay(DISPLAY_TIME, function()
+            if game_over then return end
+            display_lbl.Text = ""
+            task.delay(0.15, function()
+                show_sequence(idx + 1, callback)
+            end)
+        end)
+    end
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Shadow recall cancelled.", 3) end
+        cleanup()
+    end)
+
+    task.delay(0.5, function() show_sequence(1, nil) end)
+end
+
+g.bank_drill_minigame = function()
+    if g.bank_drill_minigame_cooldown and tick() - g.bank_drill_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.bank_drill_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("bank_drill")
+    local DARK        = Color3.fromRGB(8, 8, 10)
+    local WHITE       = Color3.fromRGB(240, 240, 240)
+    local MUTED       = Color3.fromRGB(90, 90, 100)
+    local COLD        = Color3.fromRGB(60, 160, 255)
+    local WARM        = Color3.fromRGB(255, 200, 50)
+    local HOT         = Color3.fromRGB(255, 100, 30)
+    local CRITICAL    = Color3.fromRGB(220, 40, 40)
+    local GREEN       = Color3.fromRGB(60, 200, 100)
+    local STEEL       = Color3.fromRGB(80, 90, 100)
+
+    local HEAT_ZONES    = preset.heat_zones
+    local OVERHEAT_RATE = preset.overheat_rate
+    local COOLDOWN_RATE = preset.cooldown_rate
+    local SWEET_ZONE    = preset.sweet_zone
+    local TIME_LIMIT    = preset.time_limit
+
+    local zones = {}
+    for i = 1, HEAT_ZONES do
+        zones[i] = {
+            target   = math.random(20, 80) / 100,
+            cleared  = false,
+        }
+    end
+
+    local current_zone    = 1
+    local heat            = 0
+    local drilling        = false
+    local game_over       = false
+    local timer_conn      = nil
+    local render_conn     = nil
+    local sparks_conn     = nil
+
+    if CoreGui:FindFirstChild("BankDrillGUI") then CoreGui.BankDrillGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "BankDrillGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 400, 0, 480)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = STEEL
+    fstroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// VAULT DRILL //"
+    title.TextColor3 = STEEL
+    title.Font = Enum.Font.Code
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local zone_lbl = Instance.new("TextLabel")
+    zone_lbl.Size = UDim2.new(1, -20, 0, 20)
+    zone_lbl.Position = UDim2.new(0, 10, 0, 44)
+    zone_lbl.BackgroundTransparency = 1
+    zone_lbl.Text = "Drill Point 1 of " .. HEAT_ZONES
+    zone_lbl.TextColor3 = MUTED
+    zone_lbl.Font = Enum.Font.Code
+    zone_lbl.TextSize = 12
+    zone_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    zone_lbl.Parent = frame
+
+    local hint_lbl = Instance.new("TextLabel")
+    hint_lbl.Size = UDim2.new(1, -20, 0, 16)
+    hint_lbl.Position = UDim2.new(0, 10, 0, 62)
+    hint_lbl.BackgroundTransparency = 1
+    hint_lbl.Text = "Hold DRILL in the green heat zone. Release to cool down."
+    hint_lbl.TextColor3 = MUTED
+    hint_lbl.Font = Enum.Font.Code
+    hint_lbl.TextSize = 10
+    hint_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    hint_lbl.Parent = frame
+
+    local vault_frame = Instance.new("Frame")
+    vault_frame.Size = UDim2.new(1, -40, 0, 160)
+    vault_frame.Position = UDim2.new(0, 20, 0, 84)
+    vault_frame.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+    vault_frame.BorderSizePixel = 0
+    vault_frame.Parent = frame
+    Instance.new("UICorner", vault_frame).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", vault_frame).Color = STEEL
+
+    local heat_gradient_bg = Instance.new("Frame")
+    heat_gradient_bg.Size = UDim2.new(1, -20, 0, 28)
+    heat_gradient_bg.Position = UDim2.new(0, 10, 0, 16)
+    heat_gradient_bg.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+    heat_gradient_bg.BorderSizePixel = 0
+    heat_gradient_bg.Parent = vault_frame
+    Instance.new("UICorner", heat_gradient_bg).CornerRadius = UDim.new(0, 8)
+
+    local sweet_zone_frame = Instance.new("Frame")
+    sweet_zone_frame.Size = UDim2.new(SWEET_ZONE, 0, 1, 0)
+    sweet_zone_frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    sweet_zone_frame.Position = UDim2.new(zones[1].target, 0, 0.5, 0)
+    sweet_zone_frame.BackgroundColor3 = GREEN
+    sweet_zone_frame.BackgroundTransparency = 0.55
+    sweet_zone_frame.BorderSizePixel = 0
+    sweet_zone_frame.Parent = heat_gradient_bg
+    Instance.new("UICorner", sweet_zone_frame).CornerRadius = UDim.new(0, 6)
+
+    local heat_needle = Instance.new("Frame")
+    heat_needle.Size = UDim2.new(0, 5, 1, 8)
+    heat_needle.AnchorPoint = Vector2.new(0.5, 0.5)
+    heat_needle.Position = UDim2.new(heat, 0, 0.5, 0)
+    heat_needle.BackgroundColor3 = COLD
+    heat_needle.BorderSizePixel = 0
+    heat_needle.Parent = heat_gradient_bg
+    Instance.new("UICorner", heat_needle).CornerRadius = UDim.new(0, 3)
+
+    local heat_fill = Instance.new("Frame")
+    heat_fill.Size = UDim2.new(0, 0, 1, 0)
+    heat_fill.BackgroundColor3 = COLD
+    heat_fill.BackgroundTransparency = 0.7
+    heat_fill.BorderSizePixel = 0
+    heat_fill.Parent = heat_gradient_bg
+    Instance.new("UICorner", heat_fill).CornerRadius = UDim.new(0, 8)
+
+    local heat_label = Instance.new("TextLabel")
+    heat_label.Size = UDim2.new(1, 0, 0, 20)
+    heat_label.Position = UDim2.new(0, 0, 0, 50)
+    heat_label.BackgroundTransparency = 1
+    heat_label.Text = "HEAT: 0%"
+    heat_label.TextColor3 = COLD
+    heat_label.Font = Enum.Font.Code
+    heat_label.TextSize = 13
+    heat_label.TextXAlignment = Enum.TextXAlignment.Center
+    heat_label.Parent = vault_frame
+
+    local vision_frame = Instance.new("Frame")
+    vision_frame.Size = UDim2.new(1, -20, 0, 70)
+    vision_frame.Position = UDim2.new(0, 10, 0, 78)
+    vision_frame.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+    vision_frame.BorderSizePixel = 0
+    vision_frame.ClipsDescendants = true
+    vision_frame.Parent = vault_frame
+    Instance.new("UICorner", vision_frame).CornerRadius = UDim.new(0, 8)
+    Instance.new("UIStroke", vision_frame).Color = Color3.fromRGB(40, 40, 50)
+
+    local vision_lbl = Instance.new("TextLabel")
+    vision_lbl.Size = UDim2.new(0, 60, 0, 14)
+    vision_lbl.Position = UDim2.new(0, 6, 0, 4)
+    vision_lbl.BackgroundTransparency = 1
+    vision_lbl.Text = "HEAT-CAM"
+    vision_lbl.Font = Enum.Font.Code
+    vision_lbl.TextSize = 9
+    vision_lbl.TextColor3 = Color3.fromRGB(60, 60, 70)
+    vision_lbl.Parent = vision_frame
+
+    local CELL_COLS = 18
+    local CELL_ROWS = 5
+    local heat_cells = {}
+    for r = 1, CELL_ROWS do
+        heat_cells[r] = {}
+        for c = 1, CELL_COLS do
+            local cell = Instance.new("Frame")
+            cell.Size = UDim2.new(1 / CELL_COLS, -1, 1 / CELL_ROWS, -1)
+            cell.Position = UDim2.new((c - 1) / CELL_COLS, 0, (r - 1) / CELL_ROWS, 0)
+            cell.BackgroundColor3 = Color3.fromRGB(10, 10, 18)
+            cell.BorderSizePixel = 0
+            cell.Parent = vision_frame
+            heat_cells[r][c] = cell
+        end
+    end
+
+    local spark_pool = {}
+    local spark_frame = Instance.new("Frame")
+    spark_frame.Size = UDim2.fromScale(1, 1)
+    spark_frame.BackgroundTransparency = 1
+    spark_frame.Parent = vision_frame
+
+    local function get_heat_color(t)
+        if t < 0.3 then
+            return COLD:Lerp(WARM, t / 0.3)
+        elseif t < 0.7 then
+            return WARM:Lerp(HOT, (t - 0.3) / 0.4)
+        else
+            return HOT:Lerp(CRITICAL, (t - 0.7) / 0.3)
+        end
+    end
+
+    local function update_heat_vision(t)
+        local zone_target = zones[current_zone] and zones[current_zone].target or 0.5
+        for r = 1, CELL_ROWS do
+            for c = 1, CELL_COLS do
+                local col_scale = (c - 0.5) / CELL_COLS
+                local dist = math.abs(col_scale - zone_target)
+                local proximity = math.clamp(1 - dist * 3, 0, 1)
+                local local_heat = math.clamp(t * proximity + math.random() * 0.06 - 0.03, 0, 1)
+                heat_cells[r][c].BackgroundColor3 = get_heat_color(local_heat)
+            end
+        end
+    end
+
+    local function spawn_spark()
+        local s = Instance.new("Frame")
+        s.Size = UDim2.new(0, math.random(2, 5), 0, math.random(2, 5))
+        s.Position = UDim2.new(math.random(20, 80) / 100, 0, math.random(20, 80) / 100, 0)
+        s.BackgroundColor3 = math.random() > 0.5 and WARM or WHITE
+        s.BorderSizePixel = 0
+        s.Parent = spark_frame
+        Instance.new("UICorner", s).CornerRadius = UDim.new(0.5, 0)
+        table.insert(spark_pool, {frame = s, life = 0, max_life = math.random(6, 14) / 100})
+    end
+
+    local drill_btn = Instance.new("TextButton")
+    drill_btn.Size = UDim2.new(0, 180, 0, 52)
+    drill_btn.AnchorPoint = Vector2.new(0.5, 0)
+    drill_btn.Position = UDim2.new(0.5, 0, 0, 264)
+    drill_btn.BackgroundColor3 = Color3.fromRGB(30, 28, 24)
+    drill_btn.Text = "⚙ DRILL"
+    drill_btn.Font = Enum.Font.GothamBold
+    drill_btn.TextSize = 16
+    drill_btn.TextColor3 = STEEL
+    drill_btn.BorderSizePixel = 0
+    drill_btn.Parent = frame
+    Instance.new("UICorner", drill_btn).CornerRadius = UDim.new(0, 12)
+    Instance.new("UIStroke", drill_btn).Color = STEEL
+
+    local drill_status = Instance.new("TextLabel")
+    drill_status.Size = UDim2.new(1, -20, 0, 20)
+    drill_status.Position = UDim2.new(0, 10, 0, 326)
+    drill_status.BackgroundTransparency = 1
+    drill_status.Text = "IDLE"
+    drill_status.TextColor3 = MUTED
+    drill_status.Font = Enum.Font.Code
+    drill_status.TextSize = 13
+    drill_status.TextXAlignment = Enum.TextXAlignment.Center
+    drill_status.Parent = frame
+
+    local progress_row = Instance.new("Frame")
+    progress_row.Size = UDim2.new(1, -20, 0, 22)
+    progress_row.Position = UDim2.new(0, 10, 0, 354)
+    progress_row.BackgroundTransparency = 1
+    progress_row.Parent = frame
+
+    local progress_layout = Instance.new("UIListLayout")
+    progress_layout.FillDirection = Enum.FillDirection.Horizontal
+    progress_layout.Padding = UDim.new(0, 6)
+    progress_layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    progress_layout.VerticalAlignment = Enum.VerticalAlignment.Center
+    progress_layout.Parent = progress_row
+
+    local zone_indicators = {}
+    for i = 1, HEAT_ZONES do
+        local dot = Instance.new("Frame")
+        dot.Size = UDim2.new(0, 18, 0, 18)
+        dot.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+        dot.BorderSizePixel = 0
+        dot.LayoutOrder = i
+        dot.Parent = progress_row
+        Instance.new("UICorner", dot).CornerRadius = UDim.new(0.5, 0)
+        Instance.new("UIStroke", dot).Color = STEEL
+        zone_indicators[i] = dot
+    end
+
+    local function update_indicators()
+        for i, dot in ipairs(zone_indicators) do
+            if zones[i].cleared then
+                dot.BackgroundColor3 = GREEN
+            elseif i == current_zone then
+                dot.BackgroundColor3 = WARM
+            else
+                dot.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+            end
+        end
+    end
+
+    update_indicators()
+
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if render_conn then render_conn:Disconnect() end
+        if sparks_conn then sparks_conn:Disconnect() end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.bank_drill_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Vault breached!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Drill overheated!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    drill_btn.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            drilling = true
+        end
+    end)
+
+    drill_btn.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            drilling = false
+        end
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Drill cancelled.", 3) end
+        cleanup()
+    end)
+
+    render_conn = RunService.RenderStepped:Connect(function(dt)
+        if game_over then return end
+
+        if drilling then
+            heat = math.clamp(heat + OVERHEAT_RATE * dt * 0.01, 0, 1)
+        else
+            heat = math.clamp(heat - COOLDOWN_RATE * dt * 0.01, 0, 1)
+        end
+
+        local zone_target = zones[current_zone].target
+        local in_sweet = math.abs(heat - zone_target) <= SWEET_ZONE / 2
+
+        heat_needle.Position = UDim2.new(heat, 0, 0.5, 0)
+        heat_fill.Size = UDim2.new(heat, 0, 1, 0)
+
+        local h_color = get_heat_color(heat)
+        heat_needle.BackgroundColor3 = h_color
+        heat_fill.BackgroundColor3 = h_color
+
+        heat_label.Text = "HEAT: " .. math.floor(heat * 100) .. "%"
+        heat_label.TextColor3 = h_color
+
+        if drilling then
+            drill_btn.BackgroundColor3 = in_sweet and Color3.fromRGB(20, 40, 20) or Color3.fromRGB(50, 20, 10)
+            drill_btn.TextColor3 = in_sweet and GREEN or HOT
+            drill_status.Text = in_sweet and "✓ OPTIMAL ZONE" or "⚠ ADJUST HEAT"
+            drill_status.TextColor3 = in_sweet and GREEN or HOT
+        else
+            drill_btn.BackgroundColor3 = Color3.fromRGB(30, 28, 24)
+            drill_btn.TextColor3 = STEEL
+            drill_status.Text = "COOLING..."
+            drill_status.TextColor3 = COLD
+        end
+
+        update_heat_vision(heat)
+
+        if heat >= 1 then
+            fail("Drill overheated! Bit destroyed.")
+            return
+        end
+
+        if drilling and in_sweet then
+            zones[current_zone].cleared = true
+            current_zone = current_zone + 1
+            update_indicators()
+            if current_zone > HEAT_ZONES then
+                win()
+                return
+            end
+            sweet_zone_frame.Position = UDim2.new(zones[current_zone].target, 0, 0.5, 0)
+            zone_lbl.Text = "Drill Point " .. current_zone .. " of " .. HEAT_ZONES
+            heat = 0
+        end
+    end)
+
+    local spark_elapsed = 0
+    sparks_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        spark_elapsed = spark_elapsed + dt
+        if drilling and heat > 0.3 and spark_elapsed > 0.04 then
+            spark_elapsed = 0
+            spawn_spark()
+        end
+        for i = #spark_pool, 1, -1 do
+            local sp = spark_pool[i]
+            sp.life = sp.life + dt
+            local alpha = 1 - (sp.life / sp.max_life)
+            sp.frame.BackgroundTransparency = 1 - alpha
+            sp.frame.Position = sp.frame.Position + UDim2.new(
+                (math.random() - 0.5) * 0.02, 0,
+                -0.01, 0
+            )
+            if sp.life >= sp.max_life then
+                sp.frame:Destroy()
+                table.remove(spark_pool, i)
+            end
+        end
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then timer_label.Text = "00:00"; fail("Time's up!"); return end
+        timer_label.Text = string.format("%02d:%02d", math.floor(left / 60), math.floor(left % 60))
+        if left <= 5 then timer_label.TextColor3 = Color3.fromRGB(200, 60, 60) end
+    end)
+end
+
+g.fingerprint_minigame = function()
+    if g.fingerprint_minigame_cooldown and tick() - g.fingerprint_minigame_cooldown < 30 then
+        local remaining = math.ceil(30 - (tick() - g.fingerprint_minigame_cooldown))
+        if g.notify then g.notify("Warning", "Wait " .. remaining .. "s.", 5) end
+        return
+    end
+
+    local preset = get_preset("fingerprint")
+    local DARK    = Color3.fromRGB(10, 10, 14)
+    local WHITE   = Color3.fromRGB(240, 240, 240)
+    local MUTED   = Color3.fromRGB(90, 90, 110)
+    local COLD    = Color3.fromRGB(60, 140, 255)
+    local WARM    = Color3.fromRGB(255, 200, 50)
+    local HOT     = Color3.fromRGB(255, 100, 30)
+    local GREEN   = Color3.fromRGB(60, 200, 100)
+    local RED     = Color3.fromRGB(200, 60, 60)
+    local STEEL   = Color3.fromRGB(100, 110, 130)
+
+    local LAYERS      = preset.layers
+    local DRIFT_SPEED = preset.drift_speed
+    local TOLERANCE   = preset.tolerance
+    local TIME_LIMIT  = preset.time_limit
+
+    local targets = {}
+    local handles = {}
+    local drifts  = {}
+    local locked  = {}
+
+    for i = 1, LAYERS do
+        targets[i] = math.random(10, 90) / 100
+        handles[i] = math.random(10, 90) / 100
+        drifts[i]  = (math.random() > 0.5 and 1 or -1)
+        locked[i]  = false
+    end
+
+    local game_over  = false
+    local timer_conn = nil
+    local hb_conn    = nil
+    local dragging   = nil
+
+    if CoreGui:FindFirstChild("FingerprintGUI") then CoreGui.FingerprintGUI:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "FingerprintGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    g.Keybind_Input_Disabled_For_Mini_Game = true
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 400, 0, LAYERS * 120 + 220)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = DARK
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 16)
+    local fstroke = Instance.new("UIStroke", frame)
+    fstroke.Color = STEEL
+    fstroke.Thickness = 1.5
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(0.75, 0, 0, 36)
+    title.Position = UDim2.new(0, 12, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = "// FINGERPRINT SCAN //"
+    title.TextColor3 = STEEL
+    title.Font = Enum.Font.Code
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local timer_label = Instance.new("TextLabel")
+    timer_label.Size = UDim2.new(0.2, 0, 0, 36)
+    timer_label.Position = UDim2.new(0.72, 0, 0, 6)
+    timer_label.BackgroundTransparency = 1
+    timer_label.Text = "00:" .. string.format("%02d", TIME_LIMIT)
+    timer_label.TextColor3 = WHITE
+    timer_label.Font = Enum.Font.Code
+    timer_label.TextSize = 15
+    timer_label.TextXAlignment = Enum.TextXAlignment.Right
+    timer_label.Parent = frame
+
+    local cancel = Instance.new("TextButton")
+    cancel.Size = UDim2.new(0, 28, 0, 28)
+    cancel.Position = UDim2.new(1, -34, 0, 8)
+    cancel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    cancel.Text = "X"
+    cancel.TextScaled = true
+    cancel.Font = Enum.Font.GothamBold
+    cancel.TextColor3 = WHITE
+    cancel.BorderSizePixel = 0
+    cancel.Parent = frame
+    Instance.new("UICorner", cancel).CornerRadius = UDim.new(0, 6)
+
+    local hint = Instance.new("TextLabel")
+    hint.Size = UDim2.new(1, -20, 0, 16)
+    hint.Position = UDim2.new(0, 10, 0, 44)
+    hint.BackgroundTransparency = 1
+    hint.Text = "Align all scan layers to the target, then LOCK."
+    hint.TextColor3 = MUTED
+    hint.Font = Enum.Font.Code
+    hint.TextSize = 11
+    hint.TextXAlignment = Enum.TextXAlignment.Left
+    hint.Parent = frame
+
+    local CELL_COLS = 20
+    local CELL_ROWS = 6
+
+    local function get_match_color(match)
+        if match < 0.4 then
+            return COLD:Lerp(WARM, match / 0.4)
+        elseif match < 0.85 then
+            return WARM:Lerp(HOT, (match - 0.4) / 0.45)
+        else
+            return HOT:Lerp(GREEN, (match - 0.85) / 0.15)
+        end
+    end
+
+    local function build_fp_pattern(seed, offset)
+        local pattern = {}
+        for r = 1, CELL_ROWS do
+            pattern[r] = {}
+            for c = 1, CELL_COLS do
+                local x = (c - 0.5) / CELL_COLS
+                local y = (r - 0.5) / CELL_ROWS
+                local cx = 0.5 + offset
+                local dist = math.sqrt((x - cx)^2 + (y - 0.5)^2)
+                local ring = math.sin(dist * math.pi * (6 + seed * 2) - seed) 
+                pattern[r][c] = ring > 0.1
+            end
+        end
+        return pattern
+    end
+
+    local scan_cells     = {}
+    local target_cells   = {}
+    local match_labels   = {}
+    local lock_btns      = {}
+    local layer_sliders  = {}
+    local layer_handles  = {}
+    local function cleanup()
+        if timer_conn then timer_conn:Disconnect() end
+        if hb_conn    then hb_conn:Disconnect()    end
+        if gui then gui:Destroy() end
+        g.Keybind_Input_Disabled_For_Mini_Game = false
+    end
+
+    local function win()
+        game_over = true
+        g.fingerprint_minigame_cooldown = tick()
+        if g.notify then g.notify("Success", "Identity confirmed!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function fail(msg)
+        game_over = true
+        if g.notify then g.notify("Error", msg or "Scan failed!", 5) end
+        task.delay(0.5, cleanup)
+    end
+
+    local function check_all_locked()
+        for i = 1, LAYERS do
+            if not locked[i] then return end
+        end
+        win()
+    end
+
+    local function get_match(layer_idx)
+        local diff = math.abs(handles[layer_idx] - targets[layer_idx])
+        return math.clamp(1 - diff / 0.5, 0, 1)
+    end
+
+    local function update_scan_grid(layer_idx)
+        local offset = handles[layer_idx] - 0.5
+        local seed   = layer_idx * 1.7
+        local pat    = build_fp_pattern(seed, offset * 0.3)
+        local cells  = scan_cells[layer_idx]
+        local match  = get_match(layer_idx)
+        local col    = get_match_color(match)
+        for r = 1, CELL_ROWS do
+            for c = 1, CELL_COLS do
+                local active = pat[r][c]
+                cells[r][c].BackgroundColor3 = active and col or Color3.fromRGB(14, 14, 18)
+                cells[r][c].BackgroundTransparency = active and 0 or 0
+            end
+        end
+        match_labels[layer_idx].Text = "MATCH: " .. math.floor(match * 100) .. "%"
+        match_labels[layer_idx].TextColor3 = col
+    end
+
+    for li = 1, LAYERS do
+        local layer_y = 66 + (li - 1) * 120
+
+        local layer_lbl = Instance.new("TextLabel")
+        layer_lbl.Size = UDim2.new(1, -20, 0, 14)
+        layer_lbl.Position = UDim2.new(0, 10, 0, layer_y)
+        layer_lbl.BackgroundTransparency = 1
+        layer_lbl.Text = "LAYER " .. li
+        layer_lbl.Font = Enum.Font.Code
+        layer_lbl.TextSize = 10
+        layer_lbl.TextColor3 = MUTED
+        layer_lbl.TextXAlignment = Enum.TextXAlignment.Left
+        layer_lbl.Parent = frame
+
+        local fp_row = Instance.new("Frame")
+        fp_row.Size = UDim2.new(1, -20, 0, 60)
+        fp_row.Position = UDim2.new(0, 10, 0, layer_y + 16)
+        fp_row.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+        fp_row.BorderSizePixel = 0
+        fp_row.ClipsDescendants = true
+        fp_row.Parent = frame
+        Instance.new("UICorner", fp_row).CornerRadius = UDim.new(0, 6)
+        Instance.new("UIStroke", fp_row).Color = Color3.fromRGB(35, 35, 45)
+
+        local target_seed   = li * 1.7
+        local target_offset = (targets[li] - 0.5) * 0.3
+        local tpat = build_fp_pattern(target_seed, target_offset)
+
+        local tgt_panel = Instance.new("Frame")
+        tgt_panel.Size = UDim2.new(0.5, -2, 1, 0)
+        tgt_panel.Position = UDim2.new(0, 0, 0, 0)
+        tgt_panel.BackgroundTransparency = 1
+        tgt_panel.ClipsDescendants = true
+        tgt_panel.Parent = fp_row
+
+        local tgt_lbl = Instance.new("TextLabel")
+        tgt_lbl.Size = UDim2.new(1, 0, 0, 10)
+        tgt_lbl.Position = UDim2.new(0, 0, 0, 0)
+        tgt_lbl.BackgroundTransparency = 1
+        tgt_lbl.Text = "TARGET"
+        tgt_lbl.Font = Enum.Font.Code
+        tgt_lbl.TextSize = 8
+        tgt_lbl.TextColor3 = MUTED
+        tgt_lbl.TextXAlignment = Enum.TextXAlignment.Center
+        tgt_lbl.Parent = tgt_panel
+
+        target_cells[li] = {}
+        for r = 1, CELL_ROWS do
+            target_cells[li][r] = {}
+            for c = 1, CELL_COLS do
+                local cell = Instance.new("Frame")
+                cell.Size = UDim2.new(1 / CELL_COLS, -1, 1 / CELL_ROWS, -1)
+                cell.Position = UDim2.new((c - 1) / CELL_COLS, 0, (r - 1) / CELL_ROWS, 10)
+                cell.BackgroundColor3 = tpat[r][c] and Color3.fromRGB(60, 160, 255) or Color3.fromRGB(14, 14, 18)
+                cell.BorderSizePixel = 0
+                cell.Parent = tgt_panel
+                target_cells[li][r][c] = cell
+            end
+        end
+
+        local divider = Instance.new("Frame")
+        divider.Size = UDim2.new(0, 1, 1, 0)
+        divider.Position = UDim2.new(0.5, 0, 0, 0)
+        divider.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+        divider.BorderSizePixel = 0
+        divider.Parent = fp_row
+
+        local scan_panel = Instance.new("Frame")
+        scan_panel.Size = UDim2.new(0.5, -2, 1, 0)
+        scan_panel.Position = UDim2.new(0.5, 2, 0, 0)
+        scan_panel.BackgroundTransparency = 1
+        scan_panel.ClipsDescendants = true
+        scan_panel.Parent = fp_row
+
+        local scan_lbl = Instance.new("TextLabel")
+        scan_lbl.Size = UDim2.new(1, 0, 0, 10)
+        scan_lbl.Position = UDim2.new(0, 0, 0, 0)
+        scan_lbl.BackgroundTransparency = 1
+        scan_lbl.Text = "SCAN"
+        scan_lbl.Font = Enum.Font.Code
+        scan_lbl.TextSize = 8
+        scan_lbl.TextColor3 = MUTED
+        scan_lbl.TextXAlignment = Enum.TextXAlignment.Center
+        scan_lbl.Parent = scan_panel
+
+        scan_cells[li] = {}
+        for r = 1, CELL_ROWS do
+            scan_cells[li][r] = {}
+            for c = 1, CELL_COLS do
+                local cell = Instance.new("Frame")
+                cell.Size = UDim2.new(1 / CELL_COLS, -1, 1 / CELL_ROWS, -1)
+                cell.Position = UDim2.new((c - 1) / CELL_COLS, 0, (r - 1) / CELL_ROWS, 10)
+                cell.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+                cell.BorderSizePixel = 0
+                cell.Parent = scan_panel
+                scan_cells[li][r][c] = cell
+            end
+        end
+
+        local slider_row = Instance.new("Frame")
+        slider_row.Size = UDim2.new(1, -20, 0, 22)
+        slider_row.Position = UDim2.new(0, 10, 0, layer_y + 80)
+        slider_row.BackgroundTransparency = 1
+        slider_row.Parent = frame
+
+        local track = Instance.new("Frame")
+        track.Size = UDim2.new(1, -90, 0, 8)
+        track.AnchorPoint = Vector2.new(0, 0.5)
+        track.Position = UDim2.new(0, 0, 0.5, 0)
+        track.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
+        track.BorderSizePixel = 0
+        track.Parent = slider_row
+        Instance.new("UICorner", track).CornerRadius = UDim.new(0, 4)
+
+        local handle = Instance.new("TextButton")
+        handle.Size = UDim2.new(0, 18, 0, 18)
+        handle.AnchorPoint = Vector2.new(0.5, 0.5)
+        handle.Position = UDim2.new(handles[li], 0, 0.5, 0)
+        handle.BackgroundColor3 = WHITE
+        handle.Text = ""
+        handle.BorderSizePixel = 0
+        handle.Parent = track
+        Instance.new("UICorner", handle).CornerRadius = UDim.new(0.5, 0)
+
+        local match_lbl = Instance.new("TextLabel")
+        match_lbl.Size = UDim2.new(0, 80, 1, 0)
+        match_lbl.AnchorPoint = Vector2.new(1, 0.5)
+        match_lbl.Position = UDim2.new(1, 0, 0.5, 0)
+        match_lbl.BackgroundTransparency = 1
+        match_lbl.Text = "MATCH: 0%"
+        match_lbl.Font = Enum.Font.Code
+        match_lbl.TextSize = 11
+        match_lbl.TextColor3 = COLD
+        match_lbl.TextXAlignment = Enum.TextXAlignment.Right
+        match_lbl.Parent = slider_row
+
+        local lock_btn = Instance.new("TextButton")
+        lock_btn.Size = UDim2.new(0, 70, 0, 20)
+        lock_btn.AnchorPoint = Vector2.new(0.5, 0)
+        lock_btn.Position = UDim2.new(0.5, 0, 0, layer_y + 104)
+        lock_btn.BackgroundColor3 = Color3.fromRGB(20, 34, 20)
+        lock_btn.Text = "LOCK"
+        lock_btn.Font = Enum.Font.GothamBold
+        lock_btn.TextSize = 11
+        lock_btn.TextColor3 = GREEN
+        lock_btn.BorderSizePixel = 0
+        lock_btn.Parent = frame
+        Instance.new("UICorner", lock_btn).CornerRadius = UDim.new(0, 6)
+        Instance.new("UIStroke", lock_btn).Color = GREEN
+
+        match_labels[li]  = match_lbl
+        layer_sliders[li]  = track
+        layer_handles[li]  = handle
+        lock_btns[li]      = lock_btn
+
+        local layer_idx = li
+        handle.InputBegan:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                dragging = layer_idx
+            end
+        end)
+
+        lock_btn.MouseButton1Click:Connect(function()
+            if game_over or locked[layer_idx] then return end
+            if get_match(layer_idx) >= 1 - TOLERANCE then
+                locked[layer_idx] = true
+                handle.BackgroundColor3 = GREEN
+                lock_btn.Text = "✓ LOCKED"
+                lock_btn.TextColor3 = GREEN
+                check_all_locked()
+            else
+                if g.notify then g.notify("Warning", "Layer " .. layer_idx .. " not aligned.", 3) end
+            end
+        end)
+
+        update_scan_grid(li)
+    end
+
+    UserInputService.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            dragging = nil
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(inp)
+        if not dragging or game_over then return end
+        if inp.UserInputType ~= Enum.UserInputType.MouseMovement and inp.UserInputType ~= Enum.UserInputType.Touch then return end
+        if locked[dragging] then return end
+        local track    = layer_sliders[dragging]
+        local bar_pos  = track.AbsolutePosition.X
+        local bar_size = track.AbsoluteSize.X
+        local new_scale = math.clamp((inp.Position.X - bar_pos) / bar_size, 0, 1)
+        handles[dragging] = new_scale
+        layer_handles[dragging].Position = UDim2.new(new_scale, 0, 0.5, 0)
+        update_scan_grid(dragging)
+    end)
+
+    cancel.MouseButton1Click:Connect(function()
+        if g.notify then g.notify("Info", "Fingerprint scan cancelled.", 3) end
+        cleanup()
+    end)
+
+    local time_elapsed = 0
+    timer_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        time_elapsed = time_elapsed + dt
+        local left = TIME_LIMIT - time_elapsed
+        if left <= 0 then timer_label.Text = "00:00"; fail("Time's up!"); return end
+        timer_label.Text = string.format("%02d:%02d", math.floor(left / 60), math.floor(left % 60))
+        if left <= 5 then timer_label.TextColor3 = RED end
+    end)
+
+    hb_conn = RunService.Heartbeat:Connect(function(dt)
+        if game_over then return end
+        for i = 1, LAYERS do
+            if not locked[i] and DRIFT_SPEED > 0 then
+                targets[i] = targets[i] + drifts[i] * DRIFT_SPEED * dt
+                if targets[i] >= 0.92 then drifts[i] = -1 end
+                if targets[i] <= 0.08 then drifts[i] =  1 end
+                local target_seed   = i * 1.7
+                local target_offset = (targets[i] - 0.5) * 0.3
+                local tpat = build_fp_pattern(target_seed, target_offset)
+                for r = 1, CELL_ROWS do
+                    for c = 1, CELL_COLS do
+                        target_cells[i][r][c].BackgroundColor3 = tpat[r][c] and COLD or Color3.fromRGB(14, 14, 18)
+                    end
+                end
+                update_scan_grid(i)
+            end
+        end
+    end)
+end
+
+g.open_minigame_menu = function()
+    if CoreGui:FindFirstChild("MinigameMenuGUI") and CoreGui:FindFirstChild("MinigameMenuGUI"):IsA("ScreenGui") then CoreGui.MinigameMenuGUI.Enabled = true; return end
+    local DARK        = Color3.fromRGB(18, 18, 18)
+    local SURFACE     = Color3.fromRGB(26, 26, 26)
+    local BORDER      = Color3.fromRGB(50, 50, 50)
+    local WHITE       = Color3.fromRGB(240, 240, 240)
+    local MUTED       = Color3.fromRGB(140, 140, 140)
+    local GAMES = {
+        {
+            key         = "memory",
+            name        = "Memory Grid",
+            sub         = "Memorize the pattern, then tap the tiles",
+            desc        = "A 5x5 grid lights up several tiles briefly. Memorize their positions, then click every highlighted tile before making too many mistakes. Difficulty changes show time, mistake tolerance, and pattern size.",
+            fn          = function() g.Memory_Mini_Game_GUI() end,
+        },
+        {
+            key         = "reaction",
+            name        = "Reaction Time",
+            sub         = "Land the moving bar in the zone repeatedly",
+            desc        = "A bar bounces left and right at increasing speed. Click when it overlaps the purple target zone. Difficulty changes required wins, miss tolerance, starting speed, and how tight a 'PERFECT' hit needs to be.",
+            fn          = function() g.reaction_time_minigame() end,
+        },
+        {
+            key         = "keypad",
+            name        = "Keypad Hack",
+            sub         = "Crack the digit code within your attempts",
+            desc        = "A secret numeric code is generated. Enter your guess and receive hints — correct position vs. correct number. Difficulty changes code length and how many attempts you get before lockout.",
+            fn          = function() g.keypad_minigame() end,
+        },
+        {
+            key         = "hacking",
+            name        = "Breach Protocol",
+            sub         = "Input the target sequence from the grid",
+            desc        = "A Cyberpunk-style matrix grid. Alternate selecting columns and rows to build a character sequence matching the target before time runs out. Difficulty changes sequence length, timer, and grid size.",
+            fn          = function() g.hacking_minigame() end,
+        },
+        {
+            key         = "safe",
+            name        = "Safe Cracker",
+            sub         = "Hit target notches on the spinning dial",
+            desc        = "A dial spins at increasing speed across 20 notches. Click CRACK when the marker lands on the target notch for each step. Difficulty changes step count, dial speed, timer, and hit tolerance.",
+            fn          = function() g.safe_cracker_minigame() end,
+        },
+        {
+            key         = "wire",
+            name        = "Wire Cutter",
+            sub         = "Cut the correct wire using the intel clues",
+            desc        = "Wires are presented with partial intel clues about which ones are dangerous. Deduce the safe wire and cut it before the timer runs out. Difficulty changes wire count, timer, and how many clues you're given.",
+            fn          = function() g.wire_cutter_minigame() end,
+        },
+        {
+            key         = "simon",
+            name        = "Simon Says",
+            sub         = "Repeat the growing color sequence",
+            desc        = "Four colored buttons flash a growing sequence each round. Watch carefully then repeat it back in order. Difficulty changes rounds needed to win and how fast the sequence flashes.",
+            fn          = function() g.simon_says_minigame() end,
+        },
+        {
+            key = "lockpick", name = "Lockpick", sub = "Turn the pick into the sweet spot without snapping",
+            desc = "A dial sweeps continuously around a pin lock. Hold to build tension while timing your click for when the pick lines up with the sweet spot. Too much tension and the pick snaps. Difficulty changes pin count, sweet spot size, and dial speed.",
+            fn = function() g.lockpick_minigame() end,
+        },
+        {
+            key = "laser", name = "Laser Grid", sub = "Advance through rows without tripping a beam",
+            desc = "A moving laser sweeps across each row. Click Advance to move up one row when the beam isn't on your position. Difficulty changes row count, beam speed, and hazard margin.",
+            fn = function() g.laser_grid_minigame() end,
+        },
+        {
+            key = "signal", name = "Signal Triangulation", sub = "Drag the slider to find the hidden signal",
+            desc = "Drag the handle along the bar and watch the signal strength readout to home in on a hidden target, then lock it in. Difficulty changes tolerance and whether the target drifts.",
+            fn = function() g.signal_triangulation_minigame() end,
+        },
+        {
+            key = "pipe", name = "Pipe Reroute", sub = "Rotate tiles to connect the circuit",
+            desc = "A grid of pipe tiles needs rotating to form a connected path from top-left to bottom-right. Some tiles are locked in place. Difficulty changes grid size, locked tile count, and timer.",
+            fn = function() g.pipe_reroute_minigame() end,
+        },
+        {
+            key = "steady", name = "Steady Hand", sub = "Hold the needle in the zone",
+            desc = "A needle drifts on its own. Hold Steady to counter the drift and keep it inside the target zone for a sustained duration. Difficulty changes drift force, zone width, and hold time.",
+            fn = function() g.steady_hand_minigame() end,
+        },
+        {
+            key = "rhythm", name = "Rhythm Splice", sub = "Hit the notes as they reach the line",
+            desc = "Notes scroll toward a hit line. Click Hit when one lines up. Difficulty changes note count, speed, and hit window.",
+            fn = function() g.rhythm_splice_minigame() end,
+        },
+        {
+            key = "recall", name = "Vault Recall", sub = "Reproduce the flash order on the card grid",
+            desc = "Cards flash in a hidden order. Watch closely, then click them back in the same sequence. Difficulty changes card count and flash speed.",
+            fn = function() g.card_recall_minigame() end,
+        },
+        {
+            key = "morse", name = "Morse Decoder", sub = "Decode the flashing morse sequence",
+            desc = "A sequence of letters plays out in dots and dashes. Watch the flash, then input the correct morse code using the dot and dash buttons before time runs out. Difficulty changes sequence length and flash speed.",
+            fn = function() g.morse_minigame() end,
+        },
+        {
+            key = "frequency", name = "Frequency Tuner", sub = "Drag all bands into their green zones",
+            desc = "Multiple signal bands drift on their own. Drag each handle into its green target zone then lock it in. All bands must be locked to win. Difficulty changes band count, drift speed, and tolerance.",
+            fn = function() g.frequency_minigame() end,
+        },
+        {
+            key = "overload", name = "Overload", sub = "Click surging nodes before they blow",
+            desc = "Nodes randomly begin surging and fill up over time. Click them to vent the charge before they overload. Survive until the timer runs out. Difficulty changes node count, surge speed, and overload tolerance.",
+            fn = function() g.overload_minigame() end,
+        },
+        {
+            key = "terminal", name = "Terminal Hack", sub = "Find the correct access word",
+            desc = "A list of words is shown. One is the correct password. Each wrong guess tells you how many characters match positionally. Use the feedback to narrow it down before attempts run out. Difficulty changes word length and attempt count.",
+            fn = function() g.terminal_minigame() end,
+        },
+        {
+            key = "voltage", name = "Voltage Regulator", sub = "Tap when the needle hits the target",
+            desc = "A needle bounces back and forth at increasing speed. Hit REGULATE when it lines up with the green target zone each step. Difficulty changes step count, needle speed, and hit tolerance.",
+            fn = function() g.voltage_minigame() end,
+        },
+        {
+            key = "shadow", name = "Shadow Recall", sub = "Memorize and repeat the shape sequence",
+            desc = "Shapes flash one by one in a sequence. After they disappear, click them back in the correct order from a shuffled pool. Difficulty changes shape count and how fast they flash.",
+            fn = function() g.shadow_minigame() end,
+        },
+        {
+            key = "bank_drill", name = "Vault Drill", sub = "Hold the drill in the heat sweet zone",
+            desc = "Hold DRILL to raise the heat. Guide it into the green sweet zone on the heat-cam display for each drill point. Release to cool down. Overheat and the bit's gone. Difficulty changes zone count, overheat rate, and zone width.",
+            fn = function() g.bank_drill_minigame() end,
+        },
+        {
+            key = "fingerprint", name = "Fingerprint Scanner", sub = "Align the scan layers to the target print",
+            desc = "Each layer shows a target fingerprint and a live scan. Drag the slider to align the scan pattern until the match percentage hits 100%, then lock it in. On harder difficulties the target drifts. All layers must be locked to win.",
+            fn = function() g.fingerprint_minigame() end,
+        },
+        {
+            key = "dead_drop", name = "Dead Drop", sub = "Spot the signal feed before it hops",
+            desc = "A grid of surveillance camera feeds cycle through static. One camera briefly flickers a hidden signal pattern. Click it before the signal hops to another feed. Miss too many times and the transmission is lost. Hard difficulty adds decoy flickers on wrong cameras.",
+            fn = function() g.dead_drop_minigame() end,
+        },
+    }
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "MinigameMenuGUI"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.Parent = CoreGui
+
+    local outer = Instance.new("Frame")
+    outer.AnchorPoint = Vector2.new(0.5, 0.5)
+    outer.Position = UDim2.fromScale(0.5, 0.5)
+    if not Is_Mobile then
+        outer.Size = UDim2.new(0, 360, 0, 520)
+    else
+        outer.Size = UDim2.new(0, 360, 0, 350) -- mobile size since it needs to shrink on mobile screens.
+    end
+    outer.BackgroundColor3 = DARK
+    outer.BorderSizePixel = 0
+    outer.Parent = gui
+    Instance.new("UICorner", outer).CornerRadius = UDim.new(0, 14)
+
+    local stroke = Instance.new("UIStroke", outer)
+    stroke.Color = BORDER
+    stroke.Thickness = 1
+
+    local header = Instance.new("Frame")
+    header.Size = UDim2.new(1, 0, 0, 42)
+    header.BackgroundColor3 = SURFACE
+    header.BorderSizePixel = 0
+    header.Parent = outer
+
+    local hcorner = Instance.new("UICorner", header)
+    hcorner.CornerRadius = UDim.new(0, 14)
+
+    local hfix = Instance.new("Frame")
+    hfix.Size = UDim2.new(1, 0, 0.5, 0)
+    hfix.Position = UDim2.fromScale(0, 0.5)
+    hfix.BackgroundColor3 = SURFACE
+    hfix.BorderSizePixel = 0
+    hfix.Parent = header
+
+    local title_lbl = Instance.new("TextLabel")
+    title_lbl.Size = UDim2.new(1, -125, 1, 0)
+    title_lbl.Position = UDim2.new(0, 14, 0, 0)
+    title_lbl.BackgroundTransparency = 1
+    title_lbl.Text = "Flames Hub | Mini-Games"
+    title_lbl.TextScaled = false
+    title_lbl.Font = Enum.Font.GothamBold
+    title_lbl.TextSize = 14
+    title_lbl.TextColor3 = WHITE
+    title_lbl.TextXAlignment = Enum.TextXAlignment.Left
+    title_lbl.Parent = header
+
+    if g.dragify and typeof(g.dragify) == "function" then g.dragify(outer) end
+    local minimized = false
+    local content_frame
+    local function make_header_btn(text, x_offset)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0, 34, 0, 24)
+        btn.Position = UDim2.new(1, x_offset, 0.5, -12)
+        btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+        btn.Text = text
+        btn.TextColor3 = MUTED
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 13
+        btn.BorderSizePixel = 0
+        btn.Parent = header
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+        return btn
+    end
+
+    local close_btn = make_header_btn("X", -45)
+    local minimize_btn = make_header_btn("-", -80)
+    local difficulty_btn = make_header_btn("⚙", -115)
+    close_btn.MouseButton1Click:Connect(function() gui.Enabled = false end)
+    difficulty_btn.MouseButton1Click:Connect(function() g.open_difficulty_editor() end)
+    local function build_content()
+        if content_frame then content_frame:Destroy() end
+        content_frame = Instance.new("ScrollingFrame")
+        content_frame.Size = UDim2.new(1, 0, 1, -42)
+        content_frame.Position = UDim2.new(0, 0, 0, 42)
+        content_frame.BackgroundTransparency = 1
+        content_frame.BorderSizePixel = 0
+        content_frame.ScrollBarThickness = 3
+        content_frame.CanvasSize = UDim2.new(0, 0, 0, 0)
+        content_frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        content_frame.Parent = outer
+
+        local list = Instance.new("UIListLayout")
+        list.Padding = UDim.new(0, 8)
+        list.SortOrder = Enum.SortOrder.LayoutOrder
+        list.Parent = content_frame
+
+        local pad = Instance.new("UIPadding")
+        pad.PaddingTop = UDim.new(0, 10)
+        pad.PaddingBottom = UDim.new(0, 10)
+        pad.PaddingLeft = UDim.new(0, 10)
+        pad.PaddingRight = UDim.new(0, 10)
+        pad.Parent = content_frame
+
+        for i, picked_game in ipairs(GAMES) do
+            local difficulty = g.minigame_difficulty[picked_game.key] or "Medium"
+            local diff_color = DIFFICULTY_COLOR[difficulty]
+            local card = Instance.new("Frame")
+            card.Size = UDim2.new(1, 0, 0, 110)
+            card.BackgroundColor3 = SURFACE
+            card.BorderSizePixel = 0
+            card.LayoutOrder = i
+            card.Parent = content_frame
+            Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+
+            local cstroke = Instance.new("UIStroke", card)
+            cstroke.Color = BORDER
+            cstroke.Thickness = 0.5
+
+            local name_lbl = Instance.new("TextLabel")
+            name_lbl.Size = UDim2.new(1, -110, 0, 20)
+            name_lbl.Position = UDim2.new(0, 12, 0, 10)
+            name_lbl.BackgroundTransparency = 1
+            name_lbl.Text = picked_game.name
+            name_lbl.Font = Enum.Font.GothamBold
+            name_lbl.TextSize = 13
+            name_lbl.TextColor3 = WHITE
+            name_lbl.TextXAlignment = Enum.TextXAlignment.Left
+            name_lbl.Parent = card
+
+            local diff_lbl = Instance.new("TextLabel")
+            diff_lbl.Size = UDim2.new(0, 60, 0, 18)
+            diff_lbl.Position = UDim2.new(1, -72, 0, 11)
+            diff_lbl.BackgroundColor3 = diff_color
+            diff_lbl.BackgroundTransparency = 0.75
+            diff_lbl.Text = difficulty
+            diff_lbl.Font = Enum.Font.GothamBold
+            diff_lbl.TextSize = 11
+            diff_lbl.TextColor3 = diff_color
+            diff_lbl.BorderSizePixel = 0
+            diff_lbl.Parent = card
+            Instance.new("UICorner", diff_lbl).CornerRadius = UDim.new(0, 5)
+
+            local sub_lbl = Instance.new("TextLabel")
+            sub_lbl.Size = UDim2.new(1, -24, 0, 16)
+            sub_lbl.Position = UDim2.new(0, 12, 0, 30)
+            sub_lbl.BackgroundTransparency = 1
+            sub_lbl.Text = picked_game.sub
+            sub_lbl.Font = Enum.Font.Gotham
+            sub_lbl.TextSize = 11
+            sub_lbl.TextColor3 = MUTED
+            sub_lbl.TextXAlignment = Enum.TextXAlignment.Left
+            sub_lbl.Parent = card
+
+            local desc_open = false
+            local desc_lbl = Instance.new("TextLabel")
+            desc_lbl.Size = UDim2.new(1, -24, 0, 0)
+            desc_lbl.Position = UDim2.new(0, 12, 0, 112)
+            desc_lbl.BackgroundTransparency = 1
+            desc_lbl.Text = picked_game.desc
+            desc_lbl.Font = Enum.Font.Gotham
+            desc_lbl.TextSize = 11
+            desc_lbl.TextColor3 = MUTED
+            desc_lbl.TextWrapped = true
+            desc_lbl.TextXAlignment = Enum.TextXAlignment.Left
+            desc_lbl.TextYAlignment = Enum.TextYAlignment.Top
+            desc_lbl.Visible = false
+            desc_lbl.Parent = card
+
+            local desc_btn = Instance.new("TextButton")
+            desc_btn.Size = UDim2.new(0, 100, 0, 24)
+            desc_btn.Position = UDim2.new(0, 12, 0, 76)
+            desc_btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+            desc_btn.Text = "(i) Description"
+            desc_btn.Font = Enum.Font.Gotham
+            desc_btn.TextSize = 11
+            desc_btn.TextColor3 = MUTED
+            desc_btn.BorderSizePixel = 0
+            desc_btn.Parent = card
+            Instance.new("UICorner", desc_btn).CornerRadius = UDim.new(0, 6)
+
+            local play_btn = Instance.new("TextButton")
+            play_btn.Size = UDim2.new(0, 70, 0, 24)
+            play_btn.Position = UDim2.new(1, -82, 0, 76)
+            play_btn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+            play_btn.Text = "Play"
+            play_btn.Font = Enum.Font.GothamBold
+            play_btn.TextSize = 12
+            play_btn.TextColor3 = WHITE
+            play_btn.BorderSizePixel = 0
+            play_btn.Parent = card
+            Instance.new("UICorner", play_btn).CornerRadius = UDim.new(0, 6)
+
+            desc_btn.MouseButton1Click:Connect(function()
+                desc_open = not desc_open
+                if desc_open then
+                    local available_width = card.AbsoluteSize.X - 24
+                    local text_bounds = TextService:GetTextSize(
+                        picked_game.desc,
+                        desc_lbl.TextSize,
+                        desc_lbl.Font,
+                        Vector2.new(available_width, math.huge)
+                    )
+                    desc_lbl.Size = UDim2.new(1, -24, 0, text_bounds.Y)
+                    desc_lbl.Visible = true
+                    card.Size = UDim2.new(1, 0, 0, 112 + text_bounds.Y + 16)
+                    desc_btn.Text = "(X) Hide"
+                else
+                    desc_lbl.Visible = false
+                    card.Size = UDim2.new(1, 0, 0, 110)
+                    desc_btn.Text = "(i) Description"
+                end
+            end)
+
+            play_btn.MouseButton1Click:Connect(function()
+                gui:Destroy()
+                task.wait(0.05)
+                picked_game.fn()
+            end)
+        end
+    end
+
+    build_content()
+    minimize_btn.MouseButton1Click:Connect(function()
+        minimized = not minimized
+        if minimized then
+            outer.Size = UDim2.new(0, 360, 0, 42)
+            if content_frame then content_frame.Visible = false end
+            minimize_btn.Text = "+"
+        else
+            outer.Size = UDim2.new(0, 360, 0, 520)
+            if content_frame then content_frame.Visible = true end
+            minimize_btn.Text = "-"
+        end
+    end)
+
+    if g.Keybind_Toggle_Initialized then pcall(function() g.Keybind_Toggle_Initialized:Disconnect() end); task.wait(); g.Keybind_Toggle_Initialized = nil end
+    wait(0.25)
+    if not Is_Mobile then
+        g.Keybind_Toggle_Initialized = UserInputService.InputBegan:Connect(function(Input, Game_Processed_Event)
+            if Game_Processed_Event then return end
+            if Input.KeyCode == Enum.KeyCode.RightControl and g.Keybind_Input_Disabled_For_Mini_Game == false then if gui and gui:IsA("ScreenGui") then gui.Enabled = not gui.Enabled end end
+        end)
+    end
+end
+
+local ok = pcall(function() g.get_or_set("Terrain", g.findinstance("Terrain")) end)
+if not ok and g.notify then g.notify("Warning", "Failed to resolve Terrain, some features may not work.", 5) end
+g.get_or_set("Camera", workspace.CurrentCamera)
+local lp = g.LocalPlayer or Players.LocalPlayer
+g.get_or_set("LocalPlayer", lp)
+g.get_or_set("Backpack", g.findplayerchild(lp, "Backpack"))
+g.get_or_set("PlayerGui", g.findplayerchild(lp, "PlayerGui"))
+g.get_or_set("PlayerScripts", g.findplayerchild(lp, "PlayerScripts"))
+g.get_or_set("Character", nil)
+g.get_or_set("get_player_gui", PlayerGui)
+g.get_or_set("get_player_scripts", g.PlayerScripts)
+g.get_or_set("get_player_backpack", g.Backpack or lp:FindFirstChildWhichIsA("Backpack"))
+if not g.Anti_Idle_Controller_Loaded then
+    g.Anti_Idle_Controller_Loaded = true
+    if getconnections or get_signal_cons and typeof(getconnections) == "function" and typeof(get_signal_cons) == "function" then
+        local gc = getconnections or get_signal_cons
+        local idle = lp.Idled
+        if gc and typeof(gc) == "function" and idle then
+            idle:Connect(function()
+                task.wait()
+                for _,v in pairs(gc(idle)) do
+                    if v.Disable then
+                        v.Disable(v)
+                    elseif v.Disconnect then
+                        v.Disconnect(v)
+                    end
+                end
+            end)
+        end
+        task.wait(0.15)
+        LocalPlayer.Idled:Connect(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+    elseif not getconnections or typeof(getconnections) ~= "function" then
+        LocalPlayer.Idled:Connect(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+    end
+end
+
+g.getRoot = function(char)
+	if not char or typeof(char) ~= "Instance" then return nil end
+	if not char.Parent then return nil end
+	local ok_name, name_of_char = pcall(function() return tostring(char.Name) end)
+	if not ok_name or not name_of_char then return nil end
+    local ok_hum, hum = pcall(function() return char:FindFirstChildOfClass("Humanoid") end)
+    if ok_hum and hum and typeof(hum) == "Instance" then
+        local humanoid = hum
+        local ok_root, root_part = pcall(function() return humanoid.RootPart end)
+        if ok_root and root_part and typeof(root_part) == "Instance" and root_part.Parent == char then return root_part end
+    end
+
+	local ok_hrp, hrp = pcall(function() return char:FindFirstChild("HumanoidRootPart") end)
+	if ok_hrp and hrp and hrp.Parent == char then return hrp end
+	local ok_ut, ut = pcall(function() return char:FindFirstChild("UpperTorso") end)
+	if ok_ut and ut and ut.Parent == char then return ut end
+	local ok_t, t = pcall(function() return char:FindFirstChild("Torso") end)
+	if ok_t and t and t.Parent == char then return t end
+	local player = Players:FindFirstChild(name_of_char)
+	if player and typeof(player) == "Instance" then
+		local ok_gr, gr = pcall(function() return get_root(player, Players.RespawnTime + 0.5) end)
+		if ok_gr and gr then return gr end
+	end
+
+	return nil
+end
+
+g.resolve_character = function(character, timeout)
+	timeout = timeout or (Players.RespawnTime + 0.75)
+	local start = os.clock()
+	local deadline = start + timeout
+	local get_player, humanoid, head, root
+	while os.clock() < deadline do
+		if not character or not character.Parent then return nil end
+		local remaining = deadline - os.clock()
+		if remaining <= 0 then break end
+		get_player = get_player or Players:GetPlayerFromCharacter(character)
+		humanoid = humanoid or character:FindFirstChildWhichIsA("Humanoid") or get_human(get_player, math.min(Players.RespawnTime + 0.75, remaining))
+		head = head or character:FindFirstChild("Head") or get_head(get_player, math.min(Players.RespawnTime + 0.75, remaining))
+		root = root or character:FindFirstChild("HumanoidRootPart") or get_root(get_player, math.min(Players.RespawnTime + 0.5, remaining)) or g.getRoot(character)
+		if root and root.Parent ~= character then root = nil end
+		if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) and humanoid.Health > 0 and head and head.Parent and head:IsDescendantOf(game) and root and root:IsDescendantOf(game) then
+			return {
+				character = character,
+				humanoid  = humanoid,
+				head      = head,
+				root      = root,
+				elapsed   = os.clock() - start,
+			}
+		end
+		task.wait(math.min(0.03, remaining))
+	end
+	return nil
+end
+
+g.register_character = function(character)
+	if character and character.Parent and character:IsDescendantOf(game) and character:IsDescendantOf(workspace) then
+		local hum = character:FindFirstChildWhichIsA("Humanoid")
+		local head = character:FindFirstChild("Head")
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if hum and hum.Health > 0 and head and root then
+			g.Character = character
+			g.Humanoid = hum
+			g.Head = head
+			g.HumanoidRootPart = root
+			return
+		end
+	end
+	local timeout = Players.RespawnTime + 0.75
+	local data = g.resolve_character(character, timeout)
+	if not data then return end
+	g.Character = data.character
+	g.Humanoid = data.humanoid
+	g.Head = data.head
+	g.HumanoidRootPart = data.root
+end
+
+g.setup_local_character = function()
+	FL.spawn("setup_local_character_init", "spawn", function()
+		while LocalPlayer and LocalPlayer.Parent do
+			local char = LocalPlayer.Character or get_char(LocalPlayer)
+			if char then
+				g.register_character(char)
+				local hum = char:FindFirstChildWhichIsA("Humanoid")
+				if hum then hum.Died:Wait() end
+			end
+			LocalPlayer.CharacterAdded:Wait()
+		end
+	end)
+
+	FL.connect("setup_local_character_added", LocalPlayer.CharacterAdded:Connect(function(character)
+		FL.spawn("register_character_spawn", "spawn", function() g.register_character(character) end)
+	end))
+end
+
+g.setup_local_character()
+wait(0.1)
+local InstanceNew = Instance.new
+g.Reset_Fallen_Parts_Height = g.Reset_Fallen_Parts_Height or false
+if not g.anti_void and Workspace.FallenPartsDestroyHeight ~= -500 then
+    if g.notify and typeof(g.notify) == "function" then g.notify("Warning", "Resetting: FallenPartsDestroyHeight, it's not it's usual number.", 5) end
+    local fallen_parts_destroy_height = pcall(function() Workspace.FallenPartsDestroyHeight = -500 end)
+    wait(0.25)
+    if fallen_parts_destroy_height then
+        g.Reset_Fallen_Parts_Height = true
+    else
+        g.Reset_Fallen_Parts_Height = false
+    end
+end
+wait(0.1)
+g.originalFPDH = g.originalFPDH or Workspace.FallenPartsDestroyHeight
+g.Script_Creator = "👑 Flames Hub 👑"
+g.Script_Owner = "✅ Flames Hub | ✅"
+g.Flames_Hub_Emojis = {
+    ["Checkmark"] = "✅",
+    ["Coin"] = "🪙",
+    ["Fire"] = "🔥",
+    ["Sunglasses"] = "😎",
+    ["Smirk"] = "😏",
+    ["Wink"] = "😉",
+    ["Devil"] = "😈",
+    ["Demon"] = "😈",
+    ["MadDevil"] = "👿",
+    ["MadDemon"] = "👿",
+    ["Shop"] = "🏪"
+}
+g.Announcement_Banner_Notification_Emoji = g.Announcement_Banner_Notification_Emoji or "😎"
+g.Chat_UI_Table_Stuff = {
+   ["Owner_Chat_Tag"] = "🔥 Flames Hub | CEO 🚬",
+   ["Staff_Chat_Tag"] = "⚔️ | STAFF | ⚔️",
+   ["Wifey_Chat_Tag"] = "💖 Girlfriend 💖"
+}
+g.Title_System_Texts_With_Emojis = {
+   "⭐ Flames Hub | Settings ⭐"
+}
+g.Flames_Emojis_Content_Stuff = {
+   ["Feedback_Menu_Title"] = "⭐ Flames Hub | Feedback ⭐",
+   ["Feedback_Menu_Feedback_Selection"] = "👍 Feedback 👍",
+   ["Feedback_Menu_Bug_Selection"] = "🕷️ Bug 🕷️",
+   ["Feedback_Menu_Issue_Selection"] = "⚠️ Issue ⚠️",
+   ["Feedback_Menu_User_Report_Selection"] = "❗ User Report ❗",
+   ["Holiday_New_Years"] = "🎆",
+   ["Holiday_Chocolate_Cake"] = "🎂",
+   ["Holiday_Data_Privacy"] = "💻",
+   ["Holiday_Hot_Chocolate"] = "🍵",
+   ["Holiday_MLK"] = "✊🏿",
+   ["Holiday_Valentines"] = "💘",
+   ["Holiday_Texas"] = "🤠",
+   ["Holiday_Groundhog"] = "🐿️",
+   ["Holiday_Mail_Carrier"] = "✉️",
+   ["Holiday_Pizza"] = "🍕",
+   ["Holiday_Presidents"] = "🦅",
+   ["Holiday_Bubble_Gum"] = "🍬",
+   ["Holiday_Safer_Internet"] = "🖥️",
+   ["Holiday_Pigs"] = "🐖",
+   ["Holiday_Anthem_Sons"] = "🎶👦",
+   ["Holiday_Grammar"] = "📚✍️",
+   ["Holiday_Oreo"] = "🍪🥛",
+   ["Holiday_Cereal"] = "🥣🥛",
+   ["Holiday_St_Patricks"] = "🍀🇮🇪",
+   ["Holiday_Easter"] = "🐰🥚",
+   ["Holiday_Mothers"] = "💐💖",
+   ["Holiday_Memorial"] = "🇺🇸🪖",
+   ["Holiday_Fathers"] = "👔💙",
+   ["Holiday_Independence"] = "🇺🇸🎆",
+   ["Holiday_Dollar"] = "💵🤑",
+   ["Holiday_Labor"] = "🛠️🇺🇸",
+   ["Holiday_Columbus"] = "🧭🚢",
+   ["Holiday_Halloween"] = "🎃👻",
+   ["Holiday_Veterans"] = "🇺🇸🎖️",
+   ["Holiday_Thanksgiving"] = "🦃🍂",
+   ["Holiday_Christmas"] = "🎄🎁",
+   ["Holiday_Donut"] = "🍩☕",
+   ["Coin"] = "🪙"
+}
+
+if not g.anti_server_logging_enabled_flames_hub then
+   g.anti_server_logging_enabled_flames_hub = true
+   local response_was_ok_logging_attribute, ws_log_attr = pcall(function() return Workspace:GetAttribute("loggingEnabled") end)
+   if response_was_ok_logging_attribute and ws_log_attr ~= false then Workspace:SetAttribute("loggingEnabled", false) end
+end
+
+-- [[ Not needed anymore. ]] --
+--[[if not g.ga_killed then
+    g.ga_killed = true
+    if getconnections and typeof(getconnections) == "function" then
+        for i, conn in ipairs(getconnections(RunService.RenderStepped)) do
+            local c = conn :: any
+            if c and typeof(c) == "RBXScriptConnection" then
+                local ok, fn = pcall(function() return c.Function end)
+                if ok and fn and type(fn) == "function" then
+                local ok2, ups = pcall(debug_upvalues_F, fn)
+                if ok2 and ups and type(ups) == "table" then
+                    for _, up in pairs(ups) do
+                            if type(up) == "userdata" then
+                                local ok3, cn = pcall(function() return up.ClassName end)
+                                if ok3 and type(cn) == "string" and cn == "Stats" then
+                                c:Disable()
+                                g.ga_killed_conn = c
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end--]]
+
+local E = g.Flames_Emojis_Content_Stuff
+local function wrap(t, e) return e.." "..t.." "..e end
+g.getholiday = g.getholiday or function()
+    local m = tonumber(os.date("%m"))
+    local d = tonumber(os.date("%d"))
+    local y = tonumber(os.date("%Y"))
+    if m == 1 and d == 1 then return wrap("New Years", E["Holiday_New_Years"]) end
+    if m == 1 and d == 27 then return wrap("National Chocolate Cake Day", E["Holiday_Chocolate_Cake"]) end
+    if m == 1 and d == 28 then return wrap("Data Privacy Day", E["Holiday_Data_Privacy"]) end
+    if m == 1 and d == 31 then return wrap("National Hot Chocolate Day", E["Holiday_Hot_Chocolate"]) end
+    if m == 1 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=1,day=1})))
+        local off = (1 - wd + 7) % 7
+        if d == 1 + off + 14 then return wrap("Martin Luther King Jr Day", E["Holiday_MLK"]) end
+    end
+
+    if m == 2 and d == 14 then return wrap("Valentines Day", E["Holiday_Valentines"]) end
+    if m == 2 and d == 1 then return wrap("National Texas Day", E["Holiday_Texas"]) end
+    if m == 2 and d == 2 then return wrap("Groundhog Day", E["Holiday_Groundhog"]) end
+    if m == 2 and d == 4 then return wrap("National Mail Carrier Day", E["Holiday_Mail_Carrier"]) end
+    if m == 2 and d == 9 then return wrap("National Pizza Day", E["Holiday_Pizza"]) end
+    if m == 2 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=2,day=1})))
+        local off = (1 - wd + 7) % 7
+        if d == 1 + off + 14 then return wrap("Presidents Day", E["Holiday_Presidents"]) end
+    end
+    if m == 2 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=2,day=1})))
+        local off = (5 - wd + 7) % 7
+        if d == 1 + off then return wrap("Bubble Gum Day", E["Holiday_Bubble_Gum"]) end
+    end
+    if m == 2 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=2,day=1})))
+        local off = (2 - wd + 7) % 7
+        if d == 1 + off + 7 then return wrap("Safer Internet Day", E["Holiday_Safer_Internet"]) end
+    end
+
+    if m == 3 and d == 1 then return wrap("National Pigs Day", E["Holiday_Pigs"]) end
+    if m == 3 and d == 3 then return wrap("National Anthem Day / National Sons Day", E["Holiday_Anthem_Sons"]) end
+    if m == 3 and d == 4 then return wrap("National Grammar Day", E["Holiday_Grammar"]) end
+    if m == 3 and d == 6 then return wrap("National Oreo Cookie Day", E["Holiday_Oreo"]) end
+    if m == 3 and d == 7 then return wrap("National Cereal Day", E["Holiday_Cereal"]) end
+    if m == 3 and d == 17 then return wrap("St Patricks Day", E["Holiday_St_Patricks"]) end
+    local function easterdate(year)
+        local a = year % 19
+        local b = math.floor(year / 100)
+        local c = year % 100
+        local d1 = math.floor(b / 4)
+        local e = b % 4
+        local f = math.floor((b + 8) / 25)
+        local g = math.floor((b - f + 1) / 3)
+        local h = (19 * a + b - d1 - g + 15) % 30
+        local i = math.floor(c / 4)
+        local k = c % 4
+        local l = (32 + 2 * e + 2 * i - h - k) % 7
+        local m1 = math.floor((a + 11 * h + 22 * l) / 451)
+        local month = math.floor((h + l - 7 * m1 + 114) / 31)
+        local day = ((h + l - 7 * m1 + 114) % 31) + 1
+        return month, day
+    end
+
+    local em, ed = easterdate(y)
+    if m == em and d == ed then return wrap("Easter", E["Holiday_Easter"]) end
+    if m == 5 then
+        if tonumber(os.date("%w", os.time({year=y,month=5,day=d}))) == 0 and d > 7 and d < 15 then
+            return wrap("Mothers Day", E["Holiday_Mothers"])
+        end
+    end
+
+    if m == 5 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=5,day=31})))
+        if d == 31 - wd then return wrap("Memorial Day", E["Holiday_Memorial"]) end
+    end
+
+    if m == 6 then
+        if tonumber(os.date("%w", os.time({year=y,month=6,day=d}))) == 0 and d > 14 and d < 22 then
+            return wrap("Fathers Day", E["Holiday_Fathers"])
+        end
+    end
+
+    if m == 7 and d == 4 then return wrap("Independence Day", E["Holiday_Independence"]) end
+    if m == 8 and d == 8 then return wrap("National Dollar Day", E["Holiday_Dollar"]) end
+    if m == 9 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=9,day=1})))
+        local off = (1 - wd + 7) % 7
+        if d == 1 + off then return wrap("Labor Day", E["Holiday_Labor"]) end
+    end
+
+    if m == 10 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=10,day=1})))
+        local off = (1 - wd + 7) % 7
+        if d == 1 + off + 7 then return wrap("Columbus Day", E["Holiday_Columbus"]) end
+    end
+
+    if m == 10 and d == 31 then return wrap("Halloween", E["Holiday_Halloween"]) end
+    if m == 11 and d == 11 then return wrap("Veterans Day", E["Holiday_Veterans"]) end
+    local function thanksgivingdate(year)
+        local t = os.time({year=year, month=11, day=1})
+        local wd = tonumber(os.date("%w", t))
+        local off = (4 - wd + 7) % 7
+        return 1 + off + 21
+    end
+
+    if m == 11 and d == thanksgivingdate(y) then return wrap("Happy Thanksgiving", E["Holiday_Thanksgiving"]) end
+    if m == 12 and d == 25 then return wrap("Christmas", E["Holiday_Christmas"]) end
+    if m == 6 then
+        local wd = tonumber(os.date("%w", os.time({year=y,month=6,day=1})))
+        local off = (5 - wd + 7) % 7
+        if d == 1 + off then return wrap("National Donut Day", E["Holiday_Donut"]) end
+    end
+
+    return nil
+end
+
+local _na_env = {}
+local Insert   = table.insert
+local Spawn    = task.spawn
+local Wait     = task.wait
+g.flingManager = { FlingOldPos = nil; lFlingOldPos = nil; cFlingOldPos = nil; }
+local color_mapper = {
+   red = Color3.fromRGB(255,0,0),
+   darkred = Color3.fromRGB(139,0,0),
+   crimson = Color3.fromRGB(220,20,60),
+   firebrick = Color3.fromRGB(178,34,34),
+   indianred = Color3.fromRGB(205,92,92),
+   lightcoral = Color3.fromRGB(240,128,128),
+   salmon = Color3.fromRGB(250,128,114),
+   darksalmon = Color3.fromRGB(233,150,122),
+   lightsalmon = Color3.fromRGB(255,160,122),
+   tomato = Color3.fromRGB(255,99,71),
+   orangered = Color3.fromRGB(255,69,0),
+   orange = Color3.fromRGB(255,165,0),
+   darkorange = Color3.fromRGB(255,140,0),
+   coral = Color3.fromRGB(255,127,80),
+   yellow = Color3.fromRGB(255,255,0),
+   lightyellow = Color3.fromRGB(255,255,224),
+   gold = Color3.fromRGB(255,215,0),
+   goldenrod = Color3.fromRGB(218,165,32),
+   darkgoldenrod = Color3.fromRGB(184,134,11),
+   palegoldenrod = Color3.fromRGB(238,232,170),
+   khaki = Color3.fromRGB(240,230,140),
+   darkkhaki = Color3.fromRGB(189,183,107),
+   lemonchiffon = Color3.fromRGB(255,250,205),
+   green = Color3.fromRGB(0,128,0),
+   lime = Color3.fromRGB(0,255,0),
+   limegreen = Color3.fromRGB(50,205,50),
+   forestgreen = Color3.fromRGB(34,139,34),
+   darkgreen = Color3.fromRGB(0,100,0),
+   seagreen = Color3.fromRGB(46,139,87),
+   mediumseagreen = Color3.fromRGB(60,179,113),
+   lightseagreen = Color3.fromRGB(32,178,170),
+   springgreen = Color3.fromRGB(0,255,127),
+   mediumspringgreen = Color3.fromRGB(0,250,154),
+   palegreen = Color3.fromRGB(152,251,152),
+   lightgreen = Color3.fromRGB(144,238,144),
+   olivedrab = Color3.fromRGB(107,142,35),
+   darkolivegreen = Color3.fromRGB(85,107,47),
+   olive = Color3.fromRGB(128,128,0),
+   chartreuse = Color3.fromRGB(127,255,0),
+   lawngreen = Color3.fromRGB(124,252,0),
+   greenyellow = Color3.fromRGB(173,255,47),
+   yellowgreen = Color3.fromRGB(154,205,50),
+   blue = Color3.fromRGB(0,0,255),
+   navy = Color3.fromRGB(0,0,128),
+   darkblue = Color3.fromRGB(0,0,139),
+   mediumblue = Color3.fromRGB(0,0,205),
+   royalblue = Color3.fromRGB(65,105,225),
+   steelblue = Color3.fromRGB(70,130,180),
+   lightsteelblue = Color3.fromRGB(176,196,222),
+   dodgerblue = Color3.fromRGB(30,144,255),
+   deepskyblue = Color3.fromRGB(0,191,255),
+   skyblue = Color3.fromRGB(135,206,235),
+   lightskyblue = Color3.fromRGB(135,206,250),
+   cornflowerblue = Color3.fromRGB(100,149,237),
+   cadetblue = Color3.fromRGB(95,158,160),
+   midnightblue = Color3.fromRGB(25,25,112),
+   slateblue = Color3.fromRGB(106,90,205),
+   mediumslateblue = Color3.fromRGB(123,104,238),
+   darkslateblue = Color3.fromRGB(72,61,139),
+   powderblue = Color3.fromRGB(176,224,230),
+   lightblue = Color3.fromRGB(173,216,230),
+   purple = Color3.fromRGB(128,0,128),
+   darkpurple = Color3.fromRGB(75,0,100),
+   rebeccapurple = Color3.fromRGB(102,51,153),
+   indigo = Color3.fromRGB(75,0,130),
+   violet = Color3.fromRGB(238,130,238),
+   darkviolet = Color3.fromRGB(148,0,211),
+   blueviolet = Color3.fromRGB(138,43,226),
+   mediumpurple = Color3.fromRGB(147,112,219),
+   mediumorchid = Color3.fromRGB(186,85,211),
+   darkorchid = Color3.fromRGB(153,50,204),
+   orchid = Color3.fromRGB(218,112,214),
+   plum = Color3.fromRGB(221,160,221),
+   thistle = Color3.fromRGB(216,191,216),
+   lavender = Color3.fromRGB(230,230,250),
+   magenta = Color3.fromRGB(255,0,255),
+   fuchsia = Color3.fromRGB(255,0,255),
+   darkmagenta = Color3.fromRGB(139,0,139),
+   pink = Color3.fromRGB(255,192,203),
+   lightpink = Color3.fromRGB(255,182,193),
+   hotpink = Color3.fromRGB(255,105,180),
+   deeppink = Color3.fromRGB(255,20,147),
+   mediumvioletred = Color3.fromRGB(199,21,133),
+   palevioletred = Color3.fromRGB(219,112,147),
+   cyan = Color3.fromRGB(0,255,255),
+   aqua = Color3.fromRGB(0,255,255),
+   teal = Color3.fromRGB(0,128,128),
+   darkcyan = Color3.fromRGB(0,139,139),
+   darkturquoise = Color3.fromRGB(0,206,209),
+   mediumturquoise = Color3.fromRGB(72,209,204),
+   turquoise = Color3.fromRGB(64,224,208),
+   paleturquoise = Color3.fromRGB(175,238,238),
+   aquamarine = Color3.fromRGB(127,255,212),
+   mediumaquamarine = Color3.fromRGB(102,205,170),
+   brown = Color3.fromRGB(165,42,42),
+   darkbrown = Color3.fromRGB(101,67,33),
+   saddlebrown = Color3.fromRGB(139,69,19),
+   sienna = Color3.fromRGB(160,82,45),
+   chocolate = Color3.fromRGB(210,105,30),
+   peru = Color3.fromRGB(205,133,63),
+   tan = Color3.fromRGB(210,180,140),
+   burlywood = Color3.fromRGB(222,184,135),
+   wheat = Color3.fromRGB(245,222,179),
+   sandybrown = Color3.fromRGB(244,164,96),
+   rosybrown = Color3.fromRGB(188,143,143),
+   maroon = Color3.fromRGB(128,0,0),
+   white = Color3.fromRGB(255,255,255),
+   black = Color3.fromRGB(0,0,0),
+   gray = Color3.fromRGB(128,128,128),
+   grey = Color3.fromRGB(128,128,128),
+   lightgray = Color3.fromRGB(211,211,211),
+   lightgrey = Color3.fromRGB(211,211,211),
+   darkgray = Color3.fromRGB(169,169,169),
+   darkgrey = Color3.fromRGB(169,169,169),
+   silver = Color3.fromRGB(192,192,192),
+   dimgray = Color3.fromRGB(105,105,105),
+   dimgrey = Color3.fromRGB(105,105,105),
+   slategray = Color3.fromRGB(112,128,144),
+   slategrey = Color3.fromRGB(112,128,144),
+   lightslategray = Color3.fromRGB(119,136,153),
+   lightslategrey = Color3.fromRGB(119,136,153),
+   darkslategray = Color3.fromRGB(47,79,79),
+   darkslategrey = Color3.fromRGB(47,79,79),
+   gainsboro = Color3.fromRGB(220,220,220),
+   whitesmoke = Color3.fromRGB(245,245,245),
+   beige = Color3.fromRGB(245,245,220),
+   ivory = Color3.fromRGB(255,255,240),
+   snow = Color3.fromRGB(255,250,250),
+   honeydew = Color3.fromRGB(240,255,240),
+   mintcream = Color3.fromRGB(245,255,250),
+   azure = Color3.fromRGB(240,255,255),
+   aliceblue = Color3.fromRGB(240,248,255),
+   ghostwhite = Color3.fromRGB(248,248,255),
+   linen = Color3.fromRGB(250,240,230),
+   antiquewhite = Color3.fromRGB(250,235,215),
+   bisque = Color3.fromRGB(255,228,196),
+   moccasin = Color3.fromRGB(255,228,181),
+   peachpuff = Color3.fromRGB(255,218,185),
+   mistyrose = Color3.fromRGB(255,228,225),
+   lavenderblush = Color3.fromRGB(255,240,245),
+   seashell = Color3.fromRGB(255,245,238),
+   oldlace = Color3.fromRGB(253,245,230),
+   floralwhite = Color3.fromRGB(255,250,240),
+   cornsilk = Color3.fromRGB(255,248,220),
+   blanchedalmond = Color3.fromRGB(255,235,205),
+   navajowhite = Color3.fromRGB(255,222,173),
+   papayawhip = Color3.fromRGB(255,239,213),
+}
+wait(0.1)
+local fw = FL.wait
+g.big_color_mapper = g.big_color_mapper or color_mapper
+g.isProperty = g.isProperty or function(inst, prop) local s, r = pcall(function() return inst[prop] end); if not s then return nil end; return r end
+g.hasProp = g.hasProp or function(inst, prop) return inst and g.isProperty(inst, prop) ~= nil end
+g.setProperty = g.setProperty or function(inst, prop, v) local s, _ = pcall(function() inst[prop] = v end); return s end
+g.safeSet = g.safeSet or function(inst, prop, val) if inst and g.hasProp(inst, prop) then g.setProperty(inst, prop, val) end end
+g.cmdsString = [[
+   {prefix}rgbcar - Enables RGB/Rainbow Vehicle (FE Rainbow Vehicle).
+   {prefix}unrgbcar - Disables RGB/Rainbow Vehicle (FE, Rainbow Vehicle).
+   {prefix}collectall (🔥 NEWEST + EVENT 🔥) - Collects all of the NBA event items so you can get the badge instantly (FE).
+   {prefix}serverinv (💬 DISCORD 🗨️) - Gives you our invite to our Discord server.
+   {prefix}twotonecar - Enables Two Tone Vehicle (flashes two colors, FE).
+   {prefix}untwotonecar - Disables Two Tone Vehicle (flashes two colors, FE).
+   {prefix}infpremium - Executes Infinite Premium.
+   {prefix}alwaysshowtitles - Always shows everyones titles / bios when they chat.
+   {prefix}alwayshidetitles - Always hides everyones titles / bios when they chat.
+   {prefix}infyield - Executes regular Infinite Yield.
+   {prefix}nameless - Executes Nameless Admin (FE Admin).
+   {prefix}streamermode - Gives you a GUI that allows you to hide your username and other usernames while rec/live streaming.
+   {prefix}spawnfire NUMBER - Spawns fire with a specified number argument.
+   {prefix}rainbowcar [Player] - Makes a players car RGB (FRIENDS ONLY!, FE).
+   {prefix}chatbypass (🗨️ working 💬) - Executes a chat workaround script, which lets you type to other users freely.
+   {prefix}copyav [Player] (🔥POPULAR FEATURE🔥) - Copies the target players avatar/outfit in full (animations, body, everything! FE!).
+   {prefix}norainbowcar [Player] - Disables the RGB for a players car (FRIENDS ONLY!, FE).
+   {prefix}annoyergui - Enables the GUI that lets you pick and toggle annoy players (FE).
+   {prefix}rgbstreetlights - Enables RGB StreetLights (flashing Rainbow StreetLights, NOT FE! VISUAL!).
+   {prefix}unrgbstreetlights - Disables RGB StreetLights (NOT FE! VISUAL!).
+   {prefix}signspam - Spams the text on your Tool Sign (FE).
+   {prefix}unsignspam - Stops spamming the text on your Tool Sign.
+   {prefix}countcmds - Tells you how many commands are currently in Flames Hub right now.
+   {prefix}carfly SPEED - Enables a working (not wacky) VehicleFly that will not break your car too, also is entirely FE.
+   {prefix}uncarfly - Disables Vehicle-Fly.
+   {prefix}debugger - Executes Flames Debugger GUI, so if you have a problem with the script, it'll bring up a menu to tell you if our functions work or not.
+   {prefix}orbit [Player] [Speed] [Distance] - Lets you Orbit around the target Player (FE).
+   {prefix}size [number] - Makes your Character what ever size you put in (FE, bypasses height limit!).
+   {prefix}normalsize - Makes your Character normal size again (FE).
+   {prefix}unorbit - Stops orbiting the target Player.
+   {prefix}blockcalls - Enables call_blocker_V2, which stops all calls from coming in (auto hangs up, FE).
+   {prefix}unblockcalls - Disables Call_Blocker_V2 (FE).
+   {prefix}msggui - Gives you a GUI that lets you send messages automatically through the Phone system in-game (FE).
+   {prefix}float (😎 FIXED! 😎) - Allows you to literally float in the air and go up and down (FE) (better than Infinite Yields version).
+   {prefix}unfloat - Disables the 'float' command.
+   {prefix}lockhome - Locks your current Home (FE).
+   {prefix}unlockhome - Unlocks your current Home (FE).
+   {prefix}statsgui - Gives you the menu at the top displaying your FPS, ping, etc.
+   {prefix}lockplrhome [Player] - Locks the target players house (FE).
+   {prefix}unlockplrhome [Player] - Unlocks the target players house (FE).
+   {prefix}autolockhome - Automatically locks your house when unlocked (FE).
+   {prefix}unautolockhome - Disables 'autolockhome' command.
+   {prefix}ban [Player] - Bans the player from your Private Server (FE, ONLY works in YOUR priv server).
+   {prefix}unban [Player] - Unbans the player from your Private Server (FE, ONLY works in YOUR priv server).
+   {prefix}walkfling - Enables WalkFling.
+   {prefix}unwalkfling - Disables WalkFling.
+   {prefix}setspawn - Will set your Spawn Point where you're at currently, once you respawn, you'll teleport back to that spot.
+   {prefix}unsetsp - Disables the 'setspawn' command and clears Spawn Point.
+   {prefix}stealcar [Player] - Allows you to swiftly take someones car, so if they have one spawned, it'll automatically jump in it.
+   {prefix}wfwl [Player] - Whitelists the Player to WalkFling (you won't fling them when walking).
+   {prefix}unwfwl [Player] - Removes that Player from the WalkFling Whitelist.
+   {prefix}speed Number - Changes your WalkSpeed.
+   {prefix}jp Number - Changes your JumpHeight.
+   {prefix}grav Number - Changes your Gravity.
+   {prefix}caresp - Enables Vehicle ESP, which lets you see all cars through walls from anywhere.
+   {prefix}uncaresp - Disables Vehicle ESP.
+   {prefix}esp - Enables Player ESP, which allows you to see any Player anywhere through walls.
+   {prefix}unesp - Disables the Player ESP command.
+   {prefix}traceresp - Enables Tracer ESP, which puts a Line on every Player anywhere.
+   {prefix}untraceresp - Disables the Tracer ESP command.
+   {prefix}saveanim - Saves the currently playing Animation to Flames Emotes GUI, so that you can play it once you load it back up.
+   {prefix}namespam - Spam changes your name (no hashtags! FE!).
+   {prefix}unnamespam - Unspam changes your name (turns off 'namespam').
+   {prefix}orbitspeed NewSpeed - Lets you modify your Orbit speed.
+   {prefix}antifitstealer (👑 #1 FEATURE 👑) - Allows you to toggle on Anti Outfit Copier (FE).
+   {prefix}unanticopyfit - Disables Anti Outfit Copier (FE).
+   {prefix}hidedelta - Hides the Delta button icon (if you're using Delta).
+   {prefix}unhidedelta - Shows the Delta button icon (if you're using Delta).
+   {prefix}outfitsui (🔥POPULAR FEATURE🔥) - Allows you to save how ever many outfits you want with our new GUI.
+   {prefix}anticarfling (🔥HOT🔥) - Enables 'anticarfling', preventing you from being flung by Vehicles.
+   {prefix}unanticarfling - Disables 'anticarfling' command.
+   {prefix}rainbowtime [Player] NUMBER - Sets your whitelisted friends rainbow car speed.
+   {prefix}unadmin [Player] - Removes the player's FE commands (if they're your friend).
+   {prefix}admin [Player] - Adds the player to the FE commands whitelist (if they're your friend).
+   {prefix}rgbskin - Enable RGB Skin (flashing Rainbow Skintone).
+   {prefix}unrgbskin - Disable RGB Skin (flashing Rainbow Skintone).
+   {prefix}checkpremium [Player] - Checks if a player has premium or not.
+   {prefix}rgbphone (🔥HOT🔥) - Enable RGB Phone (flashing Rainbow Phone).
+   {prefix}unrgbphone - Disable RGB Phone (flashing Rainbow Phone).
+   {prefix}fpsboost - Lag reducer that boosts your FPS (sort of).
+   {prefix}startrgbtool - Enables RGB Tool (FE, Flashing Rainbow Tool).
+   {prefix}stoprgbtool - Disables RGB Tool (FE, Flashing Rainbow Tool).
+   {prefix}glitchoutfit - Enables the glitching of your outfit.
+   {prefix}noglitchoutfit - Disables the glitching of your outfit.
+   {prefix}copyanim [Player] - Copies the Animation/Emote that 'Player' is doing.
+   {prefix}stoptime - Stops the current time (FE, priv server only!).
+   {prefix}resumetime - Resumes the current time (FE, priv server only!).
+   {prefix}loopfling [Player] - Allows you loop-fling someone even when they die and respawn (FE).
+   {prefix}unloopfling - Disables the 'loopfling' command entirely.
+   {prefix}privserver - Notifies you who the Private Server owner is (if you're in a private server).
+   {prefix}flashweather - Makes the current weather flash fast (FE, priv server only!).
+   {prefix}unflashweather - Stops Weather Flasher (FE) (priv server only!).
+   {prefix}flashtime - Makes the current time flash fast (FE, priv server only!).
+   {prefix}unflashtime - Stops Time Flasher (FE) (priv server only!).
+   {prefix}slock - Allows you lock your priv server (nobody will be able to join, FE, priv server only!).
+   {prefix}unslock - Disables 'slock' command (priv server only!).
+   {prefix}slockgui - Gives you a GUI to add people to server-lock whitelist (FE, priv server only!).
+   {prefix}kick [Player] - Kicks the player from your Private Server (ur priv server only! FE).
+   {prefix}spin Speed - Spins your character at the provided speed (FE).
+   {prefix}unspin - Unspins your character.
+   {prefix}flames - Spams fire all over you (if you actually have LifePay/Premium, FE).
+   {prefix}noflames - Disables the spamming of fire.
+   {prefix}antifire (💯 REBRAND 💯) - Automatically destroys any Fire being spawned into the game.
+   {prefix}unantifire (💯 REBRAND 💯) - Disables the anti-fire command.
+   {prefix}wseditor (💻🖱️ DEBUG 🖱️💻) - Executes Workspace Editor, which allows you to basically literally edit the Workspace (where the parts and models and stuff are).
+   {prefix}carstats - Gives you a GUI that lets you see the speed of other Vehicles and spawn them with their settings (speed, color, etc) FE.
+   {prefix}name NewName - Lets you change your RP name.
+   {prefix}bio NewBio - Lets you change your RP bio.
+   {prefix}mutetools - Mutes all Boomboxes, Speakers and other tools in the game that play music.
+   {prefix}unmutetools - Unmutes all Boomboxes, Speakers and other tools in the game that play music.
+   {prefix}freeemotes - Gives you the Free Emotes GUI.
+   {prefix}allcars - Gives you the GUI list that shows all the car names.
+   {prefix}noemote - Disables any emote you are currently doing.
+   {prefix}needy - Makes you basically Twerk (FE), bro?.
+   {prefix}griddy - Makes you do the Griddy emote (FE).
+   {prefix}jiggy - Makes you do the Jiggy emote(s) (FE).
+   {prefix}scenario - Makes you do the Scenario emote (FE).
+   {prefix}superman - Makes you do the Superman emote (FE).
+   {prefix}zen - Makes you do the Zen emote (FE).
+   {prefix}orangej - Makes you do the Orange Justice emote (FE).
+   {prefix}aurafarm - Makes you do an Aura Float emote (FE).
+   {prefix}worm - Makes you do The Worm emote (FE).
+   {prefix}jabba - Makes you do the Jabba emote (FE).
+   {prefix}popular - Makes you do the Popular emote (FE).
+   {prefix}defaultd - Makes you do the Default Dance emote (FE).
+   {prefix}kotonai - Makes you do the Koto Nai emote (FE).
+   {prefix}glitching - Makes you do the Glitching emote (FE).
+   {prefix}billyjean - Makes you do the Billie Jean emote (FE).
+   {prefix}billybounce - Makes you do the Billy Bounce emote (FE).
+   {prefix}michaelmyers - Makes you do the Michael Myers emote (FE).
+   {prefix}sturdy - Makes you do the New York Sturdy emote (FE).
+   {prefix}eshuffle - Makes you do the Electro Shuffle emote (FE).
+   {prefix}takethel - Makes you do the Take The L emote (FE).
+   {prefix}laughitup - Makes you do the Donkey Laugh emote (FE).
+   {prefix}reanimated - Makes you do the Reanimated emote (FE).
+   {prefix}motion - Makes you do the Motion emote (FE).
+   {prefix}tuff - Makes you do the Tuff emote (FE).
+   {prefix}config - Shows you the Configuration Manager GUI.
+   {prefix}antirgbphone - Enables Anti RGB Phone (boosts performance!).
+   {prefix}unantirgbphone - Disables Anti RGB Phone, potentially reducing performance.
+   {prefix}antivoid - Enables anti-void.
+   {prefix}unantivoid - Disables anti-void.
+   {prefix}alljobs - Repeatedly spams all jobs.
+   {prefix}jobsoff - Stops spamming all jobs.
+   {prefix}fly Speed - Enable/disable flying.
+   {prefix}unfly - Disables (Fly) command.
+   {prefix}fly3 - Enables Fly-3, which is like Adonis Admins Fly.
+   {prefix}unfly3 - Disables Fly-3.
+   {prefix}annoy [Player] - Spam calls + spam request carries the target player (FE).
+   {prefix}unannoy - Disables annoy player system.
+   {prefix}fly2 Speed - Enables magic carpet fly (ONLY VISUAL rainbow!).
+   {prefix}unfly2 - Disables Fly2/Magic carpet fly (with the client side rainbow).
+   {prefix}noclip - Enables Noclip, letting you walk through everything.
+   {prefix}clip - Disables Noclip, so you cannot walk through everything.
+   {prefix}trailer - Gives you the WaterSkies trailer (on any car/vehicle).
+   {prefix}notrailer - Removes the WaterSkies trailer (on your current spawned car/vehicle).
+   {prefix}autolockcar - Automatically (loop) locks your vehicle/car when there is one spawned.
+   {prefix}unautolockcar - Turn off/disables the loop that automatically locks your vehicle/car.
+   {prefix}lockcar - Locks your car.
+   {prefix}unlockcar - Unlocks your car.
+   {prefix}despawn - Despawns your car.
+   {prefix}viewcar - Views your Vehicle.
+   {prefix}unviewcar - Unviews your Vehicle.
+   {prefix}blacklist [Player] - Blacklists friends you specify from using the admin commands (even if they are already on).
+   {prefix}unblacklist [Player] - Removes the blacklist from the friend you specified in the 'blacklist' command, allowing them to do ;rgbcar and such again.
+   {prefix}antifling - Fully prevents you from being flung, by other exploiters/cheaters, and fling outfits (FULL BYPASS).
+   {prefix}unantifling - Disables anti-fling.
+   {prefix}friend [Player] - Lets you add someone in the server via this script.
+   {prefix}unfriend [Players] - Lets you unadd someone in the server via this script.
+   {prefix}bringcar - Teleport car to you and sit in it.
+   {prefix}flashname - Enables the flashing of your "Bio" and "Name" (above your head).
+   {prefix}unflashname - Disables the flashing of your "Bio" and "Name" (above your head).
+   {prefix}invis - Allows you to go Invisible (for free) via the teleport method (FE).
+   {prefix}uninvis - Turns off the 'invis' command and makes you visible.
+   {prefix}flashinvis - Enables the flashing of the invisibility GamePass for you're character (you need to actually own the GamePass).
+   {prefix}noflashinvis - Disables the flashing of the invisibility GamePass for you're character (you need to actually own the GamePass).
+   {prefix}nosit - Prevents you from sitting down.
+   {prefix}resit - Stops the 'nosit' command, allowing you to sit down again.
+   {prefix}view [Player] - Smooth view's the target's Character.
+   {prefix}unview - Disables the 'view' command.
+   {prefix}void [Player] - Uses the SchoolBus Vehicle to void the target.
+   {prefix}kill [Player] - Uses the SchoolBus Vehicle to kill the target.
+   {prefix}bring [Player] - Uses the SchoolBus Vehicle to bring the target.
+   {prefix}goto [Player] - Teleports your Character to the target player.
+   {prefix}skydive [Player] - Uses the SchoolBus Vehicle to skydive the target.
+   {prefix}freepay - Gives you LifePay Premium for free (no premium houses!).
+   {prefix}rejoin - Makes you rejoin the current server.
+   {prefix}caraccel Number - Modifies your "max_acc" on your car/vehicle.
+   {prefix}carspeed Number - Modifies your "max_speed" on your car/vehicle.
+   {prefix}accel Number - Modifies your "acc_0_60" on your car/vehicle (take off time/speed).
+   {prefix}turnangle Number - Modifies your "turn_angle" on your car/vehicle (how fast you turn).
+   {prefix}gotocar - Teleports you straight to your car/vehicle directly.
+   {prefix}tpcar [Player] - Teleports your vehicle/car to the specified target.
+   {prefix}antihouseban - Prevents you from being banned/kicked/teleported out of houses.
+   {prefix}unantiban - Turns off 'antihouseban' command.
+   {prefix}spawn CarName - Allows you to spawn any Vehicle in the game (FE).
+   {prefix}prefix NewPrefixHere - Changes your prefix.
+   {prefix}cmds - Displays all the available commands.
+   {prefix}inject - Secret (⚔️).
+]]
+
+local function try(f) local ok = pcall(f); return ok end
+g.heartbeat_wait_function = function(timeout)
+    local start = os.clock()
+    while true do
+        if timeout and os.clock() - start >= timeout then break end
+        if RunService.Heartbeat then
+            RunService.Heartbeat:Wait()
+        else
+            task.wait()
+        end
+        break
+    end
+end
+
+Foreach = function(Table, Func, Loop)
+	for Index, Value in next, Table do
+		pcall(function()
+			if Loop and typeof(Value) == 'table' then
+				for Index2, Value2 in next, Value do
+					Func(Index2, Value2)
+				end
+			else
+				Func(Index, Value)
+			end
+		end)
+	end
+end
+
+do
+   local tabs = TextChatService:FindFirstChildOfClass("ChannelTabsConfiguration")
+   if tabs then try(function() tabs.Enabled = true end) end
+end
+
+NA_GRAB_BODY = (function()
+	local T = {};
+	local _cache = setmetatable({}, {
+		__mode = "k"
+	});
+	local overrideModel = nil;
+	local overrideConn = nil;
+	local selectingOverride = false;
+	local setOverrideModel;
+	local pickOverrideModel;
+	local function asChar(obj)
+		if not obj or typeof(obj) ~= "Instance" then return nil; end;
+		if obj:IsA("Player") then return obj.Character; end;
+		if obj:IsA("Model") then return obj; end;
+		return nil;
+	end;
+	local function firstPart(model)
+		for _, d in ipairs(model:GetDescendants()) do if d:IsA("BasePart") then return d; end; end;
+		return nil;
+	end;
+	setOverrideModel = function(model)
+		if overrideConn then
+			overrideConn:Disconnect();
+			overrideConn = nil;
+		end;
+		overrideModel = model;
+		if model then
+			overrideConn = model.AncestryChanged:Connect(function(_, parent)
+				if not parent then
+					if overrideConn then
+						overrideConn:Disconnect();
+						overrideConn = nil;
+					end;
+					overrideModel = nil;
+					selectingOverride = false;
+					if Players and Players.LocalPlayer and workspace then
+						local cur = LocalPlayer.Character;
+						if cur and cur.Parent and (not cur:IsDescendantOf(workspace)) then
+							Spawn(function()
+								pickOverrideModel();
+							end);
+						end;
+					end;
+				end;
+			end);
+		end;
+	end;
+	pickOverrideModel = function(force)
+		if selectingOverride then return overrideModel; end;
+		if not (Players and Players.LocalPlayer and workspace) then return overrideModel; end;
+		local cur = Character or g.LocalPlayer.Character or get_char(LocalPlayer, Players.RespawnTime + 1);
+		if not cur then return overrideModel; end;
+		if not force and cur:IsDescendantOf(workspace) then return overrideModel; end;
+		selectingOverride = true;
+		local btns = {};
+		local cands = {};
+		local seen = {};
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local ch = plr.Character;
+			if ch and ch:IsDescendantOf(workspace) and (not seen[ch]) then
+				seen[ch] = true;
+				Insert(cands, ch);
+			end;
+		end;
+		for _, inst in ipairs(workspace:GetDescendants()) do
+			if inst:IsA("Model") and (not seen[inst]) then
+				seen[inst] = true;
+				Insert(cands, inst);
+			end;
+		end;
+		local nCnt = {};
+		for i = 1, #cands do
+			local m = cands[i];
+			local n = m.Name;
+			nCnt[n] = (nCnt[n] or 0) + 1;
+		end;
+		local nUse = {};
+		local done = false;
+		local function fin()
+			if done then
+				return;
+			end;
+			done = true;
+			selectingOverride = false;
+		end;
+		if #cands == 0 then
+			Insert(btns, {
+				Text = "No characters found",
+				Callback = function()
+					setOverrideModel(nil);
+					fin();
+				end
+			});
+		else
+			for i = 1, #cands do
+				local m = cands[i];
+				local n = m.Name;
+				local suffix = "";
+				if nCnt[n] and nCnt[n] > 1 then
+					nUse[n] = (nUse[n] or 0) + 1;
+					suffix = " (" .. nUse[n] .. ")";
+				end;
+				Insert(btns, {
+					Text = n .. suffix,
+					Callback = function()
+						setOverrideModel(m);
+						fin();
+					end
+				});
+			end;
+		end;
+		Insert(btns, {
+			Text = "Cancel",
+			Callback = function()
+				setOverrideModel(nil);
+				fin();
+			end
+		});
+		return overrideModel;
+	end;
+	local function rebuild(model, rec)
+		rec.head = nil;
+		rec.root = nil;
+		rec.torso = nil;
+		rec.humanoid = nil;
+		if not model then
+			rec.dirty = false;
+			return rec;
+		end;
+		for _, inst in ipairs(model:GetDescendants()) do
+			if inst:IsA("Humanoid") or inst:IsA("AnimationController") then
+				rec.humanoid = rec.humanoid or inst;
+			elseif inst:IsA("BasePart") then
+				local name = inst.Name:lower();
+				if name:find("root") then
+					rec.root = rec.root or inst;
+				elseif name:find("torso") then
+					rec.torso = rec.torso or inst;
+				elseif name:find("head") then
+					rec.head = rec.head or inst;
+				end;
+			end;
+		end;
+		rec.dirty = false;
+      return 
+	end;
+	local function ensure(obj)
+		local model = asChar(obj);
+		if obj == Players.LocalPlayer then
+			if overrideModel then
+				model = overrideModel;
+			elseif model and model.Parent and (not model:IsDescendantOf(workspace)) then
+				model = pickOverrideModel(true) or model;
+			end;
+		elseif not model then
+			model = overrideModel;
+		end;
+		if not model then
+			return nil;
+		end;
+		local rec = _cache[model];
+		if not rec then
+			rec = {
+				dirty = true
+			};
+			_cache[model] = rec;
+			rec.a = model.DescendantAdded:Connect(function()
+				rec.dirty = true;
+			end);
+			rec.r = model.DescendantRemoving:Connect(function()
+				rec.dirty = true;
+			end);
+			rec.c = model.AncestryChanged:Connect(function(_, parent)
+				if not parent then
+					if rec.a then
+						rec.a:Disconnect();
+					end;
+					if rec.r then
+						rec.r:Disconnect();
+					end;
+					if rec.c then
+						rec.c:Disconnect();
+					end;
+					_cache[model] = nil;
+				end;
+			end);
+		end;
+		if rec.dirty or rec.humanoid and rec.humanoid.Parent == nil then
+			rebuild(model, rec);
+		end;
+		return rec, model;
+	end;
+	T.ensure = ensure;
+	T.firstPart = firstPart;
+	T.asChar = asChar;
+	T.pickOverride = function()
+		selectingOverride = false;
+		setOverrideModel(nil);
+		return pickOverrideModel(true);
+	end;
+	return T;
+end)();
+
+function getPlrChar(plr) return g.NA_GRAB_BODY.asChar(plr) end
+g.grab_char_as_flames_nameless_fetcher = g.grab_char_as_flames_nameless_fetcher or getPlrChar
+g.getHum = g.getHum or function(char, waitSeconds)
+	local target
+	if char then
+		target = g.NA_GRAB_BODY.asChar(char) or char
+	else
+		local plr = Players.LocalPlayer
+		if plr then target = plr.Character end
+	end
+	if not target then return nil end
+	local hum = target:FindFirstChildOfClass("Humanoid") or target:FindFirstChildOfClass("AnimationController")
+	if hum and hum.Parent and hum:IsDescendantOf(game) then return hum end
+	local timeout = tonumber(waitSeconds) or 3
+	if not timeout or timeout <= 0 then
+		local rec = g.NA_GRAB_BODY.ensure(target)
+		return rec and rec.humanoid or nil
+	end
+
+	timeout = math.max(0, timeout)
+	local deadline = os.clock() + timeout
+	local function findHumanoid() return target:FindFirstChildOfClass("Humanoid") or target:FindFirstChildOfClass("AnimationController") end
+	while not hum and os.clock() < deadline do
+		Wait(0.05)
+		hum = findHumanoid()
+	end
+
+	if hum and hum.Parent and hum:IsDescendantOf(game) then return hum end
+	local rec = g.NA_GRAB_BODY.ensure(target)
+	return rec and rec.humanoid or nil
+end
+
+g.getPlrHum = g.getPlrHum or function(plr) return g.getHum(plr) end
+local function make_input_normal(str)
+   if type(str) ~= "string" then str = tostring(str or "") end
+   local ok, lowered = pcall(string.lower, str)
+   if not ok then lowered = tostring(str) end
+   local cleaned = {}
+   for i = 1, #lowered do
+      local c = lowered:sub(i, i)
+      if c:match("[%w]") then table.insert(cleaned, c) end
+   end
+   return table.concat(cleaned)
+end
+
+FL.spawn("exec_name_init", "defer", function()
+   if not identifyexecutor or typeof(identifyexecutor) ~= "function" then ExecName = "Unknown Executor"; return end
+   local ok, name = pcall(function() return identifyexecutor() or "Unknown Executor" end)
+   ExecName = ok and tostring(name) or "Unknown Executor"
+   task.wait(0.1)
+   ExecName = make_input_normal(ExecName)
+end)
+
+local Allowed_Executors = {
+   ["Volcano"] = true,
+   ["Wave"] = false,
+   ["Zenith"] = true,
+   ["Delta"] = true, -- I am seriously hoping they fixed it by now.
+   ["CodeX"] = false,
+   ["Velocity"] = false,
+   ["Bunni"] = true,
+   ["Swift"] = true,
+   ["Sirhurt"] = true,
+   ["KRNL"] = false,
+   ["Potassium"] = true,
+   ["Macsploit"] = false,
+   ["Seliware"] = true,
+   ["Hydrogen"] = false,
+   ["Lx63"] = false,
+   ["Cryptic"] = false,
+   ["Arceus"] = false,
+   ["Vega"] = false,
+   ["Synapse"] = false,
+   ["Valex"] = false,
+   ["Nucleus"] = false,
+   ["Opiumware"] = false,
+}
+
+local function allowed_executor()
+   local normalized_str = make_input_normal(ExecName or "")
+   for allowed_name, Is_Allowed_Exec in pairs(Allowed_Executors) do
+      if Is_Allowed_Exec and normalized_str:find(make_input_normal(allowed_name), 1, true) then
+         return true
+      end
+   end
+   return false
+end
+
+g.Saved_Old_NameCall = nil
+g.Saved_Old_Index = nil
+g.Teardown_Hook = function()
+   local ok, err = pcall(function()
+      if g.Saved_Old_NameCall then
+         hookmetamethod(TextChatService, "__namecall", g.Saved_Old_NameCall)
+         g.Saved_Old_NameCall = nil
+      end
+      if g.Saved_Old_Index then
+         hookmetamethod(TextChatService, "__index", g.Saved_Old_Index)
+         g.Saved_Old_Index = nil
+      end
+   end)
+   if not ok then g.notify("Error", "Failed to restore hooks: " .. tostring(err), 8) end
+end
+
+g.Teardown_Cooldown_System = function()
+   FlamesLibrary.disconnect("cooldown_hashtag_watcher")
+   g.CooldownActive = false
+   g.HashtagCount = 0
+   StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true)
+end
+
+g.Start_Cooldown_System = function()
+    if g.TextChatAntiBanApplied then
+        local CooldownTime = 15
+        local Chat = Enum.CoreGuiType.Chat
+        g.CooldownActive = g.CooldownActive or false
+        g.HashtagCount = g.HashtagCount or 0
+
+        local function StartCooldown(duration)
+            if g.CooldownActive then g.notify("Warning", "Your TextChat cooldown is still currently active.", 6); return end
+            g.CooldownActive = true
+            g.notify("Info", "Cooldown has now started for: " .. duration .. " seconds.", 8)
+            task.delay(duration, function()
+                if not g.TextChatAntiBanApplied then return end
+                g.CooldownActive = false
+                g.HashtagCount = 0
+                StarterGui:SetCoreGuiEnabled(Chat, true)
+                g.notify("Success", "Chat is now re-enabled, cooldown has stopped.", 7)
+            end)
+        end
+
+        FlamesLibrary.connect("cooldown_hashtag_watcher", TextChatService.MessageReceived:Connect(function(msg)
+            if not g.TextChatAntiBanApplied then return end
+            local source = msg.TextSource
+            if not source then return end
+            local player = Players:GetPlayerByUserId(source.UserId)
+            if player ~= LocalPlayer then return end
+            local text = msg.Text
+            if text and text:match("^#+$") then
+                g.HashtagCount += 1
+                if g.HashtagCount >= 4 then
+                StarterGui:SetCoreGuiEnabled(Chat, false)
+                StartCooldown(CooldownTime)
+                g.notify("Warning", "Chat disabled to protect you from being banned, when the chat turns back on your messages will NOT be hashtags anymore.", 15)
+                end
+            end
+        end))
+    else
+        g.notify("Info", "Skipping this part, hook not applied.", 3)
+    end
+end
+
+g.Safe_Chat_Hookin = function()
+   if not hookmetamethod or not newcclosure then g.notify("Warning", "Your executor does not support hookmetamethod or getnamecallmethod.", 5); return end
+   if not allowed_executor() then g.notify("Warning", "Executor not allowed for chat protection hook.", 5); return end
+   if g.TextChatAntiBanApplied then g.notify("Info", "TextChatAntiBan hook already applied.", 5); return end
+
+   local Old_NameCall, Old_Index
+   local function Hook_Meta()
+      local ok, err = pcall(function()
+         Old_NameCall = hookmetamethod(TextChatService, "__namecall", newcclosure(function(self, ...)
+            local method = getnamecallmethod()
+            if method == "SendAsync" and g.CooldownActive then
+               g.notify("Warning", "You cannot send messages during cooldown.", 6)
+               return nil
+            end
+            return Old_NameCall(self, ...)
+         end))
+
+         Old_Index = hookmetamethod(TextChatService, "__index", newcclosure(function(self, key)
+            if key == "SendAsync" and g.CooldownActive then
+               return function()
+                  g.notify("Warning", "Chat disabled during cooldown.", 6)
+                  return nil
+               end
+            end
+            return Old_Index(self, key)
+         end))
+      end)
+
+      if not ok then
+         g.notify("Error", "Failed to hook metatable safely: " .. tostring(err), 8)
+         return false
+      end
+
+      g.Saved_Old_NameCall = Old_NameCall
+      g.Saved_Old_Index = Old_Index
+      return true
+   end
+
+   local Hook_Applied = Hook_Meta()()
+   if Hook_Applied then
+      g.TextChatAntiBanApplied = true
+      g.notify("Success", "TextChatService hook successfully applied.", 6)
+      g.Start_Cooldown_System()
+   else
+      g.notify("Warning", "Hook attempt failed or blocked by executor sandbox.", 6)
+   end
+end
+
+g.Disable_Chat_Antiban = function()
+   if not g.TextChatAntiBanApplied then g.notify("Info", "TextChatAntiBan is not active.", 3); return end
+   g.Teardown_Cooldown_System()
+   g.Teardown_Hook()
+   g.TextChatAntiBanApplied = false
+   g.notify("Success", "TextChatAntiBan disabled and hooks restored.", 6)
+end
+
+g.Start_Cooldown_Hashtag_System = function(enabled)
+   if enabled == false then
+      FlamesLibrary.spawn("safe_chat_hook_disable", "defer", function()
+         g.Disable_Chat_Antiban()
+      end)
+      return
+   end
+
+   FlamesLibrary.spawn("safe_chat_hook_init", "defer", function()
+      if allowed_executor() then
+         g.Safe_Chat_Hookin()
+      else
+         g.notify("Warning", "Executor not allowed to apply SendAsync hook.", 5)
+      end
+   end)
+end
+
+local FireFolder = SoundService:FindFirstChild("FireTemporaryReparentFolder", true)
+if not FireFolder then
+   FireFolder = Instance.new("Folder")
+   FireFolder.Name = "FireTemporaryReparentFolder"
+   FireFolder.Parent = g.SoundService or SoundService or cloneref and cloneref(game:GetService("SoundService")) or game:GetService("SoundService")
+end
+
+for _,v in ipairs(FireFolder:GetChildren()) do try(function() v:Destroy() end) end
+g.decodeHTMLEntities = function(str) return str:gsub("&gt;", ">"):gsub("&lt;", "<"):gsub("&amp;", "&"):gsub("&quot;", '"'):gsub("&#39;", "'") end
+g.Float_Running_In_Flames_Hub = g.Float_Running_In_Flames_Hub or false
+local float_part
+local inc = false
+local dec = false
+local float_name = "FlamesFloat_" .. tostring(math.random(1000, 9999))
+g.start_flames_float = function()
+    if g.Float_Running_In_Flames_Hub then g.notify("Warning", "Flames Float-V1 is already enabled.", 5); return end
+    local char = Character or LocalPlayer.Character or get_char(LocalPlayer)
+    local root = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer)
+    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer)
+    if not char or not root or not hum then return end
+    g.Float_Running_In_Flames_Hub = true
+    float_part = Instance.new("Part")
+    float_part.Name = float_name
+    float_part.Parent = workspace
+    float_part.Size = Vector3.new(10, 2, 10)
+    float_part.Transparency = 1
+    float_part.Anchored = true
+    float_part.CanCollide = true
+    float_part.CastShadow = false
+
+    if not isMobile then
+        FlamesLibrary.connect("flames_float_input_began",
+            UserInputService.InputBegan:Connect(function(i, gp)
+                if gp then return end
+                if i.KeyCode == Enum.KeyCode.E then inc = true end
+                if i.KeyCode == Enum.KeyCode.Q then dec = true end
+            end)
+        )
+        FlamesLibrary.connect("flames_float_input_ended",
+            UserInputService.InputEnded:Connect(function(i)
+                if i.KeyCode == Enum.KeyCode.E then inc = false end
+                if i.KeyCode == Enum.KeyCode.Q then dec = false end
+            end)
+        )
+    end
+
+    local offset = 0
+
+    if FlamesLibrary.is_alive("flames_float_heartbeat") then
+        FlamesLibrary.disconnect("flames_float_heartbeat")
+    end
+    wait(0.1)
+    FlamesLibrary.connect("flames_float_heartbeat", RunService.RenderStepped:Connect(function()
+        if not float_part then return end
+        local char_now = Character or LocalPlayer.Character
+        if not char_now then return end
+        local root_now = HumanoidRootPart or char_now:FindFirstChild("HumanoidRootPart")
+        local hum_now = g.Humanoid or char_now:FindFirstChildOfClass("Humanoid")
+        if not root_now or not hum_now then return end
+        local hrp_half = (root_now.Size.Y or 2) * 0.5
+        local part_half = float_part.Size.Y * 0.5
+        local feet_from_root
+        if hum_now.RigType == Enum.HumanoidRigType.R6 then
+            feet_from_root = hrp_half + (hum_now.HipHeight > 0 and hum_now.HipHeight or 2)
+        else
+            feet_from_root = hrp_half + (hum_now.HipHeight or 2)
+        end
+
+        local base_offset = feet_from_root + part_half
+        local moveUp = false
+        local moveDown = false
+        if isMobile and ControlModule then
+            local mv = ControlModule:GetMoveVector()
+            moveUp = hum_now:GetState() == Enum.HumanoidStateType.Jumping
+            moveDown = mv.Z > 0.1
+        else
+            moveUp = inc
+            moveDown = dec
+        end
+
+        local delta = (moveDown and 1.5) or (moveUp and -1.5) or 0
+        offset = math.max(0, base_offset + delta)
+        float_part.CFrame = CFrame.new(
+            root_now.Position.X,
+            root_now.Position.Y - offset,
+            root_now.Position.Z
+        )
+    end))
+
+    if isMobile then
+        g.notify("Success", "Flames Float-V1 enabled (Jump = Up | Move Back = Down)", 5)
+    else
+        g.notify("Success", "Flames Float-V1 enabled (Hold E = Up | Hold Q = Down)", 5)
+    end
+end
+
+g.stop_flames_float = g.stop_flames_float or function()
+    if not g.Float_Running_In_Flames_Hub then g.notify("Warning", "Flames Float-V1 is not enabled.", 3); return end
+    g.Float_Running_In_Flames_Hub = false
+    FlamesLibrary.disconnect("flames_float_input_began")
+    FlamesLibrary.disconnect("flames_float_input_ended")
+    FlamesLibrary.disconnect("flames_float_heartbeat")
+    if float_part then
+        float_part:Destroy()
+        float_part = nil
+    end
+
+    inc = false
+    dec = false
+    g.notify("Success", "Flames Hub | Float-V1 is now disabled.", 3)
+end
+
+g.Loop_Flinging_Player_Flames_Hub = false
+g.loopprotect = nil :: Instance?
+g.fling_bv = nil :: Instance?
+g.spawnpoint = false
+g.spawnpos = nil :: CFrame?
+g.sp_delay = 0.1
+g.sp_max_tries = 100
+
+g.set_spawnpoint = function(delay)
+    local hrp = HumanoidRootPart or Character:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer)
+    if not hrp or not hrp.Parent then return end
+    g.spawnpos = hrp.CFrame
+    g.spawnpoint = true
+    g.sp_delay = tonumber(delay) or g.sp_delay
+    notify("Success", "Set SpawnPoint at current Position.", 6)
+end
+
+g.clear_spawnpoint = function()
+    if not g.spawnpos then notify("Error", "You do not have a SpawnPoint set anywhere!", 3); return end
+    if not g.spawnpoint then
+        g.spawnpos = nil
+        notify("Warning", "You do not have SpawnPoint enabled!", 3)
+        return
+    end
+    g.spawnpoint = false
+    g.spawnpos = nil
+    notify("Success", "Cleared SpawnPoint.", 2)
+end
+
+FL.disconnect("spawn_point_char_added")
+task.wait(0.25)
+FL.connect("spawn_point_char_added", LocalPlayer.CharacterAdded:Connect(function(char)
+    if not char or not char.Parent then char = LocalPlayer.CharacterAdded:Wait() end
+    local humanoid = char and char:WaitForChild("Humanoid", 10)
+    local hrp = char and char:WaitForChild("HumanoidRootPart", 10)
+    if not humanoid or not hrp then return end
+    Character = char
+    HumanoidRootPart = hrp
+    if not g.spawnpoint or not g.spawnpos then return end
+    task.wait(g.sp_delay)
+    if Character ~= char or not hrp.Parent then return end
+    local tries = 0
+    local target = g.spawnpos :: CFrame
+    repeat
+        tries += 1
+        hrp.CFrame = target
+        task.wait()
+    until (hrp.Position - target.Position).Magnitude < 1 or tries >= g.sp_max_tries
+end))
+
+local function cleanup_fling_resources()
+    if g.loopprotect then
+        pcall(function() (g.loopprotect :: Instance):Destroy() end)
+        g.loopprotect = nil
+    end
+    if g.fling_bv then
+        pcall(function() (g.fling_bv :: Instance):Destroy() end)
+        g.fling_bv = nil
+    end
+end
+
+g.skid_fling = function(target_player)
+    local char = Character or speaker.Character or get_char(LocalPlayer)
+    local humanoid = char and char:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer)
+    local hrp = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or humanoid and humanoid.RootPart or get_root(LocalPlayer)
+    local t_char = target_player.Character or get_char(target_player)
+    if not char or not humanoid or not hrp or not t_char then return end
+    cleanup_fling_resources()
+
+    local camera = Workspace.CurrentCamera
+    local protect_part = InstanceNew("Part") :: Part
+    protect_part.Size = Vector3.new(1,1,1)
+    protect_part.Transparency = 1
+    protect_part.CanCollide = false
+    protect_part.Anchored = false
+    protect_part.Parent = camera
+    g.loopprotect = protect_part
+
+    local weld = InstanceNew("WeldConstraint")
+    weld.Part0 = hrp
+    weld.Part1 = protect_part
+    weld.Parent = protect_part
+
+    local body_gyro = InstanceNew("BodyGyro")
+    body_gyro.MaxTorque = Vector3.new(4e5,4e5,4e5)
+    body_gyro.D = 1000
+    body_gyro.P = 2000
+    body_gyro.Parent = protect_part
+
+    local t_humanoid = t_char:FindFirstChildWhichIsA("Humanoid")
+    local t_root = t_char:FindFirstChild("HumanoidRootPart") or t_humanoid and t_humanoid.RootPart
+    local t_head = t_char:FindFirstChild("Head")
+    local accessory = t_char:FindFirstChildOfClass("Accessory")
+    local handle = accessory and accessory:FindFirstChild("Handle")
+    local root_part = hrp
+
+    if not t_root and not t_head and not handle then return end
+    if not g.flingManager.lFlingOldPos or root_part.Velocity.Magnitude < 50 then
+        pcall(function() g.flingManager.lFlingOldPos = root_part.CFrame end)
+    end
+    if t_humanoid and t_humanoid.Sit then return end
+
+    if t_head and t_head.Parent then
+        Workspace.CurrentCamera.CameraSubject = t_head
+    elseif handle then
+        Workspace.CurrentCamera.CameraSubject = handle
+    elseif t_root and t_humanoid then
+        Workspace.CurrentCamera.CameraSubject = t_humanoid
+    end
+
+    local function FPos(base_part, pos, ang)
+        pcall(function()
+            root_part.CFrame = CFrame.new(base_part.Position) * pos * ang
+            char:SetPrimaryPartCFrame(CFrame.new(base_part.Position) * pos * ang)
+            root_part.Velocity = Vector3.new(9e7,9e8,9e7)
+            root_part.RotVelocity = Vector3.new(9e8,9e8,9e8)
+        end)
+    end
+
+    local function SFBasePart(base_part)
+        local time_to_wait = 2
+        local start_time = tick()
+        local angle = 0
+        repeat
+            if root_part and t_humanoid then
+                if base_part.Velocity.Magnitude < 50 then
+                    angle = angle + 100
+                    FPos(base_part, CFrame.new(0,1.5,0) + t_humanoid.MoveDirection * base_part.Velocity.Magnitude/1.25, CFrame.Angles(math.rad(angle),0,0))
+                    task.wait()
+                    FPos(base_part, CFrame.new(0,-1.5,0) + t_humanoid.MoveDirection * base_part.Velocity.Magnitude/1.25, CFrame.Angles(math.rad(angle),0,0))
+                    task.wait()
+                    FPos(base_part, CFrame.new(2.25,1.5,-2.25) + t_humanoid.MoveDirection * base_part.Velocity.Magnitude/1.25, CFrame.Angles(math.rad(angle),0,0))
+                    task.wait()
+                    FPos(base_part, CFrame.new(-2.25,-1.5,2.25) + t_humanoid.MoveDirection * base_part.Velocity.Magnitude/1.25, CFrame.Angles(math.rad(angle),0,0))
+                    task.wait()
+                else
+                    FPos(base_part, CFrame.new(0,1.5,t_humanoid.WalkSpeed), CFrame.Angles(math.rad(90),0,0))
+                    task.wait()
+                    FPos(base_part, CFrame.new(0,-1.5,-t_humanoid.WalkSpeed), CFrame.Angles(0,0,0))
+                    task.wait()
+                end
+            else
+                break
+            end
+        until base_part.Velocity.Magnitude > 500 or base_part.Parent ~= target_player.Character or target_player.Parent ~= Players or t_humanoid.Sit or humanoid.Health <= 0 or tick() > start_time + time_to_wait
+    end
+
+    Workspace.FallenPartsDestroyHeight = 0/0
+    local bv = InstanceNew("BodyVelocity") :: Part
+    g.fling_bv = bv
+    local bv_typed = bv :: BodyVelocity
+    bv_typed.Parent = root_part
+    bv_typed.Velocity = Vector3.new(9e8,9e8,9e8)
+    bv_typed.MaxForce = Vector3.new(1/0,1/0,1/0)
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+
+    if t_root and t_head then
+        if (t_root.CFrame.p - t_head.CFrame.p).Magnitude > 5 then
+            SFBasePart(t_head)
+        else
+            SFBasePart(t_root)
+        end
+    elseif t_root then
+        SFBasePart(t_root)
+    elseif t_head then
+        SFBasePart(t_head)
+    elseif handle then
+        SFBasePart(handle)
+    end
+
+    pcall(function() (g.fling_bv :: Instance):Destroy() end)
+    g.fling_bv = nil
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+    Workspace.CurrentCamera.CameraSubject = humanoid
+
+    local old_pos = g.flingManager.lFlingOldPos :: CFrame
+    repeat
+        root_part.CFrame = old_pos * CFrame.new(0,0.5,0)
+        char:SetPrimaryPartCFrame(old_pos * CFrame.new(0,0.5,0))
+        humanoid:ChangeState("GettingUp")
+        Foreach(char:GetChildren(), function(_, x)
+            if x:IsA("BasePart") then
+                x.Velocity = Vector3.new()
+                x.RotVelocity = Vector3.new()
+            end
+        end)
+        task.wait()
+    until (root_part.Position - old_pos.p).Magnitude < 25
+    cleanup_fling_resources()
+end
+
+g.youtube_music_player = function()
+    if not g.yt_music_player_loaded_flames_hub then g.notify("Warning", "YouTube Music player is not loaded yet.", 3); return end
+    local gui = g.found_image_button_for_yt_music_player
+    if gui and gui:IsA("ScreenGui") then
+        local frame = gui:FindFirstChildOfClass("Frame")
+        if frame and frame.Parent then
+            frame.Visible = true
+        end
+    else
+        g.notify("Warning", "YouTube Music player GUI not found yet, try again later (broken?).", 10)
+    end
+end
+
+g.find_tool_folder_searcher_info = function()
+    local cache = g.tool_information_folder_instance
+    if cache and cache:IsA("Folder") then return cache end
+    for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
+        if v:IsA("Folder") and v.Name:lower():find("tool") and v.Name:lower():find("info") then
+            g.tool_information_folder_instance = v
+            return v
+        end
+    end
+
+    return nil
+end
+if not g.tool_information_folder_instance then task.spawn(function() g.find_tool_folder_searcher_info() end) end
+
+g.load_whitelist_only_title_system = function()
+   if g.Flames_Hub_Title_Initialized then return end
+   loadstring(http_get("https://gitlab.com/flames2431233/Starter/-/raw/main/Assets/Whitelist_Only_Title_System.lua?ref_type=heads"))()
+end
+
+g.load_whitelist_only_title_system()
+local title_key = "fh_title"
+FL.spawn(title_key .. "_whitelist_check", "delay", 3, function()
+    if g.client_title_whitelist_system and g.client_title_whitelist_system[speaker.Name] then
+        g.notify("Success", "Flames Hub | Title System has been loaded (you are authorized).", 5)
+    else
+        warn("[F-H Title System]: " .. tostring(speaker and speaker.Name or "?") .. " is not whitelisted or system failed to init.")
+    end
+end)
+
+g.FlamesUI = g.FlamesUI or {}
+local ui = g.FlamesUI
+g.get_certain_tool = function(tool_name_str)
+    tool_name_str = tool_name_str:lower()
+    local aliases = {
+        ["assault rifle"] = {"assault", "rifle"},
+        ["pistol"]        = {"pistol"},
+        ["shotgun"]       = {"shotgun"},
+        ["sniper rifle"]  = {"sniper", "rifle"},
+        ["ak47"]          = {"ak"},
+        ["stun gun"]      = {"stun"},
+    }
+
+    local function matches_tool(name, patterns)
+        name = name:lower()
+        for _, p in ipairs(patterns) do if not name:find(p) then return false end end
+        return true
+    end
+
+    local function search_in(parent)
+        if not parent then return nil end
+        for _, v in ipairs(parent:GetChildren()) do
+            if v:IsA("Tool") then
+                for _, patterns in pairs(aliases) do
+                if matches_tool(v.Name, patterns) and matches_tool(tool_name_str, patterns) then
+                    return v
+                end
+                end
+            end
+        end
+        return nil
+    end
+
+    return search_in(Character or LocalPlayer.Character or get_char(LocalPlayer))
+end
+
+local function check_missing_tools()
+    local lp = speaker or g.LocalPlayer or Players.LocalPlayer
+    local needed = { "LaserPointer", "Pistol" }
+    local found = {}
+    local function search(parent)
+        if not parent then return end
+        for _, v in ipairs(parent:GetChildren()) do
+            if v:IsA("Tool") then
+                found[v.Name] = true
+            end
+        end
+    end
+
+    search(g.Backpack or lp.Backpack)
+    search(Character or lp.Character or get_char(LocalPlayer))
+    local missing = {}
+    for _, name in ipairs(needed) do
+        if not found[name] then
+            table.insert(missing, name)
+        end
+    end
+
+    return missing
+end
+
+g.retrieve_missing_tools = function()
+    local missing = check_missing_tools()
+    if #missing > 0 then
+        for _, tool_name in ipairs(missing) do
+            g.Send("get_tool", tool_name)
+        end
+    end
+end
+
+ui.objects = ui.objects or {
+    windows = {},
+    tabs = {},
+    sections = {},
+    elements = {}
+}
+
+ui.load = ui.load or function()
+    if ui.rayfield then return ui.rayfield end
+    ui.rayfield = loadstring(http_get("https://pastefy.app/oH3cwZUj/raw"))()
+    return ui.rayfield
+end
+
+ui.create_window = ui.create_window or function(name, key)
+    local Rayfield = ui.load()
+    local window = Rayfield:CreateWindow({
+        Name = name,
+        Icon = 0,
+        LoadingTitle = "Loading current GUI...",
+        LoadingSubtitle = "by Flames Hub",
+        ShowText = "FLAMES_HUB",
+        Theme = "Default",
+        ToggleUIKeybind = key or "K",
+        DisableRayfieldPrompts = true,
+        DisableBuildWarnings = true,
+        ConfigurationSaving = {
+            Enabled = false,
+            FolderName = nil,
+            FileName = name.."_config"
+        },
+        Discord = {
+            Enabled = false,
+            Invite = "nah",
+            RememberJoins = true
+        },
+        KeySystem = false,
+        KeySettings = {
+            Title = "Key",
+            Subtitle = "System",
+            Note = "nah",
+            FileName = "Key",
+            SaveKey = true,
+            GrabKeyFromSite = false,
+            Key = {"key"}
+        }
+    })
+
+    ui.objects.windows[name] = window
+    return window
+end
+
+ui.create_tab = function(window, name)
+    local tab = window:CreateTab(name, 0)
+    ui.objects.tabs[name] = tab
+    return tab
+end
+
+ui.create_section = function(tab, name)
+    local section = tab:CreateSection(name)
+    ui.objects.sections[name] = section
+    return section
+end
+
+ui.button = function(tab, name, callback)
+    local obj = tab:CreateButton({
+        Name = name,
+        Callback = callback
+    })
+
+    ui.objects.elements[name] = obj
+    return obj
+end
+
+ui.toggle = function(tab, name, flag, default, callback)
+    local obj = tab:CreateToggle({
+    Name = name,
+    CurrentValue = default or false,
+    Flag = flag,
+    Callback = function(val)
+        callback(val)
+    end,})
+
+    ui.objects.elements[flag] = obj
+    return obj
+end
+
+ui.slider = function(tab, name, flag, min, max, inc, default, suffix, callback)
+    local obj = tab:CreateSlider({
+    Name = name,
+    Range = {min, max},
+    Increment = inc,
+    Suffix = suffix or "",
+    CurrentValue = default,
+    Flag = flag,
+    Callback = function(val)
+        callback(val)
+    end,})
+
+    ui.objects.elements[flag] = obj
+    return obj
+end
+
+ui.colorpicker = function(tab, name, flag, default, callback)
+    local obj = tab:CreateColorPicker({
+    Name = name,
+    Color = default,
+    Flag = flag,
+    Callback = function(val)
+        callback(val)
+    end,})
+
+    ui.objects.elements[flag] = obj
+    return obj
+end
+
+ui.input = function(tab, name, flag, placeholder, callback)
+    local obj = tab:CreateInput({
+    Name = name,
+    CurrentValue = "",
+    PlaceholderText = placeholder or "",
+    RemoveTextAfterFocusLost = false,
+    Flag = flag,
+    Callback = function(text)
+        callback(text)
+    end,})
+
+    ui.objects.elements[flag] = obj
+    return obj
+end
+
+ui.dropdown = function(tab, name, flag, options, current, multi, callback)
+    local obj = tab:CreateDropdown({
+    Name = name,
+    Options = options,
+    CurrentOption = current,
+    MultipleOptions = multi or false,
+    Flag = flag,
+    Callback = function(opt)
+        callback(opt)
+    end,})
+
+    ui.objects.elements[flag] = obj
+    return obj
+end
+
+ui.keybind = function(tab, name, flag, key, hold, callback)
+    local obj = tab:CreateKeybind({
+    Name = name,
+    CurrentKeybind = key,
+    HoldToInteract = hold or false,
+    Flag = flag,
+    Callback = function(k)
+        callback(k)
+    end,})
+
+    ui.objects.elements[flag] = obj
+    return obj
+end
+
+ui.destroy_window = function(name)
+    local function safe_destroy(obj) if typeof(obj) == "Instance" then pcall(function() obj:Destroy() end) end end
+    local function get_hidden_ui()
+        local fn = (typeof(get_hidden_gui) == "function" and get_hidden_gui) or (typeof(gethui) == "function" and gethui)
+        return fn and fn()
+    end
+
+    local rayfield_instance = g.Rayfield
+    if typeof(rayfield_instance) == "Instance" then
+        safe_destroy(rayfield_instance)
+    else
+        local hidden = get_hidden_ui()
+        local search_roots = { CoreGui, hidden, speaker:FindFirstChildOfClass("PlayerGui") }
+        for _, root in ipairs(search_roots) do
+            if typeof(root) == "Instance" then
+                for _, child in ipairs(root:GetChildren()) do
+                    if child.Name == "Rayfield" or child.Name == "Rayfield-Old" then
+                        safe_destroy(child)
+                    end
+                end
+            end
+        end
+    end
+
+    local player_gui = g.PlayerGui or speaker:FindFirstChildOfClass("PlayerGui")
+    if player_gui and player_gui:IsA("PlayerGui") then
+        local toggle_ui = player_gui:FindFirstChild("ToggleUIRayfield")
+        if toggle_ui then safe_destroy(toggle_ui) end
+    end
+
+    local ui = g.FlamesUI
+    if ui and type(ui.rayfield) == "table" and type(ui.rayfield.Destroy) == "function" then pcall(function() ui.rayfield:Destroy() end) end
+    g.Rayfield = nil
+    g.FlamesUI = {}
+end
+
+ui.ensure_visibility = function(name)
+    local to_remove = {}
+    for name in pairs(ui.objects.windows) do table.insert(to_remove, name) end
+    for _, name in ipairs(to_remove) do
+        local window = ui.objects.windows[name]
+        local ok = pcall(function()
+            if window:IsA("ScreenGui") and window.Enabled then
+                window.Enabled = true
+            elseif window:IsA("Frame") and window.Visible then
+                window.Visible = true
+            end
+        end)
+        if not ok then
+            pcall(function()
+                if ui.rayfield:IsA("ScreenGui") and ui.rayfield.Enabled then
+                    ui.rayfield.Enabled = true
+                elseif ui.rayfield:IsA("Frame") and ui.rayfield.Visible then
+                    ui.rayfield.Visible = true
+                end
+            end)
+        end
+    end
+end
+
+g.tools_menu_for_life_together_flames_hub = g.tools_menu_for_life_together_flames_hub or function()
+    if ui.objects.windows["©️ Tools Menu | Flames Hub LLC ©️"] then
+        pcall(function() ui.ensure_visibility() end)
+        g.notify("Warning", "Flames Hub | Tools Menu is already loaded!", 3)
+        return 
+    end
+    local main_window = ui.create_window("©️ Tools Menu | Flames Hub LLC ©️")
+    local tab_1 = ui.create_tab(main_window, "Tools")
+    local FL = FlamesLibrary
+    local lp = speaker or g.LocalPlayer or Players.LocalPlayer
+    local isMobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
+    local tool_map = {
+        ["assault rifle"] = { patterns = {"assault", "rifle"}, net = "shoot_ar",      module = "AssaultRifle" },
+        ["shotgun"]       = { patterns = {"shotgun"},           net = "shoot_shotgun", module = "Shotgun" },
+        ["sniper rifle"]  = { patterns = {"sniper", "rifle"},   net = "shoot_sniper",  module = "SniperRifle" },
+        ["ak47"]          = { patterns = {"ak"},                net = "shoot_ar",      module = "AssaultRifle" },
+        ["rocket"]        = { patterns = {"rocket"},            net = "shoot_rocket",  module = "RocketLauncher" },
+    }
+
+    local function MatchPatterns(name, patterns)
+        name = name:lower()
+        for _, p in ipairs(patterns) do if not name:find(p) then return false end end
+        return true
+    end
+
+    local function get_tool_data(tool_instance)
+        local name = tool_instance.Name:lower()
+        for _, data in pairs(tool_map) do
+            if MatchPatterns(name, data.patterns) then
+                return data
+            end
+        end
+        return nil
+    end
+
+    local function get_equipped_tool()
+        if not lp.Character then return nil, nil end
+        for _, v in ipairs(lp.Character:GetChildren()) do
+            if v:IsA("Tool") then
+                local data = get_tool_data(v)
+                if data then return v, data end
+            end
+        end
+        return nil, nil
+    end
+
+    local function GetObj(tool, module_name)
+        if not module_name then return nil end
+        local ok, mod = pcall(require, g.Modules:FindFirstChild(module_name, true))
+        if not ok or not mod then return nil end
+        local ok2, obj = pcall(mod.class.get, tool)
+        if not ok2 or not obj then return nil end
+        return obj
+    end
+
+    local firing = false
+    local function start_firing()
+        if firing then return end
+        local tool, data = get_equipped_tool()
+        if not tool or not data then return end
+        local obj = GetObj(tool, data.module)
+        if obj then
+            obj.states.reloading.hook(function(p)
+                if p then
+                    task.wait(0)
+                    obj.states.bullets.set(30)
+                    obj.states.reloading.set(false)
+                end
+            end)
+        end
+
+        firing = true
+        FL.spawn("firing_weapon_loop", "spawn", function()
+            while firing do
+                local t, d = get_equipped_tool()
+                if not t or not t:IsDescendantOf(lp.Character) then
+                    firing = false
+                    break
+                end
+                if obj then obj.states.shoot.update(function(p) return not p end) end
+                g.Send(d.net, t)
+                FL.wait(0.0001)
+            end
+        end)
+    end
+
+    local function stop_firing()
+        firing = false
+        FL.disconnect("firing_weapon_loop")
+    end
+
+    local function Setup_Input()
+        if isMobile then
+            FL.connect("tool_input", UIS.TouchStarted:Connect(function(_, gpe)
+                if gpe then return end
+                start_firing()
+            end))
+            FL.connect("tool_input", UIS.TouchEnded:Connect(function()
+                stop_firing()
+            end))
+        else
+            FL.connect("tool_input", UIS.InputBegan:Connect(function(input, gpe)
+                if gpe then return end
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    start_firing()
+                end
+            end))
+            FL.connect("tool_input", UIS.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    stop_firing()
+                end
+            end))
+        end
+
+        FL.connect("tool_char", lp.CharacterRemoving:Connect(function() stop_firing() end))
+    end
+
+    local function Teardown_Input()
+        stop_firing()
+        FL.disconnect("tool_input")
+        FL.disconnect("tool_char")
+    end
+
+    ui.toggle(tab_1, "Rapid Fire Weapons (FE)", "AlwaysRapidFireAR_Easily", g.currently_toggled_rapid_fire_AR, function(is_toggled)
+        if is_toggled then
+            if g.currently_toggled_rapid_fire_AR then
+                Teardown_Input()
+                task.wait(0.2)
+            end
+
+            g.currently_toggled_rapid_fire_AR = true
+            Setup_Input()
+        else
+            g.currently_toggled_rapid_fire_AR = false
+            Teardown_Input()
+        end
+    end)
+
+    local tool_information = g.tool_information_folder_instance or g.find_tool_folder_searcher_info()
+    local options = {}
+    local tool_data_main = {}
+    if tool_information then
+        for _, v in ipairs(tool_information:GetChildren()) do
+            if v:IsA("Tool") then
+                table.insert(options, v.Name)
+                tool_data_main[v.Name] = v
+            end
+        end
+    end
+
+    ui.dropdown(tab_1, "Get Any Weapon (FE)", "GetAnyWeapon", options, nil, false, function(selected)
+        local tool = tool_data_main[selected]
+        if tool then if g.Send and typeof(g.Send) == "function" then g.Send("get_tool", tool.Name) end end
+    end)
+
+    ui.button(tab_1, "Laser + Pistol (FE)", function()
+        local lp = LocalPlayer or g.LocalPlayer or Players.LocalPlayer
+        local backpack = g.Backpack or lp:FindFirstChildOfClass("Backpack")
+        local character = Character or lp.Character or get_char(lp)
+        local humanoid = g.Humanoid or character and character:FindFirstChildOfClass("Humanoid") or get_human(lp)
+        if not character or not backpack or not humanoid then return end
+        local wanted_names = { ["LaserPointer"] = true, ["Pistol"] = true }
+        humanoid:UnequipTools()
+        task.wait(0.1)
+        for name in pairs(wanted_names) do
+            local in_backpack = false
+            for _, v in ipairs(backpack:GetChildren()) do
+                if v:IsA("Tool") and v.Name == name then
+                in_backpack = true
+                break
+                end
+            end
+            if not in_backpack then
+                g.Send("get_tool", name)
+                task.wait(0.1)
+            end
+        end
+        task.wait(0.25)
+        for _, v in ipairs(backpack:GetChildren()) do
+            if (v:IsA("Tool") or v:IsA("HopperBin")) and wanted_names[v.Name] then
+                v.Parent = character
+            end
+        end
+    end)
+
+    ui.button(tab_1, "Shutdown/Close Menu", function()
+        pcall(function() ui:Destroy() end)
+    end)
+end
+
+g.stop_loopfling = function()
+    if not g.Loop_Flinging_Player_Flames_Hub then g.notify("Warning", "Flames Hub | LoopFling-V2 is not enabled.", 3); return end
+    g.Loop_Flinging_Player_Flames_Hub = false
+    lib.disconnect("loopfling")
+    cleanup_fling_resources()
+    g.Camera = Workspace.CurrentCamera
+    local Char = Character or (g.LocalPlayer and g.LocalPlayer.Character) or get_char(LocalPlayer)
+    if not Char then
+        warn("Char not found")
+        return
+    end
+
+    local Hum = g.Humanoid or Char:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer)
+    if not Hum then
+        warn("Hum not found")
+        return
+    end
+
+    local function Is_Out_Of_Map()
+        local Root = Char:FindFirstChild("HumanoidRootPart") or Hum.RootPart
+        if not Root then return false end
+        local myPos = Root.Position
+        local closestDist = math.huge
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= Players.LocalPlayer and plr.Character then
+                local theirRoot = plr.Character:FindFirstChild("HumanoidRootPart")
+                if theirRoot then
+                local dist = (myPos - theirRoot.Position).Magnitude
+                if dist < closestDist then
+                    closestDist = dist
+                end
+                end
+            end
+        end
+        
+        return closestDist > 7500
+    end
+
+    if Is_Out_Of_Map() and Hum.Health > 0 then
+        pcall(function() Hum.Health = 0 end)
+        g.notify("Reset", "Flames Hub | You were in the void, character reset.", 3)
+    end
+    wait(0.15)
+    if g.Camera.CameraSubject ~= Char and g.Camera.CameraSubject ~= Hum then
+        repeat
+            g.Camera.CameraSubject = Char or Hum
+            task.wait()
+        until g.Camera.CameraSubject == Char or g.Camera.CameraSubject == Hum
+    end
+
+    g.notify("Success", "Flames Hub | LoopFling-V2 is now disabled.", 5)
+end
+
+g.start_loopfling = function(target_player)
+    local fw = lib.wait
+        if g.Loop_Flinging_Player_Flames_Hub then g.notify("Warning", "You're already using Flames Hub | LoopFling-V2 on someone!", 3); return end
+        if not target_player or not target_player.Parent then g.notify("Error", "That player does not exist / left the game.", 3); return end
+    if g.Noclip_Enabled then g.notify("Error", "NoClip is enabled, please turn it off first.", 3); return end
+    if g.afEnabled then g.notify("Error", "Anti-Fling is enabled, please turn it off first.", 3); return end
+        g.Loop_Flinging_Player_Flames_Hub = true
+    lib.spawn("loopfling", "spawn", function()
+        local was_dead = false
+        local waiting_for_respawn = false
+        while g.Loop_Flinging_Player_Flames_Hub == true do
+            fw(0)
+            if not target_player or not target_player.Parent then
+                g.notify("Warning", "Target left, stopping LoopFling.", 5)
+                g.stop_loopfling()
+                break
+            end
+
+            local character = target_player.Character or get_char(target_player)
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid") or get_human(target_player)
+            local root_part = character and character:FindFirstChild("HumanoidRootPart") or get_root(target_player)
+            if not character or not humanoid or humanoid.Health <= 0 or not root_part then
+                if not waiting_for_respawn then waiting_for_respawn = true end
+                repeat
+                fw(0.1)
+                    character = target_player.Character or get_char(target_player)
+                    humanoid = character and character:FindFirstChildOfClass("Humanoid") or get_human(target_player)
+                    root_part = character and character:FindFirstChild("HumanoidRootPart") or get_root(target_player)
+                until not g.Loop_Flinging_Player_Flames_Hub
+                    or not target_player.Parent
+                    or (humanoid and humanoid.Health > 0 and root_part)
+                    waiting_for_respawn = false
+                    was_dead = false
+                continue
+            end
+
+            if humanoid.Health <= 0 then
+                if not was_dead then was_dead = true end
+                continue
+            end
+
+            was_dead = false
+            local ok, err = pcall(function() g.skid_fling(target_player) end)
+            if not ok then warn("LoopFling error: "..tostring(err)) end
+        end
+    end)
+
+    g.notify("Success", "Flames Hub | LoopFling-V2 is now enabled.", 5)
+end
+
+g.firehidden      = g.firehidden      or false
+g.firemanual      = g.firemanual      or false
+g.firesystem_init = g.firesystem_init or false
+local FireClasses = {
+    Fire           = true,
+    Smoke          = true,
+    Sparkles       = true,
+    ParticleEmitter = true,
+    Beam           = true,
+}
+local PendingQueue = {}
+local QueueDirty   = false
+local function is_fire_class(obj) return FireClasses[obj.ClassName] ~= nil end
+local function disable_fire_object(obj)
+    pcall(function()
+        if obj.ClassName ~= "Beam" then
+            obj.Enabled = false
+        end
+        obj:Destroy()
+    end)
+end
+
+local function destroy_fire_model(model)
+    for _, v in ipairs(model:GetDescendants()) do
+        if is_fire_class(v) then
+            disable_fire_object(v)
+        end
+    end
+    pcall(function() model:Destroy() end)
+end
+
+local function handle_object(obj)
+    if not obj or not obj.Parent then return end
+    if obj.ClassName == "Model" and obj.Name == "Fire" then
+        destroy_fire_model(obj)
+    elseif is_fire_class(obj) then
+        disable_fire_object(obj)
+    end
+end
+
+local function purge_all_fire()
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v.ClassName == "Model" and v.Name == "Fire" then
+            destroy_fire_model(v)
+        elseif is_fire_class(v) then
+            disable_fire_object(v)
+        end
+    end
+end
+
+local function flush_queue()
+    if not QueueDirty then return end
+    QueueDirty = false
+    local snapshot = PendingQueue
+    PendingQueue = {}
+    for i = 1, #snapshot do handle_object(snapshot[i]) end
+end
+
+if not g.firesystem_init then g.firesystem_init = true end
+g.set_fire_state = function(state)
+    local da_key  = "anti_fire_descendant_added"
+    local hb_key  = "anti_fire_heartbeat"
+    if state == true then
+        if g.firehidden then g.notify("Warning", "Flames Hub | Anti-Fire V2 is already enabled.", 3); return end
+        g.firemanual = true
+        g.firehidden = true
+        g.notify("Success", "Flames Hub | Anti-Fire V2 is now enabled.", 5)
+        purge_all_fire()
+        if lib.is_alive(da_key) then lib.disconnect(da_key) end
+        if lib.is_alive(hb_key) then lib.disconnect(hb_key) end
+        task.wait(0.25)
+        lib.connect(da_key, workspace.DescendantAdded:Connect(function(obj)
+            if not g.firehidden then return end
+            PendingQueue[#PendingQueue + 1] = obj
+            QueueDirty = true
+        end))
+        lib.connect(hb_key, RunService.Heartbeat:Connect(function()
+            if not g.firehidden then return end
+            flush_queue()
+        end))
+    else
+        if not g.firehidden then g.notify("Warning", "Anti-Fire V2 is not enabled.", 3); return end
+        g.firemanual = false
+        g.firehidden = false
+        g.notify("Success", "Anti-Fire V2 is now disabled.", 5)
+        lib.disconnect(da_key)
+        lib.disconnect(hb_key)
+        PendingQueue = {}
+        QueueDirty   = false
+    end
+end
+
+g.tool_configuration_system_func = function(option)
+    option = option:lower()
+    task.wait(0.1)
+    if option == "get_tool" or option == "gettool" or option == "grab_tool" or option == "request_tool" then
+        if g.Send then g.Send("get_tool", "Assault Rifle") end
+    elseif option == "delete_tool" or option == "delete_tools" or option == "remove_tool" or option == "removetools" or option == "remove_tools" or option == "deletetools" then
+        if g.Send then g.Send("delete_tool") end
+    elseif option == "equip_tools" or option == "equiptools" or option == "equipalltools" or option == "equip_all_tools" then
+        if Character and Character:FindFirstChildOfClass("Humanoid") and g.Humanoid then
+            for _, v in ipairs(g.LocalPlayer.Backpack:GetChildren()) do if v:IsA("Tool") then pcall(function() g.Humanoid:EquipTool(v) end) end end
+        else
+            for _, v in ipairs(g.LocalPlayer.Backpack:GetChildren()) do if v:IsA("Tool") then pcall(function() v.Parent = Character or g.LocalPlayer.Character or get_char(g.LocalPlayer) end) end end
+        end
+    end
+end
+
+g.AdminPrefix = "-"
+g.AdminVersion = "v1.0"
+g.AdminConfigChanged = Instance.new("BindableEvent")
+g.setAdminPrefix = function(newPrefix) if typeof(newPrefix) == "string" and g.AdminPrefix ~= newPrefix then g.AdminPrefix = newPrefix; g.AdminConfigChanged:Fire("prefix") end end
+g.setAdminVersion = function(newVersion) if typeof(newVersion) == "string" and g.AdminVersion ~= newVersion then g.AdminVersion = newVersion; g.AdminConfigChanged:Fire("version") end end
+g.CommandsMenu_Tooltip_Init = function()
+    if g.CommandsMenu_Tooltip and g.CommandsMenu_Tooltip.Parent then return end
+    local tooltipGui = parent_gui:FindFirstChild("AdminTooltipUI") or Instance.new("ScreenGui")
+    tooltipGui.Name = "AdminTooltipUI"
+    tooltipGui.ResetOnSpawn = false
+    tooltipGui.IgnoreGuiInset = true
+    tooltipGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+    tooltipGui.DisplayOrder = 9999
+    tooltipGui.Parent = parent_gui
+
+    local tooltip = tooltipGui:FindFirstChild("CommandTooltip") or Instance.new("TextLabel")
+    tooltip.Name = "CommandTooltip"
+    tooltip.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    tooltip.TextColor3 = Color3.new(1,1,1)
+    tooltip.Font = Enum.Font.GothamBold
+    tooltip.TextSize = 14
+    tooltip.TextWrapped = true
+    tooltip.AutomaticSize = Enum.AutomaticSize.XY
+    tooltip.BackgroundTransparency = 1
+    tooltip.TextTransparency = 1
+    tooltip.Visible = false
+    tooltip.ZIndex = 10000
+    tooltip.AnchorPoint = Vector2.new(0,1)
+    tooltip.TextYAlignment = Enum.TextYAlignment.Top
+    tooltip.Parent = tooltipGui
+
+    if not tooltip:FindFirstChildOfClass("UICorner") then
+        Instance.new("UICorner", tooltip).CornerRadius = UDim.new(0,6)
+        local pad = Instance.new("UIPadding", tooltip)
+        pad.PaddingLeft = UDim.new(0,6)
+        pad.PaddingRight = UDim.new(0,6)
+        pad.PaddingTop = UDim.new(0,3)
+        pad.PaddingBottom = UDim.new(0,3)
+    end
+
+    g.CommandsMenu_Tooltip = tooltip
+end
+
+if FlamesLibrary.is_alive("CommandsMenu_Tooltip_RenderStepped") then FlamesLibrary.disconnect("CommandsMenu_Tooltip_RenderStepped") end
+if FlamesLibrary.is_alive("CommandsMenu_Tooltip_InputChanged") then FlamesLibrary.disconnect("CommandsMenu_Tooltip_InputChanged") end
+g.mousePos = Vector2.new()
+FlamesLibrary.connect("CommandsMenu_Tooltip_InputChanged", UserInputService.InputChanged:Connect(function(input)
+   if input.UserInputType == Enum.UserInputType.MouseMovement then g.mousePos = Vector2.new(input.Position.X, input.Position.Y) end
+end))
+
+FlamesLibrary.connect("CommandsMenu_Tooltip_RenderStepped", RunService.RenderStepped:Connect(function()
+   local tooltip = g.CommandsMenu_Tooltip
+   if tooltip and tooltip.Visible then tooltip.Position = UDim2.fromOffset(g.mousePos.X + 15, g.mousePos.Y - 10) end
+end))
+
+g.CommandsMenu_ShowTooltip = g.CommandsMenu_ShowTooltip or function(text)
+    local tooltip = g.CommandsMenu_Tooltip
+    if not tooltip or text == "" then return end
+    tooltip.Text = text
+    tooltip.Visible = true
+    TweenService:Create(tooltip, TweenInfo.new(0.15), {
+        BackgroundTransparency = 0.15,
+        TextTransparency = 0
+    }):Play()
+end
+
+g.CommandsMenu_HideTooltip = g.CommandsMenu_HideTooltip or function()
+    local tooltip = g.CommandsMenu_Tooltip
+    if not tooltip then return end
+    TweenService:Create(tooltip, TweenInfo.new(0.15), {
+        BackgroundTransparency = 1,
+        TextTransparency = 1
+    }):Play()
+    task.delay(0.15, function() if tooltip then tooltip.Visible = false end end)
+end
+
+g.CommandsMenu_Rebuild = g.CommandsMenu_Rebuild or function(Filter)
+    local Scroll = g.CommandsMenu_Scroll
+    if not Scroll then return end
+    Filter = Filter and string.lower(Filter) or ""
+    for _, V in ipairs(Scroll:GetChildren()) do if not V:IsA("UIListLayout") and not V:IsA("UIPadding") then V:Destroy() end end
+    local Rebuilt = string.gsub(g.cmdsString, "{prefix}", g.AdminPrefix)
+    for Line in string.gmatch(Rebuilt, "[^\r\n]+") do
+        Line = Line:match("^%s*(.-)%s*$")
+        if Line ~= "" then
+            local Parts = string.split(Line, " - ")
+            local Cmd_Text = Parts[1] or Line
+            local Desc = Parts[2] or ""
+            if Filter ~= "" then
+                local Cmd_Lower = string.lower(Cmd_Text)
+                local Desc_Lower = string.lower(Desc)
+                if not string.find(Cmd_Lower, Filter, 1, true) and not string.find(Desc_Lower, Filter, 1, true) then continue end
+            end
+
+            local Frame = Instance.new("Frame")
+            Frame.Size = UDim2.new(1, -10, 0, Is_Mobile and 70 or 60)
+            Frame.BackgroundTransparency = 1
+            Frame.Parent = Scroll
+
+            local Label = Instance.new("TextLabel")
+            Label.AutomaticSize = Enum.AutomaticSize.Y
+            Label.Size = UDim2.new(1, -130, 0, 20)
+            Label.BackgroundTransparency = 1
+            Label.Font = Enum.Font.GothamBold
+            Label.TextSize = 15
+            Label.TextColor3 = Color3.fromRGB(0, 0, 0)
+            Label.TextWrapped = true
+            Label.RichText = true
+            Label.TextXAlignment = Enum.TextXAlignment.Left
+            Label.TextYAlignment = Enum.TextYAlignment.Top
+            Label.Text = Cmd_Text
+            Label.Parent = Frame
+
+            local Button = Instance.new("TextButton")
+            Button.Size = UDim2.new(0, Is_Mobile and 110 or 100, 0, Is_Mobile and 44 or 30)
+            Button.Position = UDim2.new(1, -(Is_Mobile and 110 or 100), 0, Is_Mobile and 13 or 15)
+            Button.Text = "Run"
+            Button.Font = Enum.Font.GothamBold
+            Button.TextSize = 14
+            Button.TextColor3 = Color3.new(1, 1, 1)
+            Button.BackgroundColor3 = Color3.fromRGB(27, 42, 53)
+            Button.Parent = Frame
+            Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 6)
+
+            Label.MouseEnter:Connect(function()
+                g.CommandsMenu_ShowTooltip(Desc)
+            end)
+            Label.MouseLeave:Connect(function()
+                g.CommandsMenu_HideTooltip()
+            end)
+            Button.MouseEnter:Connect(function()
+                g.CommandsMenu_ShowTooltip(Desc)
+            end)
+            Button.MouseLeave:Connect(function()
+                g.CommandsMenu_HideTooltip()
+            end)
+            Button.MouseButton1Click:Connect(function()
+                if g.DirectCommand then g.DirectCommand(Cmd_Text) end
+            end)
+        end
+    end
+end
+
+g.CommandsMenu = function()
+    if g.CommandsMenuGUI and g.CommandsMenuGUI.Parent then
+        g.CommandsMenuGUI.Enabled = true
+        g.CommandsMenu_Rebuild()
+        return
+    end
+
+    g.CommandsMenu_Tooltip_Init()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "AdminCommandList_LifeTogether_RP"
+    gui.ResetOnSpawn = false
+    gui.Parent = parent_gui
+    g.CommandsMenuGUI = gui
+
+    local Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context = Instance.new("Frame")
+    Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.AnchorPoint = Vector2.new(0.5, 0.5)
+    Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.Position = UDim2.new(0.5, 0, 0.5, 0)
+    Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.Size = Is_Mobile and UDim2.new(0.7, 0, 1.02, 0) or UDim2.new(0,600,0,500)
+    Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.BackgroundColor3 = Color3.fromRGB(151,0,0)
+    Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.BackgroundTransparency = Is_Mobile and 0.05 or 0
+    Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.Parent = gui
+    Instance.new("UICorner", Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context).CornerRadius = UDim.new(0,12)
+    while not Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context or not Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context.Parent do g.heartbeat_wait_function(3) end
+    if g.dragify and typeof(g.dragify) == "function" then g.dragify(Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context) end
+    --g.flowrgb("Commands_Menu_Main_Flow_RGB_Connection", 3, Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context, true)
+
+    local header = Instance.new("Frame")
+    header.Size = UDim2.new(1,0,0,36)
+    header.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    header.Parent = Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context
+    Instance.new("UICorner", header).CornerRadius = UDim.new(0,12)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1,-60,1,0)
+    title.Position = UDim2.new(0,12,0,0)
+    title.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    title.BackgroundTransparency = 1
+    title.Text = "👑 Flames Hub - Administrator Commands 👑"
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 16
+    title.TextColor3 = Color3.new(1,1,1)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = header
+    while not title or not title.Parent do g.heartbeat_wait_function(3) end
+    if Is_Mobile then
+        local close = Instance.new("TextButton")
+        close.Size = UDim2.new(0,36,0,36)
+        close.Position = UDim2.new(1,-40,0,0)
+        close.Text = "X"
+        close.TextScaled = true
+        close.Font = Enum.Font.GothamBold
+        close.TextSize = 24
+        close.TextColor3 = Color3.new(1,1,1)
+        close.BackgroundColor3 = Color3.fromRGB(90,0,0)
+        close.Parent = header
+        Instance.new("UICorner", close).CornerRadius = UDim.new(1,0)
+        close.MouseButton1Click:Connect(function()
+            gui.Enabled = false
+        end)
+    else
+        local close = Instance.new("TextButton")
+        close.Size = UDim2.new(0,32,0,32)
+        close.Position = UDim2.new(1,-36,0,2)
+        close.Text = "X"
+        close.TextScaled = true
+        close.Font = Enum.Font.GothamBold
+        close.TextSize = 18
+        close.TextColor3 = Color3.new(1,1,1)
+        close.BackgroundColor3 = Color3.fromRGB(90,0,0)
+        close.Parent = header
+        Instance.new("UICorner", close).CornerRadius = UDim.new(1,0)
+        close.MouseButton1Click:Connect(function()
+            gui.Enabled = false
+        end)
+    end
+
+    local Search_Bar_Height = Is_Mobile and 38 or 30
+    local Search_Bar = Instance.new("TextBox")
+    Search_Bar.Size = UDim2.new(1, -20, 0, Search_Bar_Height)
+    Search_Bar.Position = UDim2.new(0, 10, 0, 42)
+    Search_Bar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    Search_Bar.PlaceholderText = "Search commands..."
+    Search_Bar.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
+    Search_Bar.Text = ""
+    Search_Bar.Font = Enum.Font.GothamBold
+    Search_Bar.TextSize = 14
+    Search_Bar.TextColor3 = Color3.new(1, 1, 1)
+    Search_Bar.ClearTextOnFocus = false
+    Search_Bar.Parent = Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context
+    Instance.new("UICorner", Search_Bar).CornerRadius = UDim.new(0, 6)
+    local Search_Pad = Instance.new("UIPadding", Search_Bar)
+    Search_Pad.PaddingLeft = UDim.new(0, 8)
+    Search_Pad.PaddingRight = UDim.new(0, 8)
+    local Scroll_Top = 42 + Search_Bar_Height + 8
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -20, 1, -(Scroll_Top + 10))
+    scroll.Position = UDim2.new(0, 10, 0, Scroll_Top)
+    scroll.BackgroundTransparency = 1
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.ScrollBarThickness = 6
+    scroll.Parent = Commands_Menu_Main_Frame_Content_In_Flames_Hub_Context
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,6)
+    layout.Parent = scroll
+
+    local padding = Instance.new("UIPadding")
+    padding.PaddingTop = UDim.new(0,5)
+    padding.PaddingBottom = UDim.new(0,5)
+    padding.PaddingLeft = UDim.new(0,5)
+    padding.PaddingRight = UDim.new(0,5)
+    padding.Parent = scroll
+
+    Search_Bar:GetPropertyChangedSignal("Text"):Connect(function() g.CommandsMenu_Rebuild(Search_Bar.Text) end)
+    g.CommandsMenu_Scroll = scroll
+    g.CommandsMenu_Rebuild()
+end
+
+if FlamesLibrary.is_alive("CommandsMenu_AdminConfigChanged") then FlamesLibrary.disconnect("CommandsMenu_AdminConfigChanged") end
+FlamesLibrary.connect("CommandsMenu_AdminConfigChanged", g.AdminConfigChanged.Event:Connect(function(Kind)
+   if Kind == "prefix" then
+      g.CommandsMenu_Rebuild()
+   elseif Kind == "version" then
+      if g.CommandsMenu_VersionLabel then g.CommandsMenu_VersionLabel.Text = "Version: " .. g.AdminVersion end
+   end
+end))
+
+local overlap_params = OverlapParams.new()
+overlap_params.FilterType = Enum.RaycastFilterType.Exclude
+
+g.protect_enabled = g.protect_enabled or false
+g.fling_recovery_enabled = g.fling_recovery_enabled or false
+g.afEnabled = g.afEnabled or false
+g.player_overlap_tracking = g.player_overlap_tracking or {}
+g.position_history = g.position_history or {}
+
+local fling_threshold = 350
+local recovery_duration = 1.5
+local recovery_age = 5
+local history_ttl = 7
+local max_linear = 350
+local max_angular = 60
+
+local fr_active = false
+local fr_start = 0
+local fr_target = nil
+
+local function get_hrp(localplayer)
+	local char = Character or localplayer.Character or get_char(localplayer)
+	if not char then return nil, nil end
+	local hrp = HumanoidRootPart or char:FindFirstChild("HumanoidRootPart") or get_root(localplayer)
+	return char, hrp
+end
+
+local function run_fling_recovery(hrp, now)
+	local speed = hrp.AssemblyLinearVelocity.Magnitude
+
+	if fr_active then
+		if (now - fr_start) < recovery_duration then
+			hrp.CFrame = fr_target
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+		else
+			fr_active = false
+			fr_target = nil
+		end
+		return true
+	end
+
+	if speed > fling_threshold and not g.walkflinging then
+		local history = g.position_history
+		local target_t = now - recovery_age
+		local saved = nil
+		for i = #history, 1, -1 do
+			if history[i].t <= target_t then
+				saved = history[i]
+				break
+			end
+		end
+		if saved then
+			fr_active = true
+			fr_start = now
+			fr_target = saved.cf
+			hrp.CFrame = saved.cf
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+		end
+		return true
+	end
+
+	if not g.walkflinging then
+		local history = g.position_history
+		table.insert(history, { cf = hrp.CFrame, t = now })
+		local cutoff = now - history_ttl
+		while #history > 0 and history[1].t < cutoff do
+			table.remove(history, 1)
+		end
+	end
+
+	return false
+end
+
+local function run_protect(hrp, char, localplayer, now)
+	if not g.walkflinging then
+		local lv = hrp.AssemblyLinearVelocity
+		if lv.Magnitude > max_linear then hrp.AssemblyLinearVelocity = Vector3.zero end
+		local av = hrp.AssemblyAngularVelocity
+		if av.Magnitude > max_angular then hrp.AssemblyAngularVelocity = av.Unit * max_angular end
+	end
+
+	overlap_params.FilterDescendantsInstances = { char }
+	local tracking = g.player_overlap_tracking
+	local parts = workspace:GetPartsInPart(hrp, overlap_params)
+
+	for _, part in ipairs(parts) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		if model then
+			local plr = Players:GetPlayerFromCharacter(model)
+			if plr and plr ~= localplayer then
+				if not tracking[plr] then
+					tracking[plr] = { attempts = 0, last_time = 0, reset_time = now }
+				end
+				local data = tracking[plr]
+				if (now - data.last_time) > 3 then
+					data.attempts = 0
+					data.reset_time = now
+				end
+				if data.attempts < 2 and (now - data.last_time) > 0.4 then
+					data.attempts += 1
+					data.last_time = now
+					local attacker_hrp = model:FindFirstChild("HumanoidRootPart")
+					local push_origin = attacker_hrp and attacker_hrp.Position or part.Position
+					local push_dir = hrp.Position - push_origin
+					if push_dir.Magnitude > 0 then hrp.CFrame += push_dir.Unit * 3 end
+				end
+			end
+		end
+	end
+
+	for plr in pairs(tracking) do if not plr or not plr.Parent then tracking[plr] = nil end end
+end
+
+local function protection_step()
+	if not g.protect_enabled and not g.fling_recovery_enabled then return end
+	local localplayer = LocalPlayer
+	if not localplayer then return end
+	local char, hrp = get_hrp(localplayer)
+	if not char or not hrp then return end
+	local now = os.clock()
+	if g.fling_recovery_enabled then
+		local blocked = run_fling_recovery(hrp, now)
+		if blocked then return end
+	end
+
+	if g.protect_enabled then run_protect(hrp, char, localplayer, now) end
+end
+
+local function sync_protection_connection()
+	local needs = g.protect_enabled or g.fling_recovery_enabled
+	if needs then
+		if not FlamesLibrary.is_alive("protect_heartbeat") then
+			FlamesLibrary.connect("protect_heartbeat", RunService.Heartbeat:Connect(protection_step))
+		end
+	else
+		if FlamesLibrary.is_alive("protect_heartbeat") then
+			FlamesLibrary.disconnect("protect_heartbeat")
+		end
+	end
+end
+
+g.set_protect_state = function(state)
+	g.protect_enabled = state and true or false
+	if not g.protect_enabled then g.player_overlap_tracking = {} end
+	sync_protection_connection()
+end
+
+g.set_fling_recovery_state = function(state)
+	g.fling_recovery_enabled = state and true or false
+	if not g.fling_recovery_enabled then
+		g.position_history = {}
+		fr_active = false
+		fr_target = nil
+	end
+	sync_protection_connection()
+end
+
+g.anti_follow_reset = function()
+	local char = Character or g.LocalPlayer.Character or LocalPlayer.Character or get_char(LocalPlayer)
+	if not char or not char:IsDescendantOf(game) then return end
+	local root = HumanoidRootPart or char:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer)
+	if not root or not root.Parent or not root:IsDescendantOf(game) then return end
+	g.Org_Destroy_Height = g.Org_Destroy_Height or workspace.FallenPartsDestroyHeight
+	if not g.Org_Destroy_Height then g.Org_Destroy_Height = 500 end
+	local old_pos = root.CFrame
+	root.CFrame = CFrame.new(Vector3.new(0, g.Org_Destroy_Height - 25, 0))
+	task.wait(1)
+	root.CFrame = old_pos
+   if g.anti_void and typeof(g.anti_void) == "function" then g.anti_void(g.fling_recovery_enabled or true) end -- just making sure.
+end
+
+g.EnableAntiFling = function()
+	if g.afEnabled then return end
+	g.afEnabled = true
+	g.antifling_enabled = true
+	FlamesLibrary.disconnect("antifling")
+	FlamesLibrary.connect("antifling", RunService.Stepped:Connect(function()
+		if not g.afEnabled then return end
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= Players.LocalPlayer and plr.Character then
+				for _, part in ipairs(plr.Character:GetDescendants()) do
+					if part:IsA("BasePart") then part.CanCollide = false end
+				end
+			end
+		end
+	end))
+end
+
+g.DisableAntiFling = function()
+	if not g.afEnabled then return end
+	g.afEnabled = false
+	g.antifling_enabled = false
+	FlamesLibrary.disconnect("antifling")
+end
+
+g.resolve_humanoid = function() -- specifically for do_emote and safe_emote, but I'll definitely use it for other stuff, like in the main code.
+    local hum = g.Humanoid or Character and Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer, Players.RespawnTime + 1)
+    if hum and hum.Parent and hum:IsDescendantOf(game) then return hum end
+    local char = Character or g.LocalPlayer.Character or get_char(LocalPlayer, 10)
+    if char and char.Parent then
+        hum = char:FindFirstChildOfClass("Humanoid") or char:FindFirstChildWhichIsA("Humanoid")
+        if hum and hum.Parent and hum:IsDescendantOf(game) then
+            g.Humanoid = hum
+            return hum
+        end
+    end
+
+    local plr = LocalPlayer
+    if plr then -- ?
+        local resolved_char = get_char and get_char(plr) or return_char and return_char(plr, Players.RespawnTime + 1)
+        if resolved_char then
+            hum = resolved_char:FindFirstChildOfClass("Humanoid") or resolved_char:FindFirstChildWhichIsA("Humanoid")
+            if hum and hum.Parent and hum:IsDescendantOf(game) then
+                Character = resolved_char
+                g.Humanoid = hum
+                return hum
+            end
+        end
+    end
+
+    if g.getHum and typeof(g.getHum) == "function" then
+        local fallback = g.getHum(nil,5)
+        if fallback then
+            if fallback:IsA("Humanoid") then
+                g.Humanoid = fallback
+                Character = fallback.Parent
+            elseif fallback.Parent then
+                Character = fallback.Parent
+            end
+            return fallback
+        end
+    end
+
+    return nil
+end
+
+g.Noclip_Enabled = false
+g.Noclip_Connection = nil
+g.noclip_parts = {}
+g.ToggleNoclip = function(state)
+    local key = "noclip_stepped"
+    if state == true then
+        if g.Noclip_Enabled then
+            if g.notify then g.notify("Warning", "Flames Hub | Noclip is already enabled!", 3) end
+            return
+        end
+
+        if lib.is_alive(key) then lib.disconnect(key) end
+        refresh_parts()
+        lib.connect(key, RunService.Stepped:Connect(noclip_step))
+        g.Noclip_Enabled = true
+        if g.notify then g.notify("Success", "Flames Hub | Noclip has been enabled.", 3) end
+    elseif state == false then
+        if not g.Noclip_Enabled then
+            if g.notify then g.notify("Error", "Flames Hub | Noclip is not enabled!", 3) end
+            return
+        end
+
+        lib.disconnect(key)
+        for i = 1, #g.noclip_parts do
+            local part = g.noclip_parts[i]
+            if part and part.Parent then part.CanCollide = true end
+        end
+
+        table.clear(g.noclip_parts)
+        g.Noclip_Enabled = false
+        if g.notify then g.notify("Success", "Flames Hub | Noclip has been disabled.", 3) end
+    else
+        if g.notify then g.notify("Error", "Invalid arg, expected true/false", 3); return end
+    end
+end
+
+g.spamming_flames = function(toggle)
+    local connection_name = "flames_spammer"
+    if toggle == true then
+        if g.spamming_all_that_fire then g.notify("Warning", "Flames Spammer V2 is already enabled.", 3); return end
+        g.spamming_all_that_fire = true
+        lib.spawn(connection_name, "spawn", function()
+            while g.spamming_all_that_fire == true do
+                fw(0)
+                g.Send("request_fire")
+            end
+        end)
+    elseif toggle == false then
+        if not g.spamming_all_that_fire then g.notify("Warning", "Flames Spammer V2 is not enabled.", 3); return end
+        g.spamming_all_that_fire = false
+        lib.disconnect(connection_name)
+    end
+end
+
+g.Toggleable_Noclip = g.ToggleNoclip
+wait(0.15)
+g.Toggle_AntiFling_Boolean_Func = function(flag)
+    if flag == true then
+        if g.EnableAntiFling then g.EnableAntiFling() end
+        if g.ToggleNoclip then g.ToggleNoclip(true) end
+    elseif flag == false then
+        if g.DisableAntiFling then g.DisableAntiFling() end
+        if g.ToggleNoclip then g.ToggleNoclip(false) end
+    else
+        if g.notify then
+            g.notify("Warning", "Invalid arguments have been provided.", 3)
+            return 
+        else
+            return 
+        end
+    end
+end
+
+local attr_name = "InHumanoidVehicle"
+local keys = {loop = "anti_sit_loop", char = "anti_sit_char", spam = "anti_sit_spam", hook = "anti_sit_hook", seat = "anti_sit_seat", hv = "anti_sit_hv"}
+local cfg = g.anti_sit_config or {phase_two = 0.75, phase_three = 2, timeout = 5, retry_delay = 0.5}
+local spam = g.anti_sit_spam or {active = false, started = 0, last_send = 0, last_hard = 0, cooldown_until = 0, exits = 0, total = 0, fastest = math.huge}
+local registry = g.anti_sit_registry or {}
+g.seat_cache = {}
+local uid = 0
+g.anti_sit_config = cfg
+g.anti_sit_spam = spam
+g.anti_sit_registry = registry
+-- [[ Replaced up here but kept down there as well because some scripts reference it after this point. ]] --
+g.in_humanoid_vehicle = g.in_humanoid_vehicle or function(player_or_name)
+    local humanoid_vehicles = g.Workspace:FindFirstChild("HumanoidVehicles", true)
+    if not humanoid_vehicles then return end
+    local player = player_or_name
+    if typeof(player_or_name) == "string" then
+        player = g.Players:FindFirstChild(player_or_name)
+        if not player then return end
+    end
+    local character = player == g.LocalPlayer and Character or player.Character
+    if not character then return end
+    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid") or get_human(player, 3)
+    if not humanoid then return end
+    local vehicle_attr = humanoid:GetAttribute("InHumanoidVehicle")
+    if vehicle_attr == nil then return end
+    if type(g.Humanoid_Vehicles) ~= "table" then return end
+    if not table.find(g.Humanoid_Vehicles, vehicle_attr) then return end
+    return vehicle_attr
+end
+
+g.hum_vehicle_name = g.hum_vehicle_name or function(plr)
+    local hv = g.in_humanoid_vehicle(plr)
+    if not hv then return nil end
+    local folder = g.Workspace:FindFirstChild("HumanoidVehicles", true)
+    if not folder or not folder:IsA("Folder") then return nil end
+    local inst = folder:FindFirstChild(hv)
+    if not inst then return nil end
+    return inst.Name
+end
+
+g.anti_sit_uid = function() uid += 1; return uid end
+g.anti_sit_connect = function(name, conn) registry[name] = true; FlamesLibrary.connect(name, conn) end
+g.anti_sit_cleanup = function() for name in pairs(registry) do FlamesLibrary.disconnect(name) end; table.clear(registry); table.clear(g.seat_cache) end
+g.anti_sit_get_char = function() return speaker.Character or (get_char and get_char(speaker)) end
+g.anti_sit_get_hum = function(char) return (char and char:FindFirstChildWhichIsA("Humanoid")) or g.Humanoid or (get_human and get_human(speaker)) or (g.Char and g.Char.get_hum and g.Char.get_hum()) end
+g.anti_sit_char_valid = function(char) return char ~= nil and char:FindFirstChild("HumanoidRootPart") ~= nil and char:IsDescendantOf(workspace) end
+g.anti_sit_hum_valid = function(hum) return hum ~= nil and hum.Parent ~= nil and hum:IsDescendantOf(game) end
+g.anti_sit_attr = function(hum)
+    if not hum then return nil end
+    local ok, res = pcall(function() return hum:GetAttribute(attr_name) end)
+    if ok and res ~= nil then return res end
+    return nil
+end
+
+g.anti_sit_in_hv = function(hum)
+    if g.in_humanoid_vehicle and typeof(g.in_humanoid_vehicle) == "function" then
+        local ok, res = pcall(g.in_humanoid_vehicle, speaker)
+        if ok and res ~= nil then return res end
+    end
+    return g.anti_sit_attr(hum)
+end
+
+g.anti_sit_hard_eject = function(char, hum)
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local folder = Workspace:FindFirstChild("HumanoidVehicles")
+    if folder and hrp then
+        for _, group in folder:GetChildren() do
+            for _, model in group:GetChildren() do
+                if model:IsA("Model") and model:HasTag("HumanoidVehicle") then
+                    local occupant_val = model:FindFirstChild("occupant")
+                    local owner_val = model:FindFirstChild("owner")
+                    local ours = (occupant_val and occupant_val.Value == hum) or (owner_val and owner_val.Value == speaker)
+                    if ours then
+                        local touch_part = model:FindFirstChild("TouchPart", true)
+                        if touch_part then
+                            for _, weld in touch_part:GetChildren() do
+                                if weld:IsA("WeldConstraint") and (weld.Part0 == hrp or weld.Part1 == hrp) then pcall(function() weld:Destroy() end) end
+                            end
+                        end
+                        if occupant_val then pcall(function() occupant_val.Value = nil end) end
+                    end
+                end
+            end
+        end
+    end
+    if hrp and hrp.Parent then
+        for _, joint in hrp:GetChildren() do
+            if joint:IsA("JointInstance") or joint:IsA("WeldConstraint") then
+                local other = joint.Part0 == hrp and joint.Part1 or joint.Part0
+                if other and not other:IsDescendantOf(char) then pcall(function() joint:Destroy() end) end
+            end
+        end
+        pcall(function() hrp.CFrame = hrp.CFrame * CFrame.new(0, 4, -3) end)
+    end
+    pcall(function() hum:SetAttribute(attr_name, nil) end)
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+    if g.Send and typeof(g.Send) == "function" then pcall(g.Send, "stop_sitting") end
+end
+
+g.anti_sit_spam_stop = function(success)
+    FlamesLibrary.disconnect(keys.spam)
+    if success then
+        local took = os.clock() - spam.started
+        spam.exits += 1
+        spam.total += took
+        spam.fastest = math.min(spam.fastest, took)
+    end
+    spam.active = false
+    spam.cooldown_until = os.clock() + (success and 0 or cfg.retry_delay)
+end
+
+g.anti_sit_spam_start = function()
+    if spam.active or os.clock() < spam.cooldown_until then return end
+    spam.active = true
+    spam.started = os.clock()
+    spam.last_send = 0
+    spam.last_hard = 0
+    FlamesLibrary.connect(keys.spam, RunService.Heartbeat:Connect(function()
+        if not g.Not_Ever_Sitting then g.anti_sit_spam_stop(false); return end
+        local char = g.anti_sit_get_char()
+        local hum = char and g.anti_sit_get_hum(char)
+        if not g.anti_sit_char_valid(char) or not g.anti_sit_hum_valid(hum) then g.anti_sit_spam_stop(false); return end
+        if g.anti_sit_in_hv(hum) == nil then g.anti_sit_spam_stop(true); return end
+        local now = os.clock()
+        local elapsed = now - spam.started
+        if elapsed > cfg.timeout then g.anti_sit_spam_stop(false); return end
+        pcall(function()
+            hum.Jump = true
+            hum:ChangeState(Enum.HumanoidStateType.Jumping)
+        end)
+        if elapsed > cfg.phase_two then
+            pcall(function() hum.Sit = false end)
+            if now - spam.last_send > 0.15 then
+                spam.last_send = now
+                if g.Send and typeof(g.Send) == "function" then pcall(g.Send, "stop_sitting") end
+            end
+        end
+        if elapsed > cfg.phase_three and now - spam.last_hard > 0.4 then
+            spam.last_hard = now
+            g.anti_sit_hard_eject(char, hum)
+        end
+    end))
+end
+
+g.anti_sit_eject_seat = function(hum, seat)
+    local target = seat or hum.SeatPart
+    if target and target.Parent then
+        pcall(function() target:SetAttribute("Disabled", true) end)
+        task.delay(0.3, function() pcall(function() if target.Parent then target:SetAttribute("Disabled", false) end end) end)
+    end
+    pcall(function() hum.Sit = false end)
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+    if g.Send then pcall(g.Send, "stop_sitting") end
+    local char = hum.Parent
+    local hrp = char and char:IsDescendantOf(workspace) and char:FindFirstChild("HumanoidRootPart")
+    if hrp and hrp.Parent then pcall(function() hrp.CFrame = hrp.CFrame * CFrame.new(0, 3, -2) end) end
+end
+
+g.anti_sit_eject_any = function(char, hum)
+    if not g.anti_sit_char_valid(char) or not g.anti_sit_hum_valid(hum) then return end
+    if g.anti_sit_in_hv(hum) ~= nil then g.anti_sit_spam_start(); return end
+    local seat_part = hum.SeatPart
+    local is_sit = hum.Sit or (g.Char and g.Char.is_sitting and g.Char.is_sitting.get())
+    if is_sit or seat_part then g.anti_sit_eject_seat(hum, seat_part) end
+end
+
+g.anti_sit_disable_nearby = function(char)
+    local hrp = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(speaker)
+    if not hrp or not hrp.Parent then return end
+    for seat in pairs(g.seat_cache) do
+        if seat.Parent and seat:GetAttribute("Disabled") ~= true and (seat.Position - hrp.Position).Magnitude < 8 then
+            pcall(function() seat:SetAttribute("Disabled", true) end)
+            task.delay(0.35, function() pcall(function() if seat.Parent then seat:SetAttribute("Disabled", false) end end) end)
+        end
+    end
+end
+
+g.anti_sit_hook_hum = function(hum, char)
+    g.anti_sit_connect(keys.hook .. "_attr", hum:GetAttributeChangedSignal(attr_name):Connect(function()
+        if g.Not_Ever_Sitting and g.anti_sit_attr(hum) ~= nil then g.anti_sit_eject_any(char, hum) end
+    end))
+    g.anti_sit_connect(keys.hook .. "_sit", hum:GetPropertyChangedSignal("Sit"):Connect(function()
+        if g.Not_Ever_Sitting and hum.Sit then g.anti_sit_eject_any(char, hum) end
+    end))
+    g.anti_sit_connect(keys.hook .. "_seatpart", hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
+        if not g.Not_Ever_Sitting or not hum.SeatPart then return end
+        task.defer(function() if g.Not_Ever_Sitting then g.anti_sit_eject_any(char, hum) end end)
+    end))
+end
+
+g.anti_sit_watch_seats = function()
+    table.clear(g.seat_cache)
+    for _, obj in workspace:GetDescendants() do if obj:IsA("Seat") or obj:IsA("VehicleSeat") then g.seat_cache[obj] = true end end
+    g.anti_sit_connect(keys.seat .. "_added", workspace.DescendantAdded:Connect(function(obj) if obj:IsA("Seat") or obj:IsA("VehicleSeat") then g.seat_cache[obj] = true end end))
+    g.anti_sit_connect(keys.seat .. "_removed", workspace.DescendantRemoving:Connect(function(obj) g.seat_cache[obj] = nil end))
+end
+
+g.anti_sit_bind_hv_model = function(model)
+    if not (model:IsA("Model") and model:HasTag("HumanoidVehicle")) then return end
+    task.spawn(function()
+        local occupant_val = model:WaitForChild("occupant", 5)
+        if not occupant_val or not occupant_val:IsA("ObjectValue") or not g.Not_Ever_Sitting then return end
+        g.anti_sit_connect(keys.hv .. "_occ_" .. g.anti_sit_uid(), occupant_val:GetPropertyChangedSignal("Value"):Connect(function()
+            if not g.Not_Ever_Sitting or occupant_val.Value == nil then return end
+            local char = g.anti_sit_get_char()
+            local hum = char and g.anti_sit_get_hum(char)
+            if occupant_val.Value == hum then g.anti_sit_spam_start() end
+        end))
+    end)
+end
+
+g.anti_sit_bind_hv_folder = function(folder)
+    if not folder:IsA("Folder") then return end
+    for _, model in folder:GetChildren() do g.anti_sit_bind_hv_model(model) end
+    g.anti_sit_connect(keys.hv .. "_child_" .. g.anti_sit_uid(), folder.ChildAdded:Connect(function(model)
+        if g.Not_Ever_Sitting then g.anti_sit_bind_hv_model(model) end
+    end))
+end
+
+g.anti_sit_watch_hv = function()
+    local root = Workspace:FindFirstChild("HumanoidVehicles")
+    if not root or not root:IsA("Folder") then return end
+    for _, folder in root:GetChildren() do g.anti_sit_bind_hv_folder(folder) end
+    g.anti_sit_connect(keys.hv .. "_folders", root.ChildAdded:Connect(function(folder) if g.Not_Ever_Sitting then g.anti_sit_bind_hv_folder(folder) end end))
+end
+
+g.anti_sit_func = function(toggle)
+    local lib = FlamesLibrary
+    local fw = lib.wait
+    if not g.Seat then
+        local ok, res = pcall(function() return require(g.Game_Folder:FindFirstChild("Seat")) end)
+        if not ok or not res then g.notify("Error", "Seat ModuleScript not found or failed to load!", 3); return end
+        g.Seat = res
+    end
+    if toggle == true then
+        if g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is already enabled!", 3); return end
+        g.Not_Ever_Sitting = true
+        g.notify("Success", "Anti-Sit is now enabled!", 3)
+        g.show_notification("Success:", "Anti-Sit is now enabled.", "Normal")
+        local char = g.anti_sit_get_char()
+        local hum = char and g.anti_sit_get_hum(char)
+        if g.anti_sit_char_valid(char) and g.anti_sit_hum_valid(hum) then g.anti_sit_hook_hum(hum, char) end
+        g.anti_sit_watch_seats()
+        g.anti_sit_watch_hv()
+        g.anti_sit_connect(keys.char, speaker.CharacterAdded:Connect(function(new_char)
+            fw(0)
+            local new_hum = new_char:WaitForChild("Humanoid", 5)
+            if g.anti_sit_char_valid(new_char) and g.anti_sit_hum_valid(new_hum) then g.anti_sit_hook_hum(new_hum, new_char) end
+        end))
+        lib.spawn(keys.loop, "spawn", function()
+            while g.Not_Ever_Sitting == true do
+                g.Seat.enabled.set(false)
+                local cur_char = g.anti_sit_get_char()
+                local cur_hum = cur_char and g.anti_sit_get_hum(cur_char)
+                if g.anti_sit_char_valid(cur_char) and g.anti_sit_hum_valid(cur_hum) then
+                    g.anti_sit_eject_any(cur_char, cur_hum)
+                    if cur_hum.Sit or cur_hum.SeatPart then g.anti_sit_disable_nearby(cur_char) end
+                end
+                fw(0)
+            end
+            lib.disconnect(keys.loop)
+        end)
+    elseif toggle == false then
+        if not g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is not enabled!", 3); return end
+        g.Not_Ever_Sitting = false
+        g.anti_sit_spam_stop(false)
+        g.anti_sit_cleanup()
+        lib.disconnect(keys.loop)
+        fw(0.2)
+        g.Seat.enabled.set(true)
+        g.notify("Success", "Anti-Sit is now disabled.", 3)
+        pcall(function() g.Phone.show_notification("Success:", "Anti-Sit is now disabled.", "Normal") end)
+    end
+end
+
+local OrgDestroyHeight = Workspace.FallenPartsDestroyHeight
+g.anti_void = function(flag)
+    local key = "anti_void_stepped"
+    if flag == true then
+        if g.Anti_Void_Enabled_Bool then g.notify("Warning", "Flames Hub | Anti-Void is already enabled.", 3); return end
+        if lib.is_alive(key) then g.notify("Warning", "Flames Hub | Anti-Void is already enabled.", 3); return end
+        lib.connect(key, RunService.Stepped:Connect(function()
+            local root = HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer)
+            if root and root.Position.Y <= g.originalFPDH + 25 then root.AssemblyLinearVelocity = root.AssemblyLinearVelocity + Vector3.new(0, 300, 0) end
+        end))
+        g.Anti_Void_Enabled_Bool = true
+        if g.notify then g.notify("Success", "Flames Hub | Anti-Void V2 has been enabled.", 5) end
+    elseif flag == false then
+        if not g.Anti_Void_Enabled_Bool then g.notify("Warning", "Flames Hub | Anti-Void is not enabled.", 3); return end
+        Workspace.FallenPartsDestroyHeight = OrgDestroyHeight
+        lib.disconnect(key)
+        g.Anti_Void_Enabled_Bool = false
+        if g.notify then g.notify("Success", "Flames Hub | Anti-Void V2 has been disabled.", 5) end
+    end
+end
+
+g.VehicleDestroyer_Enabled = g.VehicleDestroyer_Enabled or false
+g.vehicle_parts_cache = g.vehicle_parts_cache or {}
+local _uid = 0
+local function make_key(prefix, inst) _uid = _uid + 1; return prefix .. "_" .. tostring(inst):gsub("[^%w]", "") .. "_" .. _uid end
+local function is_in_vehicle(obj, vehicle) return vehicle and obj and obj:IsDescendantOf(vehicle) end
+local function process_veh_part(part)
+    if not part:IsA("BasePart") then return end
+    if g.vehicle_parts_cache[part] then return end
+    local my_vehicle = g.get_vehicle()
+    if my_vehicle and is_in_vehicle(part, my_vehicle) then return end
+    part.CanCollide = false
+    g.vehicle_parts_cache[part] = true
+    local key = make_key("VehicleDestroyer_PartCleanup", part)
+    lib.connect(key, part.AncestryChanged:Connect(function()
+        if not part:IsDescendantOf(game) then g.vehicle_parts_cache[part] = nil; lib.disconnect(key) end
+    end))
+end
+
+local function process_veh_model(model)
+    if not model or not model.Parent then
+        local elapsed = 0
+        repeat task.wait(0.5); elapsed = elapsed + 0.5 until (model and model.Parent) or elapsed >= 10
+        if not model or not model.Parent then return end
+    end
+
+    for _, inst in ipairs(model:GetDescendants()) do if inst:IsA("BasePart") then process_veh_part(inst) end end
+    lib.connect(make_key("VehicleDestroyer_DescAdded", model), model.DescendantAdded:Connect(function(desc)
+        if not g.VehicleDestroyer_Enabled then return end
+        if desc:IsA("BasePart") then process_veh_part(desc) end
+    end))
+end
+
+local function setup_vehicles_folder(folder)
+    for _, child in ipairs(folder:GetChildren()) do
+        if child:IsA("Model") then
+            process_veh_model(child)
+        elseif child:IsA("BasePart") then
+            process_veh_part(child)
+        end
+    end
+
+    if lib.is_alive("VehicleDestroyer_ChildAdded") then lib.disconnect("VehicleDestroyer_ChildAdded") end
+    lib.connect("VehicleDestroyer_ChildAdded", folder.ChildAdded:Connect(function(child)
+        if not g.VehicleDestroyer_Enabled then return end
+        if child:IsA("Model") then
+            process_veh_model(child)
+        elseif child:IsA("BasePart") then
+            process_veh_part(child)
+        end
+    end))
+
+    if g.notify then g.notify("Success", "Flames Hub | Anti Vehicle Fling is now enabled.", 5) end
+end
+
+local function clear_all()
+    g.VehicleDestroyer_Enabled = false
+    table.clear(g.vehicle_parts_cache)
+    lib.cleanup_all()
+end
+
+g.anti_car_fling = function(state)
+    if state == true then
+        if g.VehicleDestroyer_Enabled then
+            if g.notify then g.notify("Warning", "Flames Hub | Anti Vehicle Fling is already enabled.", 5) end
+            return
+        end
+
+        g.VehicleDestroyer_Enabled = true
+        table.clear(g.vehicle_parts_cache)
+        local vehicles_folder = Workspace:FindFirstChild("Vehicles")
+        if vehicles_folder then setup_vehicles_folder(vehicles_folder) end
+        lib.connect("VehicleDestroyer_FolderWatch", Workspace.ChildAdded:Connect(function(child)
+            if not g.VehicleDestroyer_Enabled then return end
+            if child.Name == "Vehicles" and child:IsA("Folder") then
+                setup_vehicles_folder(child)
+            end
+        end))
+    elseif state == false then
+        if not g.VehicleDestroyer_Enabled then
+            if g.notify then g.notify("Warning", "Anti Vehicle Fling not enabled.", 5) end
+            return
+        end
+
+        clear_all()
+        if g.notify then g.notify("Success", "Anti Vehicle Fling disabled.", 5) end
+    end
+end
+
+local Emotes = {
+    griddy = {
+        129149402922241,
+        77017926307035,
+        106715239721951,
+        75519433871034,
+        71599151163683,
+        84423618364170
+    },
+    scenario = {103046131635200},
+    worm = {
+        132950274861655,
+        127882676467351,
+        77625642316480,
+        127068135887882,
+        102075861555461,
+    },
+    zen = {84943987730610, 76095183942765, 81184089862052, 89693047872266, 119227859593753, 123243642228406, 128477274737746, 102077334254005},
+    glitching = {131961970776128, 95208749251803, 107555663156717, 97629104004619, 132916125159592},
+    superman = {
+        134861929761233,
+        93202303625509,
+        75684443936987,
+        71498318840551,
+        107357050902519,
+        137759282507703,
+        113298527970213,
+    },
+    aura = {
+        121547391421211,
+        78755795767408,
+        88425531063616,
+        111426928948833,
+        111499780397123,
+        88553023837929,
+        120398163328092,
+        95412133796590,
+        132887675877488,
+        95483853291380,
+        70921452128720,
+        138869443549653,
+        139398539248787,
+        133648741119386,
+        130211190821898, -- supposed to be a matching emote, but I don't care.
+        116061178568954,
+        139010389792767,
+        80682104018373,
+        126292220920227,
+        104762088712460,
+        125436944152254,
+        85491240960235,
+        86617727183442,
+        135502214162191,
+        107282826166809,
+        107357050902519,
+        122430864477945,
+        115607505668069,
+        99436360152977,
+        84052327668385,
+        124573843932871,
+        83502723504906,
+        77605999050017,
+        121269961544903,
+        82740818250922,
+        116826272832592, -- like flippin sexy
+        116520353469867,
+        103040723950430,
+        111474274315212,
+        85452015445985,
+        124094170750791,
+        133995514450232,
+        119268981291283,
+        98189714319894,
+        102123532321843,
+        73723042388431,
+        83445140188306,
+        110511723808460,
+        127504816844209,
+        106383862917130,
+        119895570354822,
+        87952355078673, -- lowkey my favorite to use.
+        89740608652762,
+        138488768673643,
+        110077386833639,
+        89841968488285,
+        110559530726888,
+        125538647347467,
+        -- [[ all favorites below here. ]] --
+        133594786690861,
+        107231572255639,
+        88342628481682,
+        134633282441756, -- lowkey a favorite.
+        118621002438382,
+        114815620875713,
+        78068633604332,
+        107572993172129,
+        114939972688532,
+        95866865865101,
+        130095116338584,
+        85491240960235,
+        95413909467411,
+        73532860571147,
+        120349910050318,
+        133837116020009,
+    },
+    orangejustice = {
+        133160900449608,
+        110064349530772,
+        117638432093760,
+        76494145762351,
+        84419755287539,
+        98578127060782,
+    },
+    default = {
+        80877772569772,
+        99818263438846,
+        121094705979021,
+        128801735413980,
+        83559276301867,
+        100099256371667,
+    },
+    koto = {
+        91927498467600,
+        130655908439646,
+        108129969514208,
+        121962822800440,
+        105003458897417,
+    },
+    popular = {
+        71302743123422,
+    },
+    billybounce = {
+        126516908191316,
+        93450937830334,
+        131013364061967,
+        79167827943499,
+        117671570219174,
+    },
+    billyjean = {
+        98915045016286,
+        118867650282719,
+        124924265548892,
+    },
+    michaelmyers = {
+        114619890795549,
+        130952080730659,
+        102592510788385,
+        94386721940218,
+        129072747762246,
+        75064305822996, -- nice
+        119386568711840,
+        130952080730659,
+        99854735126388, -- lowkey chill lol
+        85547971879829,
+        90233857167220, -- chill
+        138936895286746,
+        98535647465049,
+        84288917893504,
+        92880905247755,
+        119501268589276,
+        120157815610637,
+        83876507034315, -- smooth
+    },
+    sturdy = {
+        122687759897103,
+        133826541787717,
+        85608190427964,
+        136037836393259,
+        113117373434389,
+    },
+    louisiana_jigg = {
+        75625820126017,
+        125646873823019,
+        107053470249601,
+    },
+    takethel = {
+        112884830175040,
+        73593666217037,
+        120292213172333,
+        133545170540942,
+        107451871815376,
+        82405492529515,
+        71490439912804,
+        113855231967763,
+    },
+    electroshuffle = {
+        102699471013529,
+        96426537876059,
+        140499299581464,
+        82438623948539,
+        105718839118743,
+        132194448573369,
+    },
+    laughitup = {
+        90599528248903,
+    },
+    reanimated = {
+        88624941199927,
+        112989413190899,
+    },
+    jabba = {
+        103538719480738,
+        81074563419184,
+        116936259925650,
+        91111622942605,
+        97502008524120,
+        78000690242935,
+        97263887198327,
+        126450121068943,
+    },
+    freaky = {
+        71014156366577, -- deleted
+        135404588651407, -- deleted
+    },
+    motion = {
+        116986761294290,
+    },
+    tuff = {
+        97505694413413,
+    },
+    needydance = {
+        73810609930655,
+        128404559301134,
+        85116004655341,
+        117694627966105,
+        111139266390945,
+        73823025897559,
+        120297764741811,
+        111539333518905,
+        75710785243393,
+        107014304867611,
+        89635826639063,
+        106512155105010,
+        88735301098763,
+        124478943965243,
+        97145353082007,
+        137707411881716,
+        83776375387511,
+        82335103855314,
+        84053160211641,
+        132729654521660,
+        83747628322104
+    },
+    michaeljackson = {
+        136661789802174, -- I fw this a ton bro lol.
+        114675249793699,
+        101839749225177, -- smooth
+        90568160524259, -- michael jackson floating?
+        140440735589603,
+        122773107025712,
+        123601584523368, -- clean moonwalk
+        74299469547363,
+        74729925285351,
+        104974397351883,
+        89131492194676,
+        75365447884173,
+        74191064962748,
+        132838372169509,
+        87183065958660 -- glide
+    }
+}
+wait(0.1)
+g.Emotes = Emotes -- needs to dynamically update, I'm not sure why in the hell I wouldn't make it that way.
+g.safeemote = function(emote_id)
+    local hum = g.Humanoid or Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer)
+    if not hum or not hum.Parent then
+        if g.notify then
+            g.notify("Error", "Humanoid missing or invalid.", 3)
+            return 
+        else
+            return 
+        end
+    end
+
+    local tries = 0
+    while not hum:IsDescendantOf(game) and tries < 30 do task.wait(0.1); tries += 1 end
+    if not hum:IsDescendantOf(game) then
+        if g.notify then
+            g.notify("Error", "Humanoid not fully initialized in DataModel.", 3)
+            return 
+        else
+            return 
+        end
+    end
+    hum:PlayEmoteAndGetAnimTrackById(emote_id)
+ end
+
+g.Aliases = {
+    ["orange justice"] = "orangejustice",
+    ["orange_justice"] = "orangejustice",
+    ["orangej"] = "orangejustice",
+    ["default dance"] = "default",
+    ["defaultdance"] = "default",
+    ["kotonai"] = "koto",
+    ["pop"] = "popular",
+    ["glitch"] = "glitching",
+    ["buggingout"] = "glitching",
+    ["glitchingout"] = "glitching",
+    ["glitched"] = "glitching",
+    ["vibrating"] = "glitching",
+    ["shaking"] = "glitching",
+    ["aurafarming"] = "aura",
+    ["aurafloating"] = "aura",
+    ["aurafloat"] = "aura",
+    ["aurafarm"] = "aura",
+    ["billyb"] = "billybounce",
+    ["billybouncing"] = "billybounce",
+    ["bbounce"] = "billybounce",
+    ["michaelmyer"] = "michaelmyers",
+    ["michaelbounce"] = "michaelmyers",
+    ["nysturdy"] = "sturdy",
+    ["newyorksturdy"] = "sturdy",
+    ["jiggy"] = "louisiana_jigg",
+    ["takel"] = "takethel",
+    ["takeanl"] = "takethel",
+    ["ldance"] = "takethel",
+    ["elecshuffle"] = "electroshuffle",
+    ["eshuffle"] = "electroshuffle",
+    ["reanimate"] = "reanimated",
+    ["donkeylaugh"] = "laughitup",
+    ["laughing"] = "laughitup",
+    ["fnlaugh"] = "laughitup",
+    ["fortnitelaugh"] = "laughitup",
+    ["sus"] = "freaky",
+    ["bang"] = "freaky",
+    ["suspicious"] = "freaky",
+    ["weird"] = "freaky",
+    ["hellamotion"] = "motion",
+    ["tuffdance"] = "tuff",
+    ["needy"] = "needydance",
+    ["needytwerk"] = "needydance",
+    ["needyshake"] = "needydance",
+    ["needy_twerk"] = "needydance",
+    ["michael_jackson"] = "michaeljackson",
+    ["moonwalk"] = "michaeljackson"
+} -- this also needs to be dynamic, leave it as such.
+wait(0.2)
+g.disable_emoting_from_broken_animation = function()
+    local Humanoid = g.Humanoid or Character:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer)
+    if not Humanoid or not Humanoid.Parent or not Humanoid:IsDescendantOf(game or Workspace) then
+        if g.notify then
+            g.notify("Error", "Humanoid not found, try resetting.", 3)
+            return 
+        else
+            return 
+        end
+    end
+
+    if g.Humanoid and g.Humanoid.Sit then pcall(function() g.Humanoid:ChangeState(3) end) end
+    pcall(function() for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do v:Stop() end end)
+    if g.Humanoid and g.Humanoid.Parent and g.Humanoid:IsDescendantOf(game) then
+        pcall(function() g.Humanoid.WalkSpeed = 0 end)
+        wait(0.3)
+        pcall(function() g.Humanoid:ChangeState(3) end)
+    end
+    wait(1.2)
+    if g.Is_Currently_Emoting then
+        g.Is_Currently_Emoting = false
+        g.Humanoid.WalkSpeed = 16
+    else
+        g.Humanoid.WalkSpeed = 16
+    end
+end
+
+g.disable_emoting = function()
+    local Humanoid = g.Humanoid or Character:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer)
+    if not Humanoid then
+        if g.notify then
+            g.notify("Error", "Humanoid not found, try resetting.", 5)
+            return 
+        else
+            return 
+        end
+    end
+
+    if g.Humanoid and g.Humanoid.Sit then pcall(function() g.Humanoid:ChangeState(3) end) end
+    pcall(function() for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do v:Stop() end end)
+    if g.Humanoid and g.Humanoid.Parent and g.Humanoid:IsDescendantOf(game) then
+        pcall(function() g.Humanoid.WalkSpeed = 0 end)
+        wait(0.3)
+        pcall(function() g.Humanoid:ChangeState(3) end)
+    end
+    wait(1.2)
+    if g.Is_Currently_Emoting then
+        g.Is_Currently_Emoting = false
+        g.Humanoid.WalkSpeed = 16
+    else
+        g.Humanoid.WalkSpeed = 16
+    end
+end
+
+g.safe_emote = function(emote_id)
+    while not g.Humanoid or not g.Humanoid:IsDescendantOf(game) do task.wait(0.1) end
+    local animator = g.Humanoid:FindFirstChildOfClass("Animator")
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = g.Humanoid
+    end
+
+    local resolved_track
+    local connection
+    connection = g.Humanoid.AnimationPlayed:Connect(function(track) resolved_track = track end)
+    task.wait()
+    connection:Disconnect()
+    if typeof(resolved_track) ~= "Instance" or not resolved_track:IsA("AnimationTrack") then
+        if g.notify then
+            if g.disable_emoting_script then
+                pcall(function() g.disable_emoting_from_broken_animation() end)
+            end
+            g.notify("Error", "Could not resolve Emote animation, try again.", 3)
+            return 
+        else
+            warn("Could not resolve Emote animation, try again.")
+            return 
+        end
+    end
+
+    local animObject = resolved_track.Animation
+    if not animObject or not animObject.AnimationId then
+        resolved_track:Stop()
+        return
+    end
+
+    local internal_id = animObject.AnimationId
+    resolved_track:Stop()
+    for _, v in ipairs(g.Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
+    local new_anim = Instance.new("Animation")
+    new_anim.AnimationId = internal_id
+    local new_track = animator:LoadAnimation(new_anim)
+    new_anim:Destroy()
+    new_track.Priority = Enum.AnimationPriority.Movement
+    new_track.Looped = true
+    new_track:Play()
+    g.Is_Currently_Emoting = true
+    task.defer(function()
+        new_track.Stopped:Wait()
+        g.Is_Currently_Emoting = false
+    end)
+end
+
+g.playemote = function(emote_id)
+    if g.Is_Currently_Emoting then
+        for _, v in ipairs(g.Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
+        g.Is_Currently_Emoting = false
+    end
+
+    task.spawn(function() g.safe_emote(emote_id) end)
+end
+
+g.do_emote = function(input)
+    if not g.Humanoid or not g.Humanoid.Parent then
+        if g.notify then
+            g.notify("Error", "Humanoid missing, reset and try again!", 3)
+            return 
+        else
+            return 
+        end
+    end
+
+    local key = input:lower():gsub("%s+", "")
+    key = g.Aliases[key] or key
+    local list = g.Emotes[key]
+    if not list then
+        if g.notify then
+            g.notify("Error", "Unknown emote: "..tostring(key), 3)
+            return 
+        else
+            return 
+        end
+    end
+
+    local id = list[math.random(1, #list)]
+    g.playemote(id)
+end
+
+g.fetch_emotes = function(keyword, count)
+    count = count or 25
+    local params = CatalogSearchParams.new()
+    params.SearchKeyword = keyword or ""
+    params.CategoryFilter = Enum.CatalogCategoryFilter.None
+    params.SalesTypeFilter = Enum.SalesTypeFilter.All
+    params.AssetTypes = { Enum.AvatarAssetType.EmoteAnimation }
+    params.IncludeOffSale = true
+    params.SortType = Enum.CatalogSortType.Relevance
+    params.Limit = 10
+
+    local ok, pages = pcall(function() return avatar_editor:SearchCatalog(params) end)
+    if not ok or not pages then
+        warn("fetch failed")
+        return {}
+    end
+
+    local results = {}
+    while #results < count do
+        local ok2, page = pcall(function() return pages:GetCurrentPage() end)
+        if not ok2 or not page then break end
+        for _, item in ipairs(page) do
+            table.insert(results, {
+                id       = item.Id,
+                asset_id = item.AssetId or item.Id,
+                name     = item.Name or "Unknown",
+            })
+            if #results >= count then break end
+        end
+
+        if pages.IsFinished or #results >= count then break end
+        local ok3 = pcall(function() pages:AdvanceToNextPageAsync() end)
+        if not ok3 then break end
+    end
+
+    return results
+end
+
+g.emotes = g.fetch_emotes("needy", 25)
+g.emote_list = g.emotes
+g.play_random_emote = function()
+    if #g.emotes == 0 then g.notify("Warning", "No emotes loaded.", 3); return end
+    local emote = g.emotes[math.random(1, #g.emotes)]
+    g.playemote(emote.asset_id)
+end
+
+g.play_emote_by_index = function(index)
+    local emote = g.emotes[index]
+    if not emote then g.notify("Error", "No emote at index: "..tostring(index), 5); return end
+    g.playemote(emote.asset_id)
+end
+wait(0.1)
 g.Keybind_Input_Disabled_For_Mini_Game = g.Keybind_Input_Disabled_For_Mini_Game or false
 g.SideGlitch_Enabled = g.SideGlitch_Enabled or true
 g.SideGlitch_Speed = g.SideGlitch_Speed or 5
@@ -70,65 +12187,10 @@ g.colors = g.colors or {
     Color3.fromRGB(255,155,172),
     Color3.fromRGB(128,0,128),
 }
-g.LocalPlayer = g.LocalPlayer or localPlayer
-if not In_Studio then
-    if not g.GlobalEnvironmentFramework_Initialized then
-        loadstring(g.http_get("https://pastefy.app/MAylpl1S/raw"))()
-        wait(0.1)
-        g.GlobalEnvironmentFramework_Initialized = true
-    end
-end
+g.LocalPlayer = localPlayer
 wait(0.25)
 if not g.LifeTogether_Actual_Flames_Hub_Running_Functioning_Currently_On_Client then if g.notify and typeof(g.notify) == "function" then g.notify("Success", "Got LocalPlayer: "..tostring(g.LocalPlayer), 5) end end
--- [[     SERVICES / DEFINITIONS     ]] --
-local has_gethui = (typeof(gethui) == "function") or (typeof(g.gethui) == "function")
-local has_gethidden = (typeof(get_hidden_gui) == "function") or (typeof(g.get_hidden_gui) == "function")
-local RunService = cloneref and cloneref(game:GetService("RunService")) or game:GetService("RunService")
-local CoreGui = g.CoreGui or cloneref and cloneref(game:GetService("CoreGui")) or game:GetService("CoreGui")
-local Workspace = g.Workspace or cloneref and cloneref(game:GetService("Workspace")) or game:GetService("Workspace")
-local RobloxReplicatedStorage = g.RobloxReplicatedStorage or cloneref and cloneref(game:GetService("RobloxReplicatedStorage")) or game:GetService("RobloxReplicatedStorage")
-local ReplicatedStorage = g.ReplicatedStorage or cloneref and cloneref(game:GetService("ReplicatedStorage")) or game:GetService("ReplicatedStorage")
-local HttpService = g.HttpService or cloneref and cloneref(game:GetService("HttpService")) or game:GetService("HttpService")
-local LocalPlayer = g.LocalPlayer or Players.LocalPlayer
-local UserInputService = g.UserInputService or cloneref and cloneref(game:GetService("UserInputService")) or game:GetService("UserInputService")
-local TweenService = g.TweenService or cloneref and cloneref(game:GetService("TweenService")) or game:GetService("TweenService")
-local Debris = g.Debris or cloneref and cloneref(game:GetService("Debris")) or game:GetService("Debris")
-local Chat = g.Chat or cloneref and cloneref(game:GetService("Chat")) or game:GetService("Chat")
-local me = LocalPlayer or speaker or g.LocalPlayer or Players.LocalPlayer
-local plr = me
-local TextChatService = g.TextChatService or cloneref and cloneref(game:GetService("TextChatService")) or game:GetService("TextChatService")
-local Lighting = g.Lighting or cloneref and cloneref(game:GetService("Lighting")) or game:GetService("Lighting")
-local lighting = Lighting
-local work = Workspace
-local player_gui = g.PlayerGui or LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:FindFirstChildWhichIsA("PlayerGui")
-local uis = UserInputService
-local UIS = uis
-local ts  = TweenService
-local rs  = RunService
-local IsMobile = UserInputService.TouchEnabled
-local http = HttpService
-if not has_gethui and not has_gethidden and not g.roblox_hidden_gui_location then
-    if In_Studio then
-        g.roblox_hidden_gui_location = player_gui
-    else
-        for _, v in ipairs(CoreGui:GetChildren()) do
-            if v:IsA("ScreenGui") and v.Name == "RobloxGui" then
-                g.roblox_hidden_gui_location = v
-                break
-            end
-        end
-    end
-    local function resolve_gui()
-        if In_Studio then return player_gui end
-        if g.roblox_hidden_gui_location and g.roblox_hidden_gui_location.Parent and g.roblox_hidden_gui_location:IsA("ScreenGui") then return g.roblox_hidden_gui_location end
-        return CoreGui
-    end
-    g.get_hui = resolve_gui
-    g.get_hidden_gui = resolve_gui
-end
-
-local verify_file = "is_verified_in_Flames_Hub.txt"
-local Insert = table.insert
+g.verify_file = "is_verified_in_Flames_Hub.txt"
 -- [[ for the Command Handler, because it can check if there is a number in a string (like a command you send). ]] -- 
 g.Is_Integer_In_Str = g.Is_Integer_In_Str or function(str)
     if type(str) == "number" then return str % 1 == 0 end
@@ -186,7 +12248,7 @@ g.safeSet = g.safeSet or function(inst, prop, val)
     if inst and g.hasProp(inst, prop) then g.setProperty(inst, prop, val) end
 end
 
-local locale_ids = {
+g.locale_ids = {
     "en-us", "en-gb", "en-au", "en-ca", "en-za", "en-nz", "en-ie",
     "pt-br", "pt-pt",
     "es-es", "es-mx", "es-ar", "es-co", "es-cl", "es-pe", "es-ve",
@@ -220,7 +12282,7 @@ local locale_ids = {
     "ar-sa",
 }
 
-local matrix_ids = {
+g.matrix_ids = {
     "1865-6-19-matrix",
     "1923-4-7-matrix",
     "1947-8-15-matrix",
@@ -273,7 +12335,7 @@ local matrix_ids = {
     "2025-1-1-matrix",
 }
 
-local spoofed_platforms = {
+g.spoofed_platforms = {
     "Adopt Me!",
     "Brookhaven RP",
     "Blox Fruits",
@@ -326,21 +12388,21 @@ local spoofed_platforms = {
     "Survive the Killer",
 }
 
-local function isVerified()
+g.isVerified = function()
     if not isfile then return false end
-    if not isfile(verify_file) then return false end
-    local content = readfile(verify_file)
+    if not isfile(g.verify_file) then return false end
+    local content = readfile(g.verify_file)
     return type(content) == "string" and content:lower():find("true") ~= nil
 end
 
-local function setVerified()
+g.setVerified = function()
     if In_Studio then return true end
-    if typeof(writefile) ~= "function" or type(verify_file) ~= "string" then return false end
-    local ok = pcall(writefile, verify_file, "true")
+    if typeof(writefile) ~= "function" or type(g.verify_file) ~= "string" then return false end
+    local ok = pcall(writefile, g.verify_file, "true")
     return ok
 end
 
-local function waitForGuiGone()
+g.waitForGuiGone = function()
     local container = CoreGui
     if In_Studio then
         container = player_gui or speaker:FindFirstChildOfClass("PlayerGui")
@@ -361,23 +12423,11 @@ g.disabled_global_value_correctly = g.disabled_global_value_correctly or functio
 end
 
 g.LifeTogether_Actual_Flames_Hub_Running_Functioning_Currently_On_Client = true
-local userid = localPlayer.UserId
-local lib = g.FlamesLibrary
-g.lib = g.FlamesLibrary -- necessary for some reason.
-local lib_attempts = 0
-local lib_max_attempts = 15
-while (not lib or type(lib) ~= "table") and lib_attempts < lib_max_attempts do
-    task.wait(0.5)
-    lib_attempts = lib_attempts + 1
-    lib = g.FlamesLibrary
-end
-
-if not lib or type(lib) ~= "table" then
-    if g.notify and typeof(g.notify) == "function" then g.notify("Error", "FlamesLibrary failed to load, the system cannot continue without it.", 15) else warn("FlamesLibrary failed to load, the system cannot continue without it.") end
-    return
-end
-
-local function mask_unique_id(id)
+g.userid = LocalPlayer.UserId
+g.lib = FlamesLibrary
+g.lib_attempts = 0
+g.lib_max_attempts = 15
+g.mask_unique_id = function(id)
     if not id then return nil end
     local parts = string.split(id, "-")
     local out = {}
@@ -393,7 +12443,7 @@ end
 
 function create_flames_hub_unique_id(target_user_id)
     local file_name = "flames_hub_unique_ID.txt"
-    if userid ~= target_user_id then return nil end
+    if g.userid ~= target_user_id then return nil end
     if In_Studio then
         g.flames_hub_unique_id = g.flames_hub_unique_id or HttpService:GenerateGUID(false)
         return g.flames_hub_unique_id
@@ -420,10 +12470,9 @@ end
 
 function get_masked_flames_hub_unique_id()
     local raw = get_flames_hub_unique_id()
-    return mask_unique_id(raw)
+    return g.mask_unique_id(raw)
 end
 
-local FlamesLibrary = g.lib or g.FlamesLibrary
 --local ws_connect = (syn and syn.websocket and syn.websocket.connect) or (WebSocket and WebSocket.connect) or (websocket and websocket.connect)
 --local http_req = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
 g.will_tag = function(text)
@@ -477,22 +12526,23 @@ end
 create_flames_hub_unique_id(Players.LocalPlayer.UserId)
 wait(0.3)
 --local flames_unique_server_ID = get_flames_hub_unique_id()
-local masked_flames_hub_server_ID = get_masked_flames_hub_unique_id()
-local Lib = g.FlamesLibrary
-g.masked_flames_hub_server_ID = masked_flames_hub_server_ID
+g.masked_flames_hub_server_ID = get_masked_flames_hub_unique_id()
+g.masked_flames_hub_server_ID = g.masked_flames_hub_server_ID
 wait(0.1)
-if not isVerified() then
+if not g.isVerified() then
     if g.notify then g.notify("Warning", "Please complete this one time verification to boot into Flames Hub | Script Hub!", 30) end
     g.Memory_Mini_Game_GUI()
-    waitForGuiGone()
-    setVerified()
-    if g.notify then
+    g.waitForGuiGone()
+    g.setVerified()
+    if g.notify and typeof(g.notify) == "function" then
         g.notify("Success", "You have been verified in Flames Hub successfully.", 15)
-        g.notify("Success", "Your special Flames Hub GUID: "..tostring(masked_flames_hub_server_ID), 11)
+        g.notify("Success", "Your special Flames Hub GUID: "..tostring(g.masked_flames_hub_server_ID), 11)
+    else
+        print("You have been verified in Flames Hub successfully, GUID not displayed (console).")
     end
 else
     if g.notify then g.notify("Success", "We have verified you in our system | has already completed verification.", 20) end
-    if g.notify then g.notify("Success", "Your special Flames Hub GUID: "..tostring(masked_flames_hub_server_ID), 10) end
+    if g.notify then g.notify("Success", "Your special Flames Hub GUID: "..tostring(g.masked_flames_hub_server_ID), 10) end
 end
 wait(0.1)
 g.safe_wrapper = g.safe_wrapper or function(service)
@@ -505,9 +12555,8 @@ end
 
 --local replicate_sig_func = replicatesignal or replicate_signal or DeltaSignal
 --local set_hid_func = sethiddenproperty or set_hidden_property or set_hidden_prop or sethiddenprop
-g.originalIO = g.originalIO or {}
-g.spectateConns = g.spectateConns or {}
-local fw = lib.wait
+g.originalIO = {}
+g.spectateConns = {}
 --local name = "administrator_watcher_conn_Flames_Hub"
 g.originalIO.ensureCam = function(spectate_target)
     if not spectate_target then return end
@@ -527,14 +12576,14 @@ g.originalIO.hookCameraGuard = function(spectate_target)
     end
     wait(0.25)
     if g.isProperty(cam, "CameraSubject") ~= nil then
-        g.spectateConns.cam = g.FlamesLibrary.connect("spectate_cam", cam:GetPropertyChangedSignal("CameraSubject"):Connect(function()
+        g.spectateConns.cam = FlamesLibrary.connect("spectate_cam", cam:GetPropertyChangedSignal("CameraSubject"):Connect(function()
             if not spectate_target then return end
             g.originalIO.ensureCam()
         end))
     end
 
     if not g.spectateConns.camW and g.isProperty(workspace, "CurrentCamera") ~= nil then
-        g.spectateConns.camW = g.FlamesLibrary.connect("spectate_camW", workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        g.spectateConns.camW = FlamesLibrary.connect("spectate_camW", workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
             if not spectate_target then return end
             g.originalIO.hookCameraGuard()
             g.originalIO.ensureCam()
@@ -611,119 +12660,10 @@ end
 
 g.input_to_String = g.input_to_String or function(input_value) return typeof(input_value) == "string" and input_value or tostring(input_value) end
 if g.notify and typeof(g.notify) == "function" then g.notify("Info", "Booting up Life Together RP Hub, please wait a few moments while we initialize everything...", 8) end
-g.service_cache = g.service_cache or {}
 g.Sound_ID_Windows = g.Sound_ID_Windows or "rbxassetid://8183296024"
 g.Sound_ID_iPhone = g.Sound_ID_iPhone or "rbxassetid://73722479618078"
 g.Sound_ID_Android = g.Sound_ID_Android or "rbxassetid://17582299860"
 g.Sound_ID_Universal = g.Sound_ID_Universal or "rbxassetid://18595195017"
-local aliases = {
-    rs = "ReplicatedStorage",
-    rf = "ReplicatedFirst",
-    ws = "Workspace",
-    works = "Workspace",
-    player = "Players",
-    plr = "Players",
-    plrs = "Players",
-    ts = "TweenService",
-    uis = "UserInputService"
-}
-
-local virtuals = {
-    lp = true,
-    localplayer = true,
-    localplr = true
-}
-
-local function resolve_service(input)
-    if not input then return nil end
-    local lowered = tostring(input):lower()
-    if aliases[lowered] then return aliases[lowered] end
-    local children = game:GetChildren()
-
-    for _, svc in ipairs(children) do
-        if svc.Name:lower() == lowered then
-            return svc.Name
-        end
-    end
-
-    for _, svc in ipairs(children) do
-        if svc.Name:lower():find(lowered, 1, true) then
-            return svc.Name
-        end
-    end
-
-    local best_name
-    local best_score = math.huge
-
-    for _, svc in ipairs(children) do
-        local score = g.levenshtein(lowered, svc.Name:lower())
-        if score < best_score then
-            best_score = score
-            best_name = svc.Name
-        end
-    end
-
-    if best_score <= 4 then
-        return best_name
-    end
-
-    return nil
-end
-
-local function fetch_value(name)
-    if not name then return nil end
-    local lowered = tostring(name):lower()
-    if virtuals[lowered] then
-        local ok, speaker = pcall(function()
-            local Players = g.service_cache["Players"] or (Players)
-            return Players.LocalPlayer
-        end)
-        if not ok or not speaker then return nil end
-        return lowered, speaker
-    end
-
-    local resolved = resolve_service(name)
-    if not resolved then return nil end
-    local ok, svc = pcall(function()
-        local service = game:GetService(resolved)
-        if cloneref and typeof(cloneref) == "function" then return cloneref(service) end
-        return service
-    end)
-    if not ok or not svc then return nil end
-    return resolved, svc
-end
-
--- [[ Ultra proper checking my friends. ]] --
-if setmetatable and getmetatable and rawget and rawset and typeof(setmetatable) == "function" and typeof(getmetatable) == "function" and typeof(rawget) == "function" and typeof(rawset) == "function" then
-    if not getmetatable(g.service_cache) then
-        setmetatable(g.service_cache, {
-            __index = function(self, key)
-                local existing = rawget(self, key)
-                if existing then return existing end
-                local resolved_key, value = fetch_value(key)
-                if not value then return nil end
-                rawset(self, key, value)
-                if resolved_key and resolved_key ~= key then rawset(self, resolved_key, value) end
-                return value
-            end
-        })
-    end
-
-    g.safe_wrapper = function(name)
-        if not name then return nil end
-        return g.service_cache[name]
-    end
-else
-    g.safe_wrapper = function(name)
-        if not name then return nil end
-        if g.service_cache[name] then return g.service_cache[name] end
-        local resolved_key, value = fetch_value(name)
-        if not value then return nil end
-        g.service_cache[name] = value
-        if resolved_key and resolved_key ~= name then g.service_cache[resolved_key] = value end
-        return value
-    end
-end
 wait(0.2)
 g.type = typeof or type
 g.string_contains_plain = g.string_contains_plain or function(source, needle)
@@ -734,7 +12674,7 @@ end
 g.load_youtube_music_player_func = g.load_youtube_music_player_func or function()
     if g.You_Tube_Music_Player_Loaded then return g.notify("Warning", "YouTube Music Player is already loaded.", 5) end
     g.You_Tube_Music_Player_Loaded = true
-    loadstring(g.http_get("https://raw.githubusercontent.com/Dan41/Roblox-Scripts/refs/heads/main/Youtube%20Music%20Player/YoutubeMusicPlayer.lua"))()
+    loadstring(http_get("https://raw.githubusercontent.com/Dan41/Roblox-Scripts/refs/heads/main/Youtube%20Music%20Player/YoutubeMusicPlayer.lua"))()
     local asset_id = "76673896881913"
     local target_image = "rbxassetid://" .. asset_id
     task.spawn(function()
@@ -784,33 +12724,21 @@ g.load_youtube_music_player_func = g.load_youtube_music_player_func or function(
 end
 
 if g.notify then g.notify("Info", "One moment, we're initializing basic services...", 5) end
-local executor_string = nil
-local function executor_contains(substr)
-    if type(executor_string) ~= "string" then return false end
-    return string.find(string.lower(executor_string), string.lower(substr), 1, true) ~= nil
+g.executor_string = nil
+g.executor_contains = function(substr)
+    if type(g.executor_string) ~= "string" then return false end
+    return string.find(string.lower(g.executor_string), string.lower(substr), 1, true) ~= nil
 end
 
-local function retrieve_executor()
-    local name
-    if identifyexecutor then name = identifyexecutor() end
-    return { Name = name or "Unknown Executor" }
-end
-
-local function identify_executor()
+g.identify_executor = function()
     local executorinfo = retrieve_executor()
     return tostring(executorinfo.Name)
 end
 
-executor_string = identify_executor()
-function low_level_executor()
-    if executor_contains("solara") then return true end
-    if executor_contains("jjsploit") then return true end
-    if executor_contains("xeno") then return true end
-    return false
-end
-wait(0.1)
-local are_we_low_level = low_level_executor()
-if are_we_low_level == true then g.notify("Error", "Your executor cannot run this script, it requires a better executor like: Potassium, Volt, Wave, Delta etc, we apologize!", 60); return end
+g.executor_string = g.identify_executor()
+task.wait(0.1)
+g.are_we_low_level = low_level_executor()
+if g.are_we_low_level == true then g.notify("Error", "Your executor cannot run this script, it requires a better executor like: Potassium, Volt, Wave, Delta etc, we apologize!", 60); return end
 g.randomString = g.randomString or function()
     local length = math.random(10,20)
     local array = {}
@@ -860,46 +12788,47 @@ end
 
 if not g.dragify then
     do
-        local active_frame     = nil
-        local active_drag_start = nil
-        local active_start_pos  = nil
-        local last_input_pos    = nil
-        local active_tween      = nil
-        local GLOBAL_KEY = "dragify_global"
-        local TWEEN_INFO = TweenInfo.new(0.05, Enum.EasingStyle.Linear)
-        local MIN_DELTA  = 2
-        local function cancel_tween()
-            if active_tween then
-                pcall(function() active_tween:Cancel() end)
-                active_tween = nil
+        g.active_frame      = nil
+        g.active_drag_start = nil
+        g.active_start_pos  = nil
+        g.last_input_pos    = nil
+        g.active_tween      = nil
+        g.GLOBAL_KEY        = "dragify_global"
+        g.TWEEN_INFO        = TweenInfo.new(0.05, Enum.EasingStyle.Linear)
+        g.MIN_DELTA         = 2
+
+        g.cancel_tween = function()
+            if g.active_tween then
+                pcall(function() g.active_tween:Cancel() end)
+                g.active_tween = nil
             end
         end
 
-        local function stop_drag()
-            active_frame      = nil
-            active_drag_start = nil
-            active_start_pos  = nil
-            last_input_pos    = nil
-            cancel_tween()
+        g.stop_drag = function()
+            g.active_frame      = nil
+            g.active_drag_start = nil
+            g.active_start_pos  = nil
+            g.last_input_pos    = nil
+            g.cancel_tween()
         end
 
-        local function frame_valid(f)
+        g.frame_valid = function(f)
             local ok, res = pcall(function()
                 return f and f.Parent and f:IsDescendantOf(game)
             end)
             return ok and res
         end
 
-        g.FlamesLibrary.connect(GLOBAL_KEY .. "_heartbeat", rs.Heartbeat:Connect(function()
-            if not active_frame or not last_input_pos then return end
-            if not frame_valid(active_frame) then
-                stop_drag()
+        FlamesLibrary.connect(g.GLOBAL_KEY .. "_heartbeat", rs.Heartbeat:Connect(function()
+            if not g.active_frame or not g.last_input_pos then return end
+            if not g.frame_valid(g.active_frame) then
+                g.stop_drag()
                 return
             end
 
-            local delta = last_input_pos - active_drag_start
-            if delta.Magnitude < MIN_DELTA then return end
-            local sp  = active_start_pos
+            local delta = g.last_input_pos - g.active_drag_start
+            if delta.Magnitude < g.MIN_DELTA then return end
+            local sp  = g.active_start_pos
             local pos = UDim2.new(
                 sp.X.Scale,
                 sp.X.Offset + delta.X,
@@ -907,23 +12836,23 @@ if not g.dragify then
                 sp.Y.Offset + delta.Y
             )
 
-            cancel_tween()
-            active_tween = ts:Create(active_frame, TWEEN_INFO, { Position = pos })
-            active_tween:Play()
+            g.cancel_tween()
+            g.active_tween = ts:Create(g.active_frame, g.TWEEN_INFO, { Position = pos })
+            g.active_tween:Play()
         end))
 
-        g.FlamesLibrary.connect(GLOBAL_KEY .. "_changed", uis.InputChanged:Connect(function(input)
-            if not active_frame then return end
+        FlamesLibrary.connect(g.GLOBAL_KEY .. "_changed", uis.InputChanged:Connect(function(input)
+            if not g.active_frame then return end
             if input.UserInputType == Enum.UserInputType.MouseMovement
             or input.UserInputType == Enum.UserInputType.Touch then
-                last_input_pos = input.Position
+                g.last_input_pos = input.Position
             end
         end))
 
-        g.FlamesLibrary.connect(GLOBAL_KEY .. "_ended", uis.InputEnded:Connect(function(input)
+        FlamesLibrary.connect(g.GLOBAL_KEY .. "_ended", uis.InputEnded:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
-                stop_drag()
+                g.stop_drag()
             end
         end))
 
@@ -931,32 +12860,32 @@ if not g.dragify then
             if not frame then return end
             task.spawn(function()
                 local waited = 0
-                while not frame_valid(frame) do
+                while not g.frame_valid(frame) do
                     task.wait(0.1)
                     waited = waited + 0.1
                     if waited >= 10 then return end
                 end
 
                 local frame_key = "dragify_" .. tostring(frame:GetDebugId())
-                g.FlamesLibrary.connect(frame_key .. "_began", frame.InputBegan:Connect(function(input)
-                    if not frame_valid(frame) then return end
+                FlamesLibrary.connect(frame_key .. "_began", frame.InputBegan:Connect(function(input)
+                    if not g.frame_valid(frame) then return end
                     if uis:GetFocusedTextBox() then return end
                     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                        if active_frame and active_frame ~= frame then
-                            stop_drag()
+                        if g.active_frame and g.active_frame ~= frame then
+                            g.stop_drag()
                         end
-                        active_frame      = frame
-                        active_drag_start = input.Position
-                        active_start_pos  = frame.Position
-                        last_input_pos    = input.Position
+                        g.active_frame      = frame
+                        g.active_drag_start = input.Position
+                        g.active_start_pos  = frame.Position
+                        g.last_input_pos    = input.Position
                     end
                 end))
 
-                g.FlamesLibrary.connect(frame_key .. "_ancestry", frame.AncestryChanged:Connect(function(_, parent)
+                FlamesLibrary.connect(frame_key .. "_ancestry", frame.AncestryChanged:Connect(function(_, parent)
                     if not parent then
-                        if active_frame == frame then stop_drag() end
-                        g.FlamesLibrary.disconnect(frame_key .. "_began")
-                        g.FlamesLibrary.disconnect(frame_key .. "_ancestry")
+                        if g.active_frame == frame then g.stop_drag() end
+                        FlamesLibrary.disconnect(frame_key .. "_began")
+                        FlamesLibrary.disconnect(frame_key .. "_ancestry")
                     end
                 end))
             end)
@@ -964,9 +12893,8 @@ if not g.dragify then
     end
 end
 
-local http_requesting = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
-g.http_requesting = g.http_requesting or http_requesting
-local function normalize_response(res)
+g.http_requesting = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
+g.normalize_response = function(res)
    local status = res.StatusCode or res.statusCode or res.status or res.Status
    local body = res.Body or res.body or res.Response or res.response or ""
    return status, body
@@ -975,9 +12903,9 @@ end
 g.try_load = g.try_load or function(urls)
     for i = 1, #urls do
         local url = urls[i]
-        local ok, res = pcall(function() return http_requesting({ Url = url, Method = "GET" }) end)
+        local ok, res = pcall(function() return g.http_requesting({ Url = url, Method = "GET" }) end)
         if ok and res then
-            local status, body = normalize_response(res)
+            local status, body = g.normalize_response(res)
             if status == 200 and body ~= "" and not tostring(body):find("404: Not Found") then
                 local f, err = loadstring(body)
                 if f then
@@ -996,21 +12924,21 @@ g.try_load = g.try_load or function(urls)
     return { failed = true, status = "no-response", url = urls[#urls] }
 end
 
-local GITHUB   = "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/main/"
-local GITLAB   = "https://gitlab.com/flames2431233/Starter/-/raw/main/"
-local CODEBERG = "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/"
-local function mirror(path, paste_a, paste_b)
+g.GITHUB   = "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/main/"
+g.GITLAB   = "https://gitlab.com/flames2431233/Starter/-/raw/main/"
+g.CODEBERG = "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/"
+g.mirror = function(path, paste_a, paste_b)
     return {
-        GITHUB   .. path,
-        GITLAB   .. path .. "?ref_type=heads",
-        CODEBERG .. path,
+        g.GITHUB   .. path,
+        g.GITLAB   .. path .. "?ref_type=heads",
+        g.CODEBERG .. path,
         paste_a,
         paste_b,
     }
 end
 
 -- [[ you can use these, or you can modify the source code from each one and upload it to your own GitHub. ]] --
-local github_urls = {
+g.github_urls = {
     GlobalEnv_Framework = {
         "https://gitlab.com/flames2431233/Starter/-/raw/main/Assets/Global_Environment.lua?ref_type=heads"
     },
@@ -1023,72 +12951,786 @@ local github_urls = {
 }
 
 -- [[ you can use these, or you can change them into your own if you want, but if GitHub goes down, they'll work for you, unless somehow GitHub, Pastebin AND Pastefy are down. ]] --
-local fallback_urls = {
-    GlobalEnv_Framework = mirror(
+g.fallback_urls = {
+    GlobalEnv_Framework = g.mirror(
         "Assets/Global_Environment.lua",
         "https://pastebin.com/raw/T25mDhBZ",
         "https://pastefy.app/MAylpl1S/raw"
     ),
-    Functions_API_LifeTogether = mirror(
+    Functions_API_LifeTogether = g.mirror(
         "Life_Together_Framework/Life_Together_Functions_API.lua",
         "https://pastebin.com/raw/ksfZM2C4",
         "https://pastefy.app/kQzNQxn0/raw"
     ),
-    Life_Together_Network = mirror(
+    Life_Together_Network = g.mirror(
         "Life_Together_Framework/Life_Together_Network.lua",
         "https://pastebin.com/raw/GiEmv8Qf",
         "https://pastefy.app/FT5eU1HK/raw"
     ),
-    LifeTogether_Anti_Staff = mirror(
+    LifeTogether_Anti_Staff = g.mirror(
         "Life_Together_Framework/LifeTogether_Anti_Staff.lua",
         "https://pastebin.com/raw/UiQfWWwY",
         "https://pastefy.app/Se7QQ0KH/raw"
     ),
-    Vehicle_Mapper = mirror(
+    Vehicle_Mapper = g.mirror(
         "Extra/Vehicle_Mapper.lua",
         "https://pastebin.com/raw/PqLNjqSs",
         "https://pastefy.app/BuZybou2/raw"
     ),
-    LifeTogether_Framework_Base_1 = mirror(
+    LifeTogether_Framework_Base_1 = g.mirror(
         "Life_Together_Framework/LifeTogether_Framework_Base_1.lua",
         "https://pastebin.com/raw/Pq9cUCXi",
         "https://pastefy.app/UgnGF0pZ/raw"
     ),
-    LifeTogether_Framework_Base_2 = mirror(
+    LifeTogether_Framework_Base_2 = g.mirror(
         "Life_Together_Framework/LifeTogether_Framework_Base_2.lua",
         "https://pastebin.com/raw/KR05npwT",
         "https://pastefy.app/sjjbUhBl/raw"
     ),
-    Life_Together_Admin = mirror(
+    Life_Together_Admin = g.mirror(
         "Life_Together_Framework/Life_Together_Admin.lua",
         "https://pastebin.com/raw/azPSzEjH",
         "https://pastefy.app/SiDMhe47/raw"
     ),
-    grab_file_performance = mirror(
+    grab_file_performance = g.mirror(
         "Assets/grab_file_performance.lua",
         "https://pastebin.com/raw/DuG2RmjF",
         "https://pastefy.app/nq0BT17K/raw"
-    ),
-    Configuration_API = mirror(
-        "Assets/Configuration_API.lua",
-        "https://pastebin.com/raw/9qkZEvjw",
-        "https://pastefy.app/JPSCgeB4/raw"
     )
 }
+wait(0.25)
+g.debug_ext = (debug :: any)
+g.is_mob_device = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+g.config_path = "Flames_Admin_Config.json"
+g.default_config = {
+    Enrolled = "disabled",
+    RainbowVehicle = "disabled",
+    RainbowPhone = "disabled",
+    AntiCarFling = "disabled",
+    AntiFling = "disabled",
+    AntiVoid = "disabled",
+    NoClip = "disabled",
+    NoSit = "disabled",
+    AntiOutfitStealer = "disabled",
+    JobSpammer = "disabled"
+}
+
+g.Modules = g.get_or_set("Modules", ReplicatedStorage:FindFirstChild("Modules"))
+g.Core = g.get_or_set("Core", g.Modules and g.Modules:FindFirstChild("Core"))
+g.Game_Folder = g.get_or_set("Game_Folder", g.Modules and g.Modules:FindFirstChild("Game"))
+g.InvisibleMode = g.get_or_set("InvisibleMode", g.Game_Folder and require(g.Game_Folder:FindFirstChild("InvisibleMode")))
+g.CharacterBillboardGui = g.get_or_set("CharacterBillboardGui", g.Game_Folder and require(g.Game_Folder:FindFirstChild("CharacterBillboardGui")))
+g.PlotMarker = g.get_or_set("PlotMarker", g.Game_Folder and require(g.Game_Folder:FindFirstChild("PlotMarker")))
+g.Data = g.get_or_set("Data", g.Core and require(g.Core:FindFirstChild("Data")))
+g.Phone_Module = g.get_or_set("Phone_Module", g.Game_Folder and g.Game_Folder:FindFirstChild("Phone"))
+g.Phone = g.get_or_set("Phone", g.Game_Folder and require(g.Game_Folder:FindFirstChild("Phone")))
+g.Privacy = g.get_or_set("Privacy", g.Core and require(g.Core:FindFirstChild("Privacy")))
+g.AppModules = g.get_or_set("AppModules", g.Phone_Module and g.Phone_Module:FindFirstChild("AppModules"))
+g.Messages = g.get_or_set("Messages", g.AppModules and require(g.AppModules:FindFirstChild("Messages")))
+g.Network = g.get_or_set("Network", g.Core and require(g.Core:FindFirstChild("Net")))
+g.CCTV = g.get_or_set("CCTV", g.Game_Folder and require(g.Game_Folder:FindFirstChild("CCTV")))
+g.Tween = g.get_or_set("Tween", g.Core and require(g.Core:FindFirstChild("Tween")))
+g.Seat = g.get_or_set("Seat", g.Game_Folder and require(g.Game_Folder:FindFirstChild("Seat")))
+g.Blur = g.get_or_set("Blur", g.Core and require(g.Core:FindFirstChild("Blur")))
+g.RateLimiter = g.get_or_set("RateLimiter", g.Core and require(g.Core:FindFirstChild("RateLimiter")))
+g.UI = g.get_or_set("UI", g.Core and require(g.Core:FindFirstChild("UI")))
+
+g.set_enrolled_state = function(state)
+    local valid = (state == "enabled" or state == "disabled")
+    if not valid then return end
+    if not isfile(g.config_path) then writefile(g.config_path, HttpService:JSONEncode(g.default_config)) end
+    local config = HttpService:JSONDecode(readfile(g.config_path))
+    config.Enrolled = state
+    writefile(g.config_path, HttpService:JSONEncode(config))
+end
+wait(0.1)
+g.get_enrolled_state = function()
+    if not isfile(g.config_path) then
+        writefile(g.config_path, HttpService:JSONEncode(g.default_config))
+    end
+    local config = HttpService:JSONDecode(readfile(g.config_path))
+    return config.Enrolled
+end
+wait(0.1)
+if not g.FreePay_Originals then g.FreePay_Originals = {} end
+g.freepay_func = function(state)
+    if not g.Data or not g.Data.initiate then g.notify("Error", "Data module missing.", 3); return end
+    if not g.debug_ext.getupvalue then g.notify("Error", "Executor does not support getupvalue.", 3); return end
+    if state == nil then state = not g.Has_Free_LifePremium end
+    if state then
+        if g.Has_Free_LifePremium then g.notify("Error", "FreePay is already enabled.", 3); return end
+        local update_datum = g.debug_ext.getupvalue(g.Data.initiate, 2)
+        if type(update_datum) ~= "function" then g.notify("Error", "Could not resolve update_datum.", 3); return end
+        local u3 = g.debug_ext.getupvalue(update_datum, 2)
+        if type(u3) ~= "table" then g.notify("Error", "Could not resolve data store.", 3); return end
+        local patches = {
+            is_verified      = true,
+            invisible_bought = true,
+            max_outfits      = 99,
+        }
+
+        for key, spoof_val in next, patches do
+            local current = u3[key]
+            local should_patch = false
+            if type(current) == "boolean" then
+                should_patch = current ~= true
+            elseif type(current) == "number" then
+                should_patch = current < spoof_val
+            else
+                should_patch = current == nil
+            end
+
+            if should_patch then
+                g.FreePay_Originals[key] = current
+                update_datum(key, spoof_val)
+                print(string.format("[freepay] patched [%s] %s -> %s", key, tostring(current), tostring(spoof_val)))
+            else
+                print(string.format("[freepay] skipped [%s] = %s (already sufficient)", key, tostring(current)))
+            end
+        end
+
+        for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
+            local val = v:GetAttribute("IsVerifiedOnly")
+            if val ~= nil and val ~= false then
+                g.FreePay_Originals[v] = val
+                v:SetAttribute("IsVerifiedOnly", false)
+            end
+        end
+
+        for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
+            local val = v:GetAttribute("IsAirportRestricted")
+            if val ~= nil and val ~= false then
+                g.FreePay_Originals[v] = val
+                v:SetAttribute("IsAirportRestricted", false)
+            end
+        end
+
+        g.Has_Free_LifePremium = true
+        g.notify("Success", "FreePay is now enabled.", 5)
+    else
+        if not g.Has_Free_LifePremium then g.notify("Error", "FreePay is not enabled.", 3); return end
+        local update_datum = g.debug_ext.getupvalue(g.Data.initiate, 2)
+        for key, original_val in next, g.FreePay_Originals do
+            if typeof(key) == "string" then
+                if type(update_datum) == "function" then
+                    update_datum(key, original_val)
+                    print(string.format("[freepay] restored [%s] -> %s", key, tostring(original_val)))
+                end
+            elseif typeof(key) == "Instance" and key.Parent then
+                if key:GetAttribute("IsVerifiedOnly") ~= nil then
+                    key:SetAttribute("IsVerifiedOnly", original_val)
+                end
+                if key:GetAttribute("IsAirportRestricted") ~= nil then
+                    key:SetAttribute("IsAirportRestricted", original_val)
+                end
+            end
+        end
+
+        table.clear(g.FreePay_Originals)
+        g.Has_Free_LifePremium = false
+        g.notify("Success", "FreePay is now disabled.", 5)
+    end
+end
+
+g.set_enrolled_state("enabled")
+if not g.FreePayFuncToggle then g.FreePayFuncToggle = g.freepay_func end
+function change_vehicle_color(Color, Vehicle) g.Send("vehicle_color", Color, Vehicle) end
+g.change_vehicle_color = change_vehicle_color
+function change_phone_color(New_Color) g.Send("phone_color", New_Color) end
+task.wait(0.2)
+g.RGB_Phone = g.RGB_Phone or function(Boolean)
+    local key = "rgb_phone_loop"
+    if Boolean == true then
+        if g.RGB_Rainbow_Phone then g.notify("Warning", "Rainbow Phone is already enabled.", 3); return end
+        g.RGB_Rainbow_Phone = true
+        g.notify("Success", "Started RGB/Rainbow Phone.", 5)
+        lib.spawn(key, "spawn", function()
+            while g.RGB_Rainbow_Phone == true do
+                for _, color in ipairs(g.colors) do
+                    if g.RGB_Rainbow_Phone ~= true then
+                        lib.disconnect(key)
+                        return
+                    end
+                    change_phone_color(color)
+                    fw(0)
+                end
+            end
+            lib.disconnect(key)
+        end)
+    elseif Boolean == false then
+        if not g.RGB_Rainbow_Phone then g.notify("Warning", "Rainbow Phone is not enabled.", 5); return end
+        g.RGB_Rainbow_Phone = false
+        lib.disconnect(key)
+        g.notify("Success", "Stopped RGB/Rainbow Phone.", 5)
+        fw(0.1)
+        change_phone_color(Color3.fromRGB(255, 255, 255))
+    end
+end
+
+g.NOCLIP_KEY = "noclip_loop"
+g.Noclip_Enabled = false
+g.ToggleNoclip = function(toggle)
+    if toggle == true then
+        if g.Noclip_Enabled then g.notify("Error", "Noclip already enabled!", 3); return end
+        g.Noclip_Enabled = true
+        g.notify("Success", "Noclip has been enabled.", 5)
+        lib.connect(g.NOCLIP_KEY, RunService.Stepped:Connect(function()
+            if not g.Noclip_Enabled then return end
+            local char = g.Character or LocalPlayer.Character or g.get_char(LocalPlayer, 5) or g.Char:get()
+            if not char then return end
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") and part.CanCollide then
+                    part.CanCollide = false
+                end
+            end
+        end))
+    elseif toggle == false then
+        if not g.Noclip_Enabled then g.notify("Error", "Noclip not enabled!", 3); return end
+        g.Noclip_Enabled = false
+        lib.disconnect(g.NOCLIP_KEY)
+        local char = g.Character or get_char(speaker)
+        if char and char:IsDescendantOf(game or Workspace) then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part and part:IsA("BasePart") then
+                    part.CanCollide = true
+                end
+            end
+        end
+
+        g.notify("Success", "Noclip has been disabled.", 3)
+    else
+        g.notify("Error", "Invalid arg, expected true/false", 5)
+        return
+    end
+end
+
+if not g.Toggleable_Noclip then g.Toggleable_Noclip = g.ToggleNoclip end
+function RGB_Vehicle(Boolean)
+    local key = "rgb_vehicle_loop"
+    if Boolean == true then
+        if g.Rainbow_Vehicle then g.notify("Warning", "Flames Hub | Rainbow Vehicle is already enabled.", 5); return end
+        g.Rainbow_Vehicle = true
+        g.notify("Success", "Flames Hub | Rainbow Vehicle is now enabled.", 5)
+        lib.spawn(key, "spawn", function()
+            while g.Rainbow_Vehicle == true do
+                for _, color in ipairs(g.colors) do
+                    if g.Rainbow_Vehicle ~= true then
+                        lib.disconnect(key)
+                        return
+                    end
+                    g.change_vehicle_color(color, g.get_vehicle())
+                    fw(0)
+                end
+            end
+            lib.disconnect(key)
+        end)
+    elseif Boolean == false then
+        if not g.Rainbow_Vehicle then g.notify("Warning", "Flames Hub | Rainbow Vehicle is not enabled.", 5); return end
+        g.Rainbow_Vehicle = false
+        lib.disconnect(key)
+        g.notify("Success", "Flames Hub | Rainbow Vehicle is now disabled.", 5)
+    end
+end
+
+g.anti_outfit_copier = function(toggle)
+    if toggle == true then
+        if g.anti_outfit_stealer then g.notify("Error", "Anti Outfit Stealer is already enabled!", 5); return end
+        if FlamesLibrary.is_alive("AntiFitStealerConn") then g.notify("Error", "Anti Outfit Stealer is already enabled! [connection]", 5); return end
+        g.notify("Success", "Flames Hub | Anti Outfit Stealer is now active.", 7)
+        g.ToggleAntiFit_Stealer = function(state)
+            if not state then
+                g.anti_outfit_stealer = false
+                lib.disconnect("AntiFitStealerConn")
+                local hide_outfit_toggle = g.LocalPlayer:GetAttribute("hide_view_outfit")
+                if hide_outfit_toggle and hide_outfit_toggle == false then
+                    g.Send("hide_view_outfit", true)
+                    g.notify("Success", "hide_view_outfit setting changed, reverted change (keep it on).", 3)
+                end
+            else
+                g.anti_outfit_stealer = true
+                if g.Send then g.Send("bio", "`~ Flames Hub Anti Stealer Is Enabled ~`") end
+            end
+
+            local last_check = 0
+            local target_bio = "`~ Flames Hub Anti Stealer Is Enabled ~`"
+            lib.connect("AntiFitStealerConn", g.RunService.Heartbeat:Connect(function()
+                local now = tick()
+                if now - last_check < 0.4 then return end
+                last_check = now
+                local hide_outfit_toggle = g.LocalPlayer:GetAttribute("hide_view_outfit")
+                if hide_outfit_toggle and hide_outfit_toggle == false then
+                    g.Send("hide_view_outfit", true)
+                    g.notify("Success", "hide_view_outfit setting changed, reverted change (keep it on).", 3)
+                end
+
+                if g.anti_outfit_stealer then
+                    local current_bio = g.LocalPlayer:GetAttribute("bio")
+                    if current_bio ~= target_bio then
+                        g.Send("bio", target_bio)
+                        g.notify("Success", "Bio was changed, reverted back.", 3)
+                    end
+                end
+            end))
+        end
+        fw(0.1)
+        g.ToggleAntiFit_Stealer(true)
+    elseif toggle == false then
+        if not g.anti_outfit_stealer then g.notify("Error", "Anti Outfit Copier is not enabled!", 3); return end
+        g.anti_outfit_stealer = false
+        FlamesLibrary.disconnect("AntiFitStealerConn")
+        g.ToggleAntiFit_Stealer(false)
+        g.notify("Success", "Disabled Anti Outfit Stealer.", 5)
+    else
+        return
+    end
+end
+
+g.anti_sit_hard_eject = function(char, hum)
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local folder = workspace:FindFirstChild("HumanoidVehicles")
+    if folder and hrp then
+        for _, group in folder:GetChildren() do
+            for _, model in group:GetChildren() do
+                if model:IsA("Model") and model:HasTag("HumanoidVehicle") then
+                    local occupant_val = model:FindFirstChild("occupant")
+                    local owner_val = model:FindFirstChild("owner")
+                    local ours = (occupant_val and occupant_val.Value == hum) or (owner_val and owner_val.Value == speaker)
+                    if ours then
+                        local touch_part = model:FindFirstChild("TouchPart", true)
+                        if touch_part then
+                            for _, weld in touch_part:GetChildren() do
+                                if weld:IsA("WeldConstraint") and (weld.Part0 == hrp or weld.Part1 == hrp) then pcall(function() weld:Destroy() end) end
+                            end
+                        end
+                        if occupant_val then pcall(function() occupant_val.Value = nil end) end
+                    end
+                end
+            end
+        end
+    end
+    if hrp and hrp.Parent then
+        for _, joint in hrp:GetChildren() do
+            if joint:IsA("JointInstance") or joint:IsA("WeldConstraint") then
+                local other = joint.Part0 == hrp and joint.Part1 or joint.Part0
+                if other and not other:IsDescendantOf(char) then pcall(function() joint:Destroy() end) end
+            end
+        end
+        pcall(function() hrp.CFrame = hrp.CFrame * CFrame.new(0, 4, -3) end)
+    end
+    pcall(function() hum:SetAttribute(attr_name, nil) end)
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+    if g.Send and typeof(g.Send) == "function" then pcall(g.Send, "stop_sitting") end
+end
+
+g.anti_sit_spam_stop = function(success)
+    FlamesLibrary.disconnect(keys.spam)
+    if success then
+        local took = os.clock() - spam.started
+        spam.exits += 1
+        spam.total += took
+        spam.fastest = math.min(spam.fastest, took)
+    end
+    spam.active = false
+    spam.cooldown_until = os.clock() + (success and 0 or cfg.retry_delay)
+end
+
+g.anti_sit_spam_start = function()
+    if spam.active or os.clock() < spam.cooldown_until then return end
+    spam.active = true
+    spam.started = os.clock()
+    spam.last_send = 0
+    spam.last_hard = 0
+    FlamesLibrary.connect(keys.spam, RunService.Heartbeat:Connect(function()
+        if not g.Not_Ever_Sitting then g.anti_sit_spam_stop(false); return end
+        local char = g.anti_sit_get_char()
+        local hum = char and g.anti_sit_get_hum(char)
+        if not g.anti_sit_char_valid(char) or not g.anti_sit_hum_valid(hum) then g.anti_sit_spam_stop(false); return end
+        if g.anti_sit_in_hv(hum) == nil then g.anti_sit_spam_stop(true); return end
+        local now = os.clock()
+        local elapsed = now - spam.started
+        if elapsed > cfg.timeout then g.anti_sit_spam_stop(false); return end
+        pcall(function()
+            hum.Jump = true
+            hum:ChangeState(Enum.HumanoidStateType.Jumping)
+        end)
+        if elapsed > cfg.phase_two then
+            pcall(function() hum.Sit = false end)
+            if now - spam.last_send > 0.15 then
+                spam.last_send = now
+                if g.Send and typeof(g.Send) == "function" then pcall(g.Send, "stop_sitting") end
+            end
+        end
+        if elapsed > cfg.phase_three and now - spam.last_hard > 0.4 then
+            spam.last_hard = now
+            g.anti_sit_hard_eject(char, hum)
+        end
+    end))
+end
+
+g.anti_sit_eject_seat = function(hum, seat)
+    local target = seat or hum.SeatPart
+    if target and target.Parent then
+        pcall(function() target:SetAttribute("Disabled", true) end)
+        task.delay(0.3, function() pcall(function() if target.Parent then target:SetAttribute("Disabled", false) end end) end)
+    end
+    pcall(function() hum.Sit = false end)
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+    if g.Send then pcall(g.Send, "stop_sitting") end
+    local char = hum.Parent
+    local hrp = char and char:IsDescendantOf(workspace) and char:FindFirstChild("HumanoidRootPart")
+    if hrp and hrp.Parent then pcall(function() hrp.CFrame = hrp.CFrame * CFrame.new(0, 3, -2) end) end
+end
+
+g.anti_sit_eject_any = function(char, hum)
+    if not g.anti_sit_char_valid(char) or not g.anti_sit_hum_valid(hum) then return end
+    if g.anti_sit_in_hv(hum) ~= nil then g.anti_sit_spam_start(); return end
+    local seat_part = hum.SeatPart
+    local is_sit = hum.Sit or (g.Char and g.Char.is_sitting and g.Char.is_sitting.get())
+    if is_sit or seat_part then g.anti_sit_eject_seat(hum, seat_part) end
+end
+
+g.anti_sit_disable_nearby = function(char)
+    local hrp = g.HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    if not hrp or not hrp.Parent then return end
+    for seat in pairs(g.seat_cache) do
+        if seat.Parent and seat:GetAttribute("Disabled") ~= true and (seat.Position - hrp.Position).Magnitude < 8 then
+            pcall(function() seat:SetAttribute("Disabled", true) end)
+            task.delay(0.35, function() pcall(function() if seat.Parent then seat:SetAttribute("Disabled", false) end end) end)
+        end
+    end
+end
+
+g.anti_sit_hook_hum = function(hum, char)
+    g.anti_sit_connect(keys.hook .. "_attr", hum:GetAttributeChangedSignal(attr_name):Connect(function()
+        if g.Not_Ever_Sitting and g.anti_sit_attr(hum) ~= nil then g.anti_sit_eject_any(char, hum) end
+    end))
+    g.anti_sit_connect(keys.hook .. "_sit", hum:GetPropertyChangedSignal("Sit"):Connect(function()
+        if g.Not_Ever_Sitting and hum.Sit then g.anti_sit_eject_any(char, hum) end
+    end))
+    g.anti_sit_connect(keys.hook .. "_seatpart", hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
+        if not g.Not_Ever_Sitting or not hum.SeatPart then return end
+        task.defer(function() if g.Not_Ever_Sitting then g.anti_sit_eject_any(char, hum) end end)
+    end))
+end
+
+g.anti_sit_watch_seats = function()
+    table.clear(g.seat_cache)
+    for _, obj in workspace:GetDescendants() do if obj:IsA("Seat") or obj:IsA("VehicleSeat") then g.seat_cache[obj] = true end end
+    g.anti_sit_connect(keys.seat .. "_added", workspace.DescendantAdded:Connect(function(obj) if obj:IsA("Seat") or obj:IsA("VehicleSeat") then g.seat_cache[obj] = true end end))
+    g.anti_sit_connect(keys.seat .. "_removed", workspace.DescendantRemoving:Connect(function(obj) g.seat_cache[obj] = nil end))
+end
+
+g.anti_sit_bind_hv_model = function(model)
+    if not (model:IsA("Model") and model:HasTag("HumanoidVehicle")) then return end
+    task.spawn(function()
+        local occupant_val = model:WaitForChild("occupant", 5)
+        if not occupant_val or not occupant_val:IsA("ObjectValue") or not g.Not_Ever_Sitting then return end
+        g.anti_sit_connect(keys.hv .. "_occ_" .. g.anti_sit_uid(), occupant_val:GetPropertyChangedSignal("Value"):Connect(function()
+            if not g.Not_Ever_Sitting or occupant_val.Value == nil then return end
+            local char = g.anti_sit_get_char()
+            local hum = char and g.anti_sit_get_hum(char)
+            if occupant_val.Value == hum then g.anti_sit_spam_start() end
+        end))
+    end)
+end
+
+g.anti_sit_bind_hv_folder = function(folder)
+    if not folder:IsA("Folder") then return end
+    for _, model in folder:GetChildren() do g.anti_sit_bind_hv_model(model) end
+    g.anti_sit_connect(keys.hv .. "_child_" .. g.anti_sit_uid(), folder.ChildAdded:Connect(function(model)
+        if g.Not_Ever_Sitting then g.anti_sit_bind_hv_model(model) end
+    end))
+end
+
+g.anti_sit_watch_hv = function()
+    local root = Workspace:FindFirstChild("HumanoidVehicles")
+    if not root then return end
+    for _, folder in root:GetChildren() do g.anti_sit_bind_hv_folder(folder) end
+    g.anti_sit_connect(keys.hv .. "_folders", root.ChildAdded:Connect(function(folder) if g.Not_Ever_Sitting then g.anti_sit_bind_hv_folder(folder) end end))
+end
+
+function anti_sit_func(toggle)
+    if not g.Seat then
+        local ok, res = pcall(function() return require(g.Game_Folder:FindFirstChild("Seat")) end)
+        if not ok or not res then g.notify("Error", "Seat ModuleScript not found or failed to load!", 3); return end
+        g.Seat = res
+    end
+    if toggle == true then
+        if g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is already enabled!", 3); return end
+        g.Not_Ever_Sitting = true
+        g.notify("Success", "Anti-Sit is now enabled!", 3)
+        pcall(function() g.show_notification("Success:", "Anti-Sit is now enabled.", "Normal") end)
+        local char = g.anti_sit_get_char()
+        local hum = char and g.anti_sit_get_hum(char)
+        if g.anti_sit_char_valid(char) and g.anti_sit_hum_valid(hum) then g.anti_sit_hook_hum(hum, char) end
+        g.anti_sit_watch_seats()
+        g.anti_sit_watch_hv()
+        g.anti_sit_connect(keys.char, speaker.CharacterAdded:Connect(function(new_char)
+            fw(0)
+            local new_hum = new_char:WaitForChild("Humanoid", 5)
+            if g.anti_sit_char_valid(new_char) and g.anti_sit_hum_valid(new_hum) then g.anti_sit_hook_hum(new_hum, new_char) end
+        end))
+        lib.spawn(keys.loop, "spawn", function()
+            while g.Not_Ever_Sitting == true do
+                g.Seat.enabled.set(false)
+                local cur_char = g.anti_sit_get_char()
+                local cur_hum = cur_char and g.anti_sit_get_hum(cur_char)
+                if g.anti_sit_char_valid(cur_char) and g.anti_sit_hum_valid(cur_hum) then
+                    g.anti_sit_eject_any(cur_char, cur_hum)
+                    if cur_hum.Sit or cur_hum.SeatPart then g.anti_sit_disable_nearby(cur_char) end
+                end
+                fw(0)
+            end
+            lib.disconnect(keys.loop)
+        end)
+    elseif toggle == false then
+        if not g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is not enabled!", 3); return end
+        g.Not_Ever_Sitting = false
+        g.anti_sit_spam_stop(false)
+        g.anti_sit_cleanup()
+        lib.disconnect(keys.loop)
+        fw(0.2)
+        g.Seat.enabled.set(true)
+        g.notify("Success", "Anti-Sit is now disabled.", 3)
+        pcall(function() g.Phone.show_notification("Success:", "Anti-Sit is now disabled.", "Normal") end)
+    end
+end
+
+function disable_notifications(state)
+    if state == true then
+        g.Notifications_Disabled_In_Flames_Hub = true
+    elseif state == false then
+        g.Notifications_Disabled_In_Flames_Hub = false
+    else
+        return 
+    end
+end
+
+function anti_void(toggle)
+    if toggle == true then
+        if g.Anti_Void_Enabled_Bool then g.notify("Warning", "Anti-Void is already enabled!", 3); return end
+        if not g.originalFPDH then g.originalFPDH = g.Workspace.FallenPartsDestroyHeight end
+        g.Workspace.FallenPartsDestroyHeight = -9e9
+        g.Anti_Void_Enabled_Bool = true
+        g.notify("Success", "Enabled anti-void.", 5)
+    elseif toggle == false then
+        if not g.Anti_Void_Enabled_Bool then g.notify("Warning", "Anti-Void has not been enabled!", 3); return end
+        if not g.originalFPDH then g.originalFPDH = -500; g.notify("Error", "Original FPDH didn't exist at runtime, try this command again!", 5); return end
+        g.Workspace.FallenPartsDestroyHeight = g.originalFPDH
+        g.Anti_Void_Enabled_Bool = false
+        g.notify("Success", "Disabled anti-void.", 5)
+    end
+end
+
+g.VEHICLE_KEY = "vehicle_destroyer"
+g.VehicleDestroyer_Enabled = false
+g.DisableVehicleDestroyer = function()
+    if not g.VehicleDestroyer_Enabled then g.notify("Warning", "Anti Vehicle Fling is not enabled!", 3); return end
+    fw(0.1)
+    g.VehicleDestroyer_Enabled = false
+    lib.disconnect(g.VEHICLE_KEY)
+    g.notify("Success", "Anti Vehicle Fling has been disabled.", 5)
+end
+
+g.VehicleDestroyer_Enabled = false
+g.vehicle_parts_cache = {}
+g.anti_car_fling = g.anti_car_fling or function(state)
+    if state == true then
+        if g.VehicleDestroyer_Enabled then
+            if g.notify and typeof(g.notify) == "function" then g.notify("Warning", "Flames Hub | Anti Vehicle Fling is already enabled.", 5) end
+            return 
+        end
+        g.VehicleDestroyer_Enabled = true
+        table.clear(g.vehicle_parts_cache)
+        local vehicles_folder = Workspace:FindFirstChild("Vehicles")
+        if vehicles_folder then setup_vehicles_folder(vehicles_folder) end
+        lib.connect("VehicleDestroyer_FolderWatch", Workspace.ChildAdded:Connect(function(child)
+            if not g.VehicleDestroyer_Enabled then return end
+            if child.Name == "Vehicles" and child:IsA("Folder") then setup_vehicles_folder(child) end
+        end))
+    elseif state == false then
+        if not g.VehicleDestroyer_Enabled then
+            if g.notify and typeof(g.notify) == "function" then g.notify("Warning", "Anti Vehicle Fling not enabled.", 5) end
+            return 
+        end
+
+        clear_all()
+        if g.notify then g.notify("Success", "Anti Vehicle Fling disabled.", 5) end
+    end
+end
+
+if not isfile(g.config_path) then writefile(g.config_path, HttpService:JSONEncode(g.default_config)) end
+g.fa_config = HttpService:JSONDecode(readfile(g.config_path))
+g.save_config = function() writefile(g.config_path, HttpService:JSONEncode(g.fa_config)) end
+if g.fa_config.Enrolled ~= "enabled" then return end
+g.ScreenGui = parent_gui:FindFirstChild("FlamesAdminGUI") or Instance.new("ScreenGui")
+g.ScreenGui.Name = "FlamesAdminGUI"
+g.ScreenGui.Parent = parent_gui
+g.ScreenGui.Enabled = false
+g.ScreenGui.ResetOnSpawn = false
+g.ScreenGui.IgnoreGuiInset = false
+
+g.fa_Frame = Instance.new("Frame")
+g.fa_Frame.AutomaticSize = Enum.AutomaticSize.None
+g.fa_Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+g.fa_Frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+g.fa_Frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+g.fa_Frame.BorderSizePixel = 0
+g.fa_Frame.Parent = g.ScreenGui
+g.fa_Frame.Active = true
+g.fa_Frame.Draggable = true
+Instance.new("UICorner", g.fa_Frame).CornerRadius = UDim.new(0, 12)
+
+g.fa_Header = Instance.new("Frame")
+g.fa_Header.Size = UDim2.new(1, 0, 0, 45)
+g.fa_Header.Position = UDim2.new(0, 0, 0, 0)
+g.fa_Header.BackgroundTransparency = 1
+g.fa_Header.Parent = g.fa_Frame
+
+g.fa_Title = Instance.new("TextLabel")
+g.fa_Title.Parent = g.fa_Header
+g.fa_Title.Size = UDim2.new(0.850000024, 0, 0, 45)
+g.fa_Title.Position = UDim2.new(0, -5, 0, 0)
+g.fa_Title.BackgroundTransparency = 1
+g.fa_Title.Text = "👑 Flames Hub | Config 👑"
+g.fa_Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+g.fa_Title.Font = Enum.Font.GothamBold
+g.fa_Title.TextSize = 14
+g.fa_Title.TextScaled = false
+
+g.fa_Close = Instance.new("TextButton")
+g.fa_Close.Parent = g.fa_Header
+g.fa_Close.Size = UDim2.new(0, 35, 0, 35)
+g.fa_Close.Position = UDim2.new(1, -40, 0, 5)
+g.fa_Close.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+g.fa_Close.Text = "X"
+g.fa_Close.TextColor3 = Color3.fromRGB(255, 100, 100)
+g.fa_Close.Font = Enum.Font.GothamBold
+g.fa_Close.TextScaled = true
+Instance.new("UICorner", g.fa_Close).CornerRadius = UDim.new(0, 8)
+g.fa_Close.MouseButton1Click:Connect(function() g.ScreenGui.Enabled = false end)
+
+g.fa_Toggle_List = Instance.new("ScrollingFrame")
+g.fa_Toggle_List.Size = UDim2.new(1, 0, 1, -45)
+g.fa_Toggle_List.Position = UDim2.new(0, 0, 0, 45)
+g.fa_Toggle_List.BackgroundTransparency = 1
+g.fa_Toggle_List.BorderSizePixel = 0
+g.fa_Toggle_List.ScrollBarThickness = 4
+g.fa_Toggle_List.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+g.fa_Toggle_List.CanvasSize = UDim2.new(0, 0, 0, 0)
+g.fa_Toggle_List.AutomaticCanvasSize = Enum.AutomaticSize.Y
+g.fa_Toggle_List.Parent = g.fa_Frame
+
+g.fa_List_Layout = Instance.new("UIListLayout")
+g.fa_List_Layout.SortOrder = Enum.SortOrder.LayoutOrder
+g.fa_List_Layout.Padding = UDim.new(0, 8)
+g.fa_List_Layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+g.fa_List_Layout.Parent = g.fa_Toggle_List
+
+g.fa_List_Padding = Instance.new("UIPadding")
+g.fa_List_Padding.PaddingTop = UDim.new(0, 8)
+g.fa_List_Padding.PaddingBottom = UDim.new(0, 10)
+g.fa_List_Padding.PaddingLeft = UDim.new(0, 10)
+g.fa_List_Padding.PaddingRight = UDim.new(0, 14)
+g.fa_List_Padding.Parent = g.fa_Toggle_List
+
+g.Flames_Features = g.Flames_Features or {}
+g.handle_toggle = function(name, state)
+    if name == "RainbowVehicle" then
+        if state == "enabled" then RGB_Vehicle(true) else RGB_Vehicle(false) end
+    elseif name == "RainbowPhone" then
+        if state == "enabled" then g.RGB_Phone(true) else g.RGB_Phone(false) end
+    elseif name == "AntiCarFling" then
+        if state == "enabled" then g.anti_car_fling(true) else g.anti_car_fling(false) end
+    elseif name == "AntiFling" then
+        if state == "enabled" then
+            if g.Toggle_AntiFling_Boolean_Func then g.Toggle_AntiFling_Boolean_Func(true) end
+        else
+            if g.Toggle_AntiFling_Boolean_Func then g.Toggle_AntiFling_Boolean_Func(false) end
+        end
+    elseif name == "AntiVoid" then
+        if state == "enabled" then anti_void(true) else anti_void(false) end
+    elseif name == "NoClip" then
+        if state == "enabled" then
+            if g.Toggleable_Noclip then g.Toggleable_Noclip(true) end
+        else
+            if g.Toggleable_Noclip then g.Toggleable_Noclip(false) end
+        end
+    elseif name == "NoSit" then
+        if state == "enabled" then anti_sit_func(true) else anti_sit_func(false) end
+    elseif name == "AntiOutfitStealer" then
+        if state == "enabled" then g.anti_outfit_copier(true) else g.anti_outfit_copier(false) end
+    elseif name == "JobSpammer" then
+        if state == "enabled" then
+            if g.job_spammer then g.job_spammer(true) end
+        else
+            if g.job_spammer then g.job_spammer(false) end
+        end
+    elseif name == "FreePremium" then
+        if state == "enabled" then g.freepay_func(true) else g.freepay_func(false) end
+    elseif name == "DisableNotifications" then
+        if state == "enabled" then disable_notifications(true) else disable_notifications(false) end
+    end
+end
+
+g.create_toggle = function(name, order)
+    if g.fa_config[name] == "enabled" then g.handle_toggle(name, "enabled") end
+    task.defer(function()
+        local Button = Instance.new("TextButton")
+        Button.Parent = g.fa_Toggle_List
+        Button.Size = UDim2.new(1, -20, 0, 35)
+        Button.LayoutOrder = order
+        Button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        Button.TextColor3 = Color3.fromRGB(0, 0, 0)
+        Button.Font = Enum.Font.GothamBold
+        Button.TextScaled = true
+        Button.Text = name .. ": " .. (g.fa_config[name] == "enabled" and "ON" or "OFF")
+        Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 8)
+        Button.MouseButton1Click:Connect(function()
+            g.fa_config[name] = (g.fa_config[name] == "enabled") and "disabled" or "enabled"
+            Button.Text = name .. ": " .. (g.fa_config[name] == "enabled" and "ON" or "OFF")
+            g.save_config()
+            g.handle_toggle(name, g.fa_config[name])
+        end)
+    end)
+end
+
+g.fa_toggles = {"RainbowVehicle", "RainbowPhone", "AntiCarFling", "AntiFling", "AntiVoid", "NoClip", "NoSit", "AntiOutfitStealer", "JobSpammer", "FreePremium", "DisableNotifications"}
+g.get_viewport = function()
+    if not g.Camera then return nil end
+    return g.Camera.ViewportSize
+end
+
+g.update_frame_size = function()
+    local viewport = g.get_viewport()
+    if not viewport then return end
+    local desired_width = 300
+    local desired_height = 50 + (#g.fa_toggles * 40) + 10
+    local max_width_scale = Is_Mobile and 0.85 or 0.9
+    local max_height_scale = Is_Mobile and 0.75 or 0.85
+    local final_width = math.min(desired_width, viewport.X * max_width_scale)
+    local final_height = math.min(desired_height, viewport.Y * max_height_scale)
+    g.fa_Frame.Size = UDim2.new(0, final_width, 0, final_height)
+end
+
+;(function()
+    for i, t in ipairs(g.fa_toggles) do g.create_toggle(t, i) end
+end)()
+g.update_frame_size()
+if g.Camera then lib.connect("FlamesConfigGUI_ViewportResize", g.Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function() g.update_frame_size() end)) end
 
 g.get_script_text = g.get_script_text or function(name)
-    local gh = github_urls[name] or {}
-    local fb = fallback_urls[name] or {}
-
+    local gh = g.github_urls[name] or {}
+    local fb = g.fallback_urls[name] or {}
     for i = 1, #gh do
-        local res = http_requesting({ Url = gh[i], Method = "GET" })
+        local res = g.http_requesting({ Url = gh[i], Method = "GET" })
         if res and res.StatusCode == 200 and res.Body ~= "" then
             return res.Body
         end
     end
 
     for i = 1, #fb do
-        local res = http_requesting({ Url = fb[i], Method = "GET" })
+        local res = g.http_requesting({ Url = fb[i], Method = "GET" })
         if res and res.StatusCode == 200 and res.Body ~= "" then
             return res.Body
         end
@@ -1098,16 +13740,16 @@ g.get_script_text = g.get_script_text or function(name)
 end
 
 g.load_script = g.load_script or function(name)
-    local github_list = github_urls[name] or {}
-    local fallback_list = fallback_urls[name] or {}
+    local github_list = g.github_urls[name] or {}
+    local fallback_list = g.fallback_urls[name] or {}
     local result = g.try_load(github_list)
     if type(result) == "table" and result.failed then result = g.try_load(fallback_list) end
     return result
 end
 
 g.pick_script = g.pick_script or function(name)
-    local gh = github_urls[name] or {}
-    local fb = fallback_urls[name] or {}
+    local gh = g.github_urls[name] or {}
+    local fb = g.fallback_urls[name] or {}
     local r = g.try_load(gh)
     if type(r) == "table" and r.failed then r = g.try_load(fb) end
     if type(r) == "table" and r.failed then
@@ -1118,64 +13760,51 @@ g.pick_script = g.pick_script or function(name)
     return r
 end
 
-local allowed = {
-    ["CIippedByAura"] = true,
-    ["imjustbeter100"] = true,
-    ["L0CKED_1N1"] = true,
-    ["imbetter100062"] = true,
-    ["jdot7580"] = true,
-    ["ddosama136703"] = true,
-    ["AuraWithClipFarmin"] = true,
-    ["ActuallyMasterInIt"] = true,
+g.allowed = {
     ["MaxsMainAcc0unt"] = true
 }
-local title_allowed_list_tbl = {
-    ["CIippedByAura"] = "Owner",
-    ["MaxsMainAcc0unt"] = "Owner",
-    ["imjustbeter100"] = "Staff",
-    ["L0CKED_1N1"] = "Owner",
-    ["imbetter100062"] = "Staff",
-    ["jdot7580"] = "Staff",
-    ["ddosama136703"] = "Staff",
-    ["AuraWithClipFarmin"] = "Owner",
-    ["ActuallyMasterInIt"] = "Owner"
+g.title_allowed_list_tbl = {
+    ["MaxsMainAcc0unt"] = "Owner"
 }
-local GlobalEnv_Framework = g.load_script("GlobalEnv_Framework")
-local Life_Together_Network = g.load_script("Life_Together_Network")
-local Functions_API_LifeTogether = g.load_script("Functions_API_LifeTogether")
-local TextChatService_MessageConnection = g.load_script("TextChatService_MessageConnection")
-local LifeTogether_Anti_Staff = g.load_script("LifeTogether_Anti_Staff")
-local TextChatService_Unsuspension_Framework = g.load_script("TextChatService_Unsuspension_Framework")
-local Vehicle_Mapper = g.load_script("Vehicle_Mapper")
-local LifeTogether_Framework_Base_1 = g.load_script("LifeTogether_Framework_Base_1")
-local LifeTogether_Framework_Base_2 = g.load_script("LifeTogether_Framework_Base_2")
-local Dex_Explorer_Checker = g.load_script("Dex_Explorer_Checker")
+g.GlobalEnv_Framework = g.load_script("GlobalEnv_Framework")
+g.Life_Together_Network = g.load_script("Life_Together_Network")
+g.Functions_API_LifeTogether = g.load_script("Functions_API_LifeTogether")
+g.TextChatService_MessageConnection = g.load_script("TextChatService_MessageConnection")
+g.LifeTogether_Anti_Staff = g.load_script("LifeTogether_Anti_Staff")
+g.TextChatService_Unsuspension_Framework = g.load_script("TextChatService_Unsuspension_Framework")
+g.Vehicle_Mapper = g.load_script("Vehicle_Mapper")
+g.LifeTogether_Framework_Base_1 = g.load_script("LifeTogether_Framework_Base_1")
+g.LifeTogether_Framework_Base_2 = g.load_script("LifeTogether_Framework_Base_2")
+g.Dex_Explorer_Checker = g.load_script("Dex_Explorer_Checker")
 g.LifeTogetherRP_Admin = true
-g.make_round = g.make_round or function(obj, radius)
-    local uic = Instance.new("UICorner")
-    uic.CornerRadius = UDim.new(0, radius)
-    uic.Parent = obj
-end
-
-if type(GlobalEnv_Framework) == "function" then GlobalEnv_Framework() end
+if type(g.GlobalEnv_Framework) == "function" then g.GlobalEnv_Framework() end
 if not g.notify then repeat task.wait() until g.notify end
-if type(Life_Together_Network) == "function" then Life_Together_Network() end
-if type(Functions_API_LifeTogether) == "function" then Functions_API_LifeTogether() end
-if type(TextChatService_MessageConnection) == "function" then TextChatService_MessageConnection() end
-if type(LifeTogether_Anti_Staff) == "function" then LifeTogether_Anti_Staff() end
-if type(TextChatService_Unsuspension_Framework) == "function" then TextChatService_Unsuspension_Framework() end
-if type(Vehicle_Mapper) == "function" then Vehicle_Mapper() end
-if type(LifeTogether_Framework_Base_1) == "function" then LifeTogether_Framework_Base_1() end
-if type(LifeTogether_Framework_Base_2) == "function" then LifeTogether_Framework_Base_2() end
-if type(Dex_Explorer_Checker) == "function" then Dex_Explorer_Checker() end
+if type(g.Life_Together_Network) == "function" then g.Life_Together_Network() end
+if type(g.Functions_API_LifeTogether) == "function" then g.Functions_API_LifeTogether() end
+if type(g.TextChatService_MessageConnection) == "function" then g.TextChatService_MessageConnection() end
+if type(g.LifeTogether_Anti_Staff) == "function" then g.LifeTogether_Anti_Staff() end
+if type(g.TextChatService_Unsuspension_Framework) == "function" then g.TextChatService_Unsuspension_Framework() end
+if type(g.Vehicle_Mapper) == "function" then g.Vehicle_Mapper() end
+if type(g.LifeTogether_Framework_Base_1) == "function" then g.LifeTogether_Framework_Base_1() end
+if type(g.LifeTogether_Framework_Base_2) == "function" then g.LifeTogether_Framework_Base_2() end
+if type(g.Dex_Explorer_Checker) == "function" then g.Dex_Explorer_Checker() end
 if g.ConstantUpdate_Checker_Live then g.notify("Success", "Enabled/Re-Enabled LIVE update checker.", 5) end
 g.all_saved_Life_Together_RP_Outfit_IDs = {}
+if not getgenv().Network or not getgenv().Send or not getgenv().Get then repeat task.wait() until getgenv().Network end
+g.Send = getgenv().Send
+g.Get = getgenv().Get
+g.Net = getgenv().Net
+g.send_remote = getgenv().send_remote
+g.send_function = getgenv().send_function
+g.Network = getgenv().Network
+g.UI = getgenv().UI
+g.Phone = getgenv().Phone
+g.Char = getgenv().Char
+g.get_vehicle = getgenv().get_vehicle
 g.get_all_current_outfits_and_their_IDs = function()
-    local Data = require(ReplicatedStorage:FindFirstChild("Data", true))
-    if typeof(Data) ~= "table" then return end
-    local Outfits = Data.outfits
+    if typeof(g.Data) ~= "table" then return end
+    local Outfits = g.Data.outfits
     if typeof(Outfits) ~= "table" then return end
-
     for i, outfit in pairs(Outfits) do
         if outfit.id then
             table.insert(g.all_saved_Life_Together_RP_Outfit_IDs, outfit.id)
@@ -1183,6 +13812,452 @@ g.get_all_current_outfits_and_their_IDs = function()
     end
 
     return g.all_saved_Life_Together_RP_Outfit_IDs
+end
+
+g.VehicleNames = {}
+g.BuildVehicleTable = function()
+    local VehicleInformation = ReplicatedStorage:FindFirstChild("VehicleInformation", true)
+    if not VehicleInformation then return end
+    for _, Obj in ipairs(VehicleInformation:GetChildren()) do
+        if Obj:IsA("Configuration") then
+            table.insert(g.VehicleNames, Obj.Name)
+        end
+    end
+end
+
+g.Levenshtein = function(A, B)
+    local A_Len, B_Len = #A, #B
+    if A_Len == 0 then return B_Len end
+    if B_Len == 0 then return A_Len end
+    local Matrix = {}
+    for i = 0, A_Len do Matrix[i] = {[0] = i} end
+    for j = 0, B_Len do Matrix[0][j] = j end
+    for i = 1, A_Len do
+        for j = 1, B_Len do
+            local Cost = A:sub(i, i) == B:sub(j, j) and 0 or 1
+            Matrix[i][j] = math.min(
+                Matrix[i-1][j] + 1,
+                Matrix[i][j-1] + 1,
+                Matrix[i-1][j-1] + Cost
+            )
+        end
+    end
+    return Matrix[A_Len][B_Len]
+end
+
+g.FindVehicle = function(Query)
+    local Query_Lower = Query:lower()
+    local Best_Match = nil
+    local Best_Score = math.huge
+    local Partial_Matches = {}
+
+    for _, Name in ipairs(g.VehicleNames) do
+        local Name_Lower = Name:lower()
+        if Name_Lower:find(Query_Lower, 1, true) then table.insert(Partial_Matches, Name) end
+        local Dist = g.Levenshtein(Query_Lower, Name_Lower)
+        if Dist < Best_Score then
+            Best_Score = Dist
+            Best_Match = Name
+        end
+    end
+
+    if #Partial_Matches > 0 then return Partial_Matches[1], Partial_Matches end
+    local Threshold = math.floor(#Query_Lower * 0.4)
+    if Best_Score <= Threshold then return Best_Match, {Best_Match} end
+    return nil, {}
+end
+
+g.spawn_any_vehicle = function(Vehicle)
+    local Match = g.FindVehicle(Vehicle)
+    if Match then
+        g.Get("spawn_vehicle", Match)
+    else
+        g.notify("Error", "Vehicle not found: "..tostring(Vehicle), 1)
+        return 
+    end
+end
+
+g.BuildVehicleTable()
+g.change_vehicle_color = change_vehicle_color
+function sit_in_vehicle(Vehicle)
+    if not Vehicle or not Vehicle:IsA("Model") then g.notify("Error", "You do not have a Vehicle! spawn one.", 3); return end
+    if g.Get and typeof(g.Get) == "function" then g.Get("sit", Vehicle) end
+    wait(0.1)
+    if Vehicle and Vehicle:FindFirstChild("VehicleSeat") then
+        Vehicle:FindFirstChild("VehicleSeat"):Sit(g.Humanoid)
+    else
+        g.notify("Error", "Unable to sit in Vehicle, missing VehicleSeat!", 3)
+        return 
+    end
+end
+wait(0.1)
+g.sit_in_vehicle = sit_in_vehicle
+
+function toggle_flash_priv_server_time(toggle)
+    if toggle == true then
+        g.Send("time_toggle", true)
+        FlamesLibrary.wait(0.2)
+        g.ChangingTime_Fast_FE = true
+        FlamesLibrary.spawn("flash_priv_server_time", "spawn", function()
+            while g.ChangingTime_Fast_FE == true do
+                g.Send("change_time", 4.5)
+                FlamesLibrary.wait(0)
+                g.Send("change_time", 5.5)
+                FlamesLibrary.wait(0)
+                g.Send("change_time", 12)
+                FlamesLibrary.wait(0)
+                g.Send("change_time", 18.5)
+                FlamesLibrary.wait(0)
+                g.Send("change_time", 23)
+                FlamesLibrary.wait(0)
+            end
+        end)
+    elseif toggle == false then
+        g.ChangingTime_Fast_FE = false
+        FlamesLibrary.disconnect("flash_priv_server_time")
+        g.Send("time_toggle", false)
+    end
+end
+wait(0.1)
+g.toggle_flash_priv_server_time = toggle_flash_priv_server_time
+
+function create_void_part()
+    if getgenv().Workspace:FindFirstChild("Void_Model_Script(KEEP)") then return end
+    task.wait(0.1)
+    local Kill_Model_Script = Instance.new("Model")
+    Kill_Model_Script.Name = "Void_Model_Script(KEEP)"
+    Kill_Model_Script.Parent = getgenv().Workspace
+    task.wait(0.1)
+    local Kill_Part = Instance.new("Part")
+    Kill_Part.Name = "SCRIPT_VOIDPART_VOID"
+    Kill_Part.Anchored = true
+    Kill_Part.CanCollide = false
+    Kill_Part.Size = Vector3.new(10, 10, 10)
+    Kill_Part.CFrame = CFrame.new(9e9, 9e9, 9e9)
+    Kill_Part.Transparency = 1
+    Kill_Part.Parent = Kill_Model_Script
+end
+
+function create_kill_part()
+    if getgenv().Workspace:FindFirstChild("Kill_Model_Script(KEEP)") then return end
+    task.wait(0.1)
+    local Kill_Model_Script = Instance.new("Model")
+    Kill_Model_Script.Name = "Kill_Model_Script(KEEP)"
+    Kill_Model_Script.Parent = getgenv().Workspace
+    task.wait(0.1)
+    local Kill_Part = Instance.new("Part")
+    Kill_Part.Name = "SCRIPT_KILLPART_VOID"
+    Kill_Part.Anchored = true
+    Kill_Part.CanCollide = false
+    Kill_Part.Size = Vector3.new(10, 10, 10)
+    Kill_Part.CFrame = CFrame.new(0, -470, 0)
+    Kill_Part.Transparency = 1
+    Kill_Part.Parent = Kill_Model_Script
+end
+wait(0.1)
+function vehicle_kill_player(TargetPlayer)
+    if not TargetPlayer or not TargetPlayer.Character then return end
+    local TargetChar = TargetPlayer.Character or g.get_char(TargetPlayer)
+    if not TargetChar then return end
+    local Target_HRP = TargetChar:FindFirstChild("HumanoidRootPart") or g.get_root(TargetPlayer)
+    if not Target_HRP or not Target_HRP.Parent then return end
+    local Old_CF = g.Character:FindFirstChild("HumanoidRootPart").CFrame
+    local voidPart = Workspace:FindFirstChild("Kill_Model_Script(KEEP)")
+    if not voidPart then create_kill_part(); voidPart = Workspace:FindFirstChild("Kill_Model_Script(KEEP)") end
+    local voidCF = voidPart:FindFirstChild("SCRIPT_KILLPART_VOID") and voidPart:FindFirstChild("SCRIPT_KILLPART_VOID").CFrame
+    if not voidCF then return end
+    local MyChar = g.Character or speaker.Character or g.get_char(speaker)
+    local MyHumanoid = g.Humanoid or MyChar:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer)
+    local MyBus = nil
+    local folder = g.vehicles_folder_in_ws_found or g.find_vehicles_folder()
+    if not folder or not folder:IsA("Folder") then g.notify("Error", "Folder: Vehicles was not found or does not exist.", 3); return end
+    for _, v in ipairs(folder:GetChildren()) do
+        if v:IsA("Model") and v:FindFirstChild("owner") and v.owner.Value == speaker then
+            if v:FindFirstChild("VehicleSeat") then
+                MyBus = v
+                break
+            end
+        end
+    end
+
+    if not MyBus then g.notify("Error", "No owned SchoolBus found.", 3); return end
+    local seat = MyBus:FindFirstChild("VehicleSeat")
+    if seat and MyHumanoid then
+        MyChar:PivotTo(seat.CFrame)
+        task.wait(0.2)
+        seat:Sit(MyHumanoid)
+    end
+
+    local Max_Tries = 40
+    for i = 1, Max_Tries do
+        local Target_Humanoid = TargetChar:FindFirstChildOfClass("Humanoid") or g.get_human(TargetPlayer)
+        local Is_Sitting = Target_Humanoid and Target_Humanoid.Sit
+        if Is_Sitting then break end
+        MyBus:PivotTo(Target_HRP.CFrame + Vector3.new(0, 0.3, 0))
+        task.wait(0.2)
+    end
+    wait(0.1)
+    MyBus:PivotTo(voidCF)
+    wait(0.4)
+    local My_HRP = g.HumanoidRootPart or g.Character:FindFirstChild("HumanoidRootPart") or g.get_root(LocalPlayer)
+    local My_Human = g.Humanoid or g.Character and g.Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer)
+    if My_Human and My_Human.Parent and My_Human:IsDescendantOf(game) and My_Human.Sit then
+        pcall(function() My_Human:ChangeState(3) end)
+        wait(0.1)
+        if My_HRP and My_HRP.Parent then My_HRP.CFrame = Old_CF end
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+
+    if My_HRP and My_HRP.Parent then
+        if My_HRP and My_HRP.Parent then My_HRP.CFrame = Old_CF end
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+end
+
+function vehicle_void_player(TargetPlayer)
+    if not TargetPlayer or not TargetPlayer.Character then return end
+    local TargetChar = TargetPlayer.Character
+    local Target_HRP = TargetChar:FindFirstChild("HumanoidRootPart")
+    if not Target_HRP or not Target_HRP.Parent then return end
+    local Old_CF = g.Character:FindFirstChild("HumanoidRootPart").CFrame
+    local voidPart = Workspace:FindFirstChild("Void_Model_Script(KEEP)")
+    if not voidPart then create_kill_part(); voidPart = Workspace:FindFirstChild("Void_Model_Script(KEEP)") end
+    local voidCF = voidPart:FindFirstChild("SCRIPT_VOIDPART_VOID") and voidPart:FindFirstChild("SCRIPT_VOIDPART_VOID").CFrame
+    if not voidCF then return end
+    local MyChar = g.Character or speaker.Character or g.get_char(speaker)
+    if not MyChar or not MyChar:IsDescendantOf(game) then return end
+    local MyHumanoid = g.Humanoid or MyChar and MyChar:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker)
+    if not MyHumanoid or not MyHumanoid.Parent or not MyHumanoid:IsDescendantOf(game) then return end
+    local MyBus = nil
+    local folder = g.vehicles_folder_in_ws_found or g.find_vehicles_folder()
+    if not folder or not folder:IsA("Folder") then return end
+    for _, v in ipairs(folder:GetChildren()) do
+        if v:IsA("Model") and v:FindFirstChild("owner") and v.owner.Value == speaker then
+            if v:FindFirstChild("VehicleSeat") then
+                MyBus = v
+                break
+            end
+        end
+    end
+
+    if not MyBus or not MyBus.Parent then g.notify("Error", "No owned SchoolBus found.", 3); return end
+    local seat = MyBus:FindFirstChild("VehicleSeat")
+    if seat and MyHumanoid then
+        MyChar:PivotTo(seat.CFrame)
+        task.wait(0.2)
+        seat:Sit(MyHumanoid)
+    end
+
+    local maxTries = 40
+    for i = 1, maxTries do
+        local Target_Humanoid = TargetChar:FindFirstChildOfClass("Humanoid")
+        local Is_Sitting = Target_Humanoid and Target_Humanoid.Sit
+        if Is_Sitting then break end
+
+        MyBus:PivotTo(Target_HRP.CFrame + Vector3.new(0, 0.1, 0))
+        task.wait(0.2)
+    end
+    wait(0.1)
+    MyBus:PivotTo(voidCF)
+    wait(0.4)
+    local myHRP = getgenv().Character:FindFirstChild("HumanoidRootPart")
+    if getgenv().Humanoid.Sit then
+        getgenv().Humanoid:ChangeState(3)
+        wait(0.1)
+        myHRP.CFrame = Old_CF
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+    if myHRP then
+        myHRP.CFrame = Old_CF
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+end
+
+g.find_fuel_pumps_model_1 = function()
+    local cache = g.fuel_pumps_model_1_found
+    if cache and cache:IsA("Model") and cache.Parent then return cache end
+    for i, v in pairs(Workspace:GetDescendants()) do
+        if v:IsA("Model") and v.Name:lower():find("fuel") and v.Name:lower():find("pumps") then
+            g.fuel_pumps_model_1_found = v
+            return v
+        end
+    end
+
+    return nil
+end
+wait(0.1)
+if not g.fuel_pumps_model_1_found then g.find_fuel_pumps_model_1() end
+
+g.find_silver_colored_roof_part_gas_station = function()
+    local cache = g.silver_colored_roof_part_gas_station_found
+    if cache and cache:IsA("BasePart") and cache.Parent then return cache end
+    local main_model = g.fuel_pumps_model_1_found or g.find_fuel_pumps_model_1()
+    if not main_model or not main_model:IsA("Model") then return nil end
+    for i, v in pairs(Workspace:GetDescendants()) do
+        if v:IsA("BasePart") and v.Transparency == 0 and v.Color == Color3.fromRGB(136, 137, 139) and v.Parent.Name:lower():find("model") then
+            g.silver_colored_roof_part_gas_station_found = v
+            return v
+        end
+    end
+
+    return nil
+end
+wait(0.1)
+if not g.silver_colored_roof_part_gas_station_found then g.find_silver_colored_roof_part_gas_station() end
+
+g.SKYDIVE_Y = 4000.80411911010742
+g.resolve_skydive_cf = function()
+    local silver = g.silver_colored_roof_part_gas_station_found or g.find_silver_colored_roof_part_gas_station()
+    if silver and silver:IsA("BasePart") and silver.Parent then
+        local base = silver.Position
+        return CFrame.new(Vector3.new(base.X, g.SKYDIVE_Y, base.Z))
+    end
+    return CFrame.new(Vector3.new(-250.02537536621094, g.SKYDIVE_Y, 194.1149139404297))
+end
+
+function vehicle_skydive_player(TargetPlayer)
+    if not TargetPlayer or not TargetPlayer.Character then return end
+    local TargetChar = TargetPlayer.Character
+    local Target_HRP = TargetChar:FindFirstChild("HumanoidRootPart")
+    if not Target_HRP then return end
+    local Old_CF = g.Character:FindFirstChild("HumanoidRootPart").CFrame
+    local skydive_cf = g.resolve_skydive_cf()
+    local MyChar = g.Character or speaker.Character or g.get_char(speaker)
+    if not MyChar then return end
+    local MyHumanoid = g.Humanoid or MyChar and MyChar:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker)
+    if not MyHumanoid or not MyHumanoid.Parent or not MyHumanoid:IsDescendantOf(game) then return end
+    local MyBus = nil
+    local folder = g.vehicles_folder_in_ws_found or g.find_vehicles_folder()
+    if not folder or not folder:IsA("Folder") then return end
+    for _, v in ipairs(folder:GetChildren()) do
+        if v:IsA("Model") and v:FindFirstChild("owner") and v.owner.Value == speaker then
+            if v:FindFirstChildOfClass("VehicleSeat") then
+                MyBus = v
+                break
+            end
+        end
+    end
+    if not MyBus then g.notify("Error", "No spawned SchoolBus found.", 3); return end
+    local seat = MyBus and MyBus:FindFirstChildOfClass("VehicleSeat")
+    if seat and seat:IsA("VehicleSeat") and MyHumanoid and MyHumanoid.Parent then
+        MyChar:PivotTo(seat.CFrame)
+        task.wait(0.2)
+        seat:Sit(MyHumanoid)
+    end
+    local max_tries = 40
+    for i = 1, max_tries do
+        local TargetHumanoid = TargetChar:FindFirstChildOfClass("Humanoid") or g.get_human(TargetPlayer)
+        local Is_Sitting = TargetHumanoid and TargetHumanoid.Sit
+        if Is_Sitting then break end
+        MyBus:PivotTo(Target_HRP.CFrame + Vector3.new(0, 0.3, 0))
+        task.wait(0.2)
+    end
+    wait(0.1)
+    MyBus:PivotTo(skydive_cf)
+    wait(0.4)
+    local My_HRP = g.HumanoidRootPart or g.Character:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    if MyHumanoid and My_HRP.Parent and My_HRP:IsDescendantOf(game) and MyHumanoid.Sit then
+        pcall(function() MyHumanoid:ChangeState(3) end)
+        wait(0.1)
+        My_HRP.CFrame = Old_CF
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+    if My_HRP and My_HRP.Parent then
+        My_HRP.CFrame = Old_CF
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+end
+
+function vehicle_bring_player(TargetPlayer)
+    if not TargetPlayer or not TargetPlayer.Character then return end
+    local TargetChar = TargetPlayer.Character
+    local Target_HRP = TargetChar:FindFirstChild("HumanoidRootPart")
+    if not Target_HRP then return end
+    local Old_CF = g.Character:FindFirstChild("HumanoidRootPart").CFrame
+    local MyChar = g.Character or speaker.Character or g.get_char(speaker)
+    if not MyChar then return end
+    local MyHumanoid = g.Humanoid or MyChar and MyChar:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker)
+    if not MyHumanoid or not MyHumanoid.Parent or not MyHumanoid:IsDescendantOf(game) then return end
+    local MyBus = nil
+    local folder = g.vehicles_folder_in_ws_found or g.find_vehicles_folder()
+    if not folder or not folder:IsA("Folder") then return end
+
+    for _, v in ipairs(folder:GetChildren()) do
+        if v:IsA("Model") and v:FindFirstChild("owner") and v.owner.Value == speaker then
+            if v:FindFirstChildOfClass("VehicleSeat") then
+                MyBus = v
+                break
+            end
+        end
+    end
+
+    if not MyBus then g.notify("Error", "No spawned vehicle found.", 3); return end
+    local seat = MyBus and MyBus:FindFirstChildOfClass("VehicleSeat")
+    if seat and seat:IsA("VehicleSeat") and MyHumanoid and MyHumanoid.Parent then
+        MyChar:PivotTo(seat.CFrame)
+        task.wait(0.2)
+        seat:Sit(MyHumanoid)
+    end
+
+    local max_tries = 40
+    for i = 1, max_tries do
+        local TargetHumanoid = TargetChar:FindFirstChildOfClass("Humanoid") or g.get_human(TargetPlayer)
+        local Is_Sitting = TargetHumanoid and TargetHumanoid.Sit
+        if Is_Sitting then break end
+        MyBus:PivotTo(Target_HRP.CFrame + Vector3.new(0, 0.3, 0))
+        task.wait(0.4)
+    end
+    wait(0.1)
+    MyBus:PivotTo(Old_CF)
+    wait(0.4)
+    local My_HRP = g.HumanoidRootPart or g.Character:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    if MyHumanoid and My_HRP.Parent and My_HRP:IsDescendantOf(game) and MyHumanoid.Sit then
+        pcall(function() MyHumanoid:ChangeState(3) end)
+        wait(0.1)
+        My_HRP.CFrame = Old_CF
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+
+    if My_HRP and My_HRP.Parent then
+        My_HRP.CFrame = Old_CF
+        wait(0.5)
+        if not g.get_vehicle() then return end
+        g.spawn_any_vehicle(tostring(g.get_vehicle().Name))
+    end
+end
+
+if not Workspace:FindFirstChild("Kill_Model_Script(KEEP)") then create_kill_part() end
+if not Workspace:FindFirstChild("Void_Model_Script(KEEP)") then create_void_part() end
+if not g.vehicle_void_player then g.vehicle_void_player = vehicle_void_player end
+if not g.vehicle_kill_player then g.vehicle_kill_player = vehicle_kill_player end
+if not g.vehicle_skydive_player then g.vehicle_skydive_player = vehicle_skydive_player end
+if not g.vehicle_bring_player then g.vehicle_bring_player = vehicle_bring_player end
+if Player_Scripts and Player_Scripts:IsA("PlayerScripts") then
+    if Player_Scripts:FindFirstChild("ClientBase") and Player_Scripts:FindFirstChild("ClientBase"):IsA("LocalScript") then
+        if Player_Scripts:FindFirstChild("ClientBase"):FindFirstChild("Logs") and Player_Scripts:FindFirstChild("ClientBase"):FindFirstChild("Logs"):IsA("LocalScript") then pcall(function() Player_Scripts:FindFirstChild("ClientBase"):FindFirstChild("Logs").Disabled = true end) end
+    end
+end
+
+if Starter_Player_Scripts and Starter_Player_Scripts:IsA("StarterPlayerScripts") then
+    if Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package") and Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package"):IsA("Folder") then
+        if Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package"):FindFirstChild("ClientBase") and Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package"):FindFirstChild("ClientBase"):IsA("LocalScript") then
+            if Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package"):FindFirstChild("ClientBase"):FindFirstChild("Logs") and Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package"):FindFirstChild("ClientBase"):FindFirstChild("Logs"):IsA("LocalScript") then pcall(function() Starter_Player_Scripts:FindFirstChild("StarterPlayerScripts_Package"):FindFirstChild("ClientBase"):FindFirstChild("Logs").Disabled = true end) end
+        end
+    end
 end
 
 g.find_nba_props_map_folder = function()
@@ -1199,7 +14274,7 @@ g.find_nba_props_map_folder = function()
 end
 
 g.collect_all_nba_props = function()
-    local char = g.Character or g.LocalPlayer.Character or g.get_char(LocalPlayer, 10) or g.Char and g.Char:get()
+    local char = Character or LocalPlayer.Character or get_char(LocalPlayer, 10) or g.Char and g.Char:get()
     if not char then return end
     local attr = g.LocalPlayer:GetAttribute("NBA_HUNT_PROGRESS")
     if not attr then return end
@@ -1216,8 +14291,7 @@ g.collect_all_nba_props = function()
     end
 end
 
-local parent_gui = (get_hidden_gui and get_hidden_gui()) or (gethui and gethui()) or g.CoreGui or g.PlayerGui
-g.find_delta_icon_image_button = g.find_delta_icon_image_button or function()
+g.find_delta_icon_image_button = function()
     local cached = g.deltas_icon_image_button_descendant_flames_hub_value
     if cached and cached:IsA("ImageButton") and cached.Parent then return cached end
     for _, v in ipairs(parent_gui:GetDescendants()) do
@@ -1238,9 +14312,9 @@ g.find_delta_icon_image_button = g.find_delta_icon_image_button or function()
     return nil
 end
 
-g.toggle_delta_image_button_flames_hub = g.toggle_delta_image_button_flames_hub or function(state)
+g.toggle_delta_image_button_flames_hub = function(state)
     if typeof(state) ~= "boolean" then return end
-    if not executor_contains("delta") then g.notify("Error", "You're not using Delta, this feature will not work for you.", 7); return end
+    if not g.executor_contains("delta") then g.notify("Error", "You're not using Delta, this feature will not work for you.", 7); return end
     local btn = g.find_delta_icon_image_button()
     if btn and btn:IsA("ImageButton") then
         g.Is_Deltas_Icon_Currently_Toggled = state
@@ -1248,7 +14322,7 @@ g.toggle_delta_image_button_flames_hub = g.toggle_delta_image_button_flames_hub 
     end
 end
 
-g.levenshtein = g.levenshtein or function(s, t)
+g.levenshtein = function(s, t)
     if s == t then return 0 end
     local len_s, len_t = #s, #t
     if len_s == 0 then return len_t end
@@ -1295,7 +14369,7 @@ g.GetUserId = g.GetUserId or function(target)
     return nil
 end
 
-local function FindPlayer(query)
+g.FindPlayer = function(query)
     if not query then
         if g.notify and typeof(g.notify) then g.notify("Error", "Something unexpected happened while trying to find: "..tostring(query), 6) end
         return nil
@@ -1361,12 +14435,9 @@ local function FindPlayer(query)
     return best_match
 end
 
-g.FindPlayer = g.FindPlayer or FindPlayer
--- [[ configuration GUI. ]] --
-if not CoreGui:FindFirstChild("FlamesAdminGUI", true) then loadstring(g.http_get("https://pastebin.com/raw/9qkZEvjw"))() end
-g._rgb_conns = g._rgb_conns or {}
-g._rgb_global_conn = g._rgb_global_conn or nil
-g.rgb_color_map = g.rgb_color_map or {
+g._rgb_conns = {}
+g._rgb_global_conn = nil
+g.rgb_color_map = {
     red = Color3.fromRGB(255,0,0),
     darkred = Color3.fromRGB(139,0,0),
     green = Color3.fromRGB(0,255,0),
@@ -1400,39 +14471,15 @@ g.rgb_color_map = g.rgb_color_map or {
 }
 
 g.rgb_color_index = {}
-do
+;(function()
     local i = 1
-    for name in pairs(g.rgb_color_map) do
-        g.rgb_color_index[i] = name
+    for k in next, g.rgb_color_map do
+        g.rgb_color_index[i] = k
         i = i + 1
     end
-end
+end)()
 
-local function ensure_global_loop()
-    if g._rgb_global_conn then return end
-    local conn = rs.RenderStepped:Connect(function(dt)
-        local conns = g._rgb_conns
-        local any = false
-        for _, data in pairs(conns) do
-            if data and data.obj then
-                any = true
-                if not data.paused then
-                    data.hue = (data.hue + (dt * data.speed)) % 1
-                    data.obj.BackgroundColor3 = Color3.fromHSV(data.hue, 1, 1)
-                end
-            end
-        end
-
-        if not any then
-            g._rgb_global_conn:Disconnect()
-            g._rgb_global_conn = nil
-        end
-    end)
-
-    g._rgb_global_conn = conn
-end
-
-g.flowrgb = g.flowrgb or function(name, speed, obj, toggle)
+g.flowrgb = function(name, speed, obj, toggle)
     local conns = g._rgb_conns
     if toggle == false then
         conns[name] = nil
@@ -1449,14 +14496,14 @@ g.flowrgb = g.flowrgb or function(name, speed, obj, toggle)
     ensure_global_loop()
 end
 
-g.toggle_rgb = g.toggle_rgb or function(name, state) -- toggle a certain connection.
+g.toggle_rgb = function(name, state) -- toggle a certain connection.
     local data = g._rgb_conns[name]
     if data then
         data.paused = state
     end
 end
 
-g.toggle_all_rgb = g.toggle_all_rgb or function(state) -- toggle all
+g.toggle_all_rgb = function(state) -- toggle all
     for _, data in pairs(g._rgb_conns) do
         if data then
             data.paused = state
@@ -1464,12 +14511,10 @@ g.toggle_all_rgb = g.toggle_all_rgb or function(state) -- toggle all
     end
 end
 
-g.set_rgb_color_smart = g.set_rgb_color_smart or function(name, input)
+g.set_rgb_color_smart = function(name, input)
     local data = g._rgb_conns[name]
     if not data or not data.obj then return end
-
     local color
-
     if typeof(input) == "string" then
         color = g.rgb_color_map[input:lower()]
     elseif typeof(input) == "number" then
@@ -1488,7 +14533,7 @@ g.set_rgb_color_smart = g.set_rgb_color_smart or function(name, input)
     data.obj.BackgroundColor3 = color
 end
 
-g.set_all_rgb_color_smart = g.set_all_rgb_color_smart or function(input)
+g.set_all_rgb_color_smart = function(input)
     local color
 
     if typeof(input) == "string" then
@@ -1513,7 +14558,7 @@ g.set_all_rgb_color_smart = g.set_all_rgb_color_smart or function(input)
     end
 end
 
-g.set_all_rgb_color = g.set_all_rgb_color or function(color)
+g.set_all_rgb_color = function(color)
     for _, data in pairs(g._rgb_conns) do
         if data and data.obj then
             data.obj.BackgroundColor3 = color
@@ -1582,35 +14627,32 @@ g.count_all_flames_hub_commands = g.count_all_flames_hub_commands or function()
     return total
 end
 
-local holiday = g.getholiday() or ""
-local Announcement_Message = "Made Height & Width scale sliders (+ Added Width slider) + re-worked and improved some internal code."
-g.displayTimeMax = 60
-g.Script_Loaded_Correctly_LifeTogether_Admin_Flames_Hub = g.Script_Loaded_Correctly_LifeTogether_Admin_Flames_Hub or false
-g.Script_Version_GlobalGenv = g.Script_Version -- also keep it like this so it can over-write new version properly.
-
+g.holiday = g.getholiday() or ""
+g.Announcement_Message = "Spent hours working on the internal code to take out all the memory leaks from getgenv(), now your games will run much MUCH smoother, your FPS should not drop anymore, NOTE; this may cause some things to stop working properly."
+g.Flames_Hub_Owner_Title_Animated_Initialized = false
 if not g.Flames_Hub_Owner_Title_Animated_Initialized then
     g.Flames_Hub_Owner_Title_Animated_Initialized = true
-    local title_name = "unique_title_billboard"
-    local OWNER_KEY = "owner_title"
+    g.title_name = "unique_title_billboard"
+    g.OWNER_KEY = "owner_title"
     g.activeowner_title_billboards = setmetatable({}, { __mode = "k" })
-    local role_to_tag = {
+    g.role_to_tag = {
         ["Owner"] = "Owner_Chat_Tag",
         ["Staff"] = "Staff_Chat_Tag",
         ["Wifey"] = "Wifey_Chat_Tag",
         ["Client"] = "Client_Chat_Tag"
     }
 
-    local function resolve_title(player)
-        local role = title_allowed_list_tbl[player.Name]
+    g.resolve_title = function(player)
+        local role = g.title_allowed_list_tbl[player.Name]
         if not role then return nil end
-        local tag_key = role_to_tag[role]
+        local tag_key = g.role_to_tag[role]
         if not tag_key then return nil end
         local tags = g.Chat_UI_Table_Stuff or {}
         return tags[tag_key] or role
     end
 
-    local function animate_label(label)
-        local key = OWNER_KEY .. "_label_" .. tostring(label)
+    g.animate_label = function(label)
+        local key = g.OWNER_KEY .. "_label_" .. tostring(label)
         lib.spawn(key, "spawn", function()
             local index = 1
             while label and label.Parent do
@@ -1627,8 +14669,8 @@ if not g.Flames_Hub_Owner_Title_Animated_Initialized then
         end)
     end
 
-    local function animate_float(billboard)
-        local key = OWNER_KEY .. "_float_" .. tostring(billboard)
+    g.animate_float = function(billboard)
+        local key = g.OWNER_KEY .. "_float_" .. tostring(billboard)
         local going_up = true
         lib.spawn(key, "spawn", function()
             while billboard and billboard.Parent do
@@ -1646,13 +14688,13 @@ if not g.Flames_Hub_Owner_Title_Animated_Initialized then
         end)
     end
 
-    local function create_billboard(character, title_text)
+    g.create_billboard = function(character, title_text)
         if not character then return end
         local head = character:FindFirstChild("Head") or character:WaitForChild("Head", 10)
         if not head then return end
-        if head:FindFirstChild(title_name) then return end
+        if head:FindFirstChild(g.title_name) then return end
         local billboard = Instance.new("BillboardGui")
-        billboard.Name = title_name
+        billboard.Name = g.title_name
         billboard.Size = UDim2.new(0, 220, 0, 60)
         billboard.StudsOffset = Vector3.new(0, 2.5, 0)
         billboard.AlwaysOnTop = true
@@ -1685,39 +14727,40 @@ if not g.Flames_Hub_Owner_Title_Animated_Initialized then
         label.TextColor3 = Color3.new(1, 1, 1)
         label.Parent = frame
 
-        animate_label(label)
-        animate_float(billboard)
+        g.animate_label(label)
+        g.animate_float(billboard)
         g.activeowner_title_billboards[character] = billboard
     end
 
-    local function cleanup_character(character)
+    g.cleanup_character = function(character)
         local billboard = g.activeowner_title_billboards[character]
         if billboard then
-            lib.disconnect(OWNER_KEY .. "_float_" .. tostring(billboard))
+            lib.disconnect(g.OWNER_KEY .. "_float_" .. tostring(billboard))
             local label = billboard:FindFirstChildWhichIsA("TextLabel", true)
             if label then
-                lib.disconnect(OWNER_KEY .. "_label_" .. tostring(label))
+                lib.disconnect(g.OWNER_KEY .. "_label_" .. tostring(label))
             end
             pcall(function() billboard:Destroy() end)
             g.activeowner_title_billboards[character] = nil
         end
     end
 
-    local function watch_owners_character(player)
-        local title_text = resolve_title(player)
+    g.watch_owners_character = function(player)
+        local title_text = g.resolve_title(player)
         if not title_text then return end
-        local char_key = OWNER_KEY .. "_charadded_" .. tostring(player.UserId)
+        local char_key = g.OWNER_KEY .. "_charadded_" .. tostring(player.UserId)
         local prev_char = player.Character
-        local function attach_to_head(char)
+
+        local attach_to_head = function(char)
             local head = char:FindFirstChild("Head")
             if not head then return end
-            if head:FindFirstChild(title_name) then return end
-            create_billboard(char, title_text)
+            if head:FindFirstChild(g.title_name) then return end
+            g.create_billboard(char, title_text)
         end
 
-        local function on_char(char)
+        local on_char = function(char)
             if prev_char then
-                cleanup_character(prev_char)
+                g.cleanup_character(prev_char)
             end
             prev_char = char
 
@@ -1760,26 +14803,28 @@ if not g.Flames_Hub_Owner_Title_Animated_Initialized then
         if player.Character then on_char(player.Character) end
     end
 
-    local function unwatch_player(player)
-        if not title_allowed_list_tbl[player.Name] then return end
-        local char_key = OWNER_KEY .. "_charadded_" .. tostring(player.UserId)
+    g.unwatch_player = function(player)
+        if not g.title_allowed_list_tbl[player.Name] then return end
+        local char_key = g.OWNER_KEY .. "_charadded_" .. tostring(player.UserId)
         lib.disconnect(char_key)
         lib.disconnect(char_key .. "_spawn")
         lib.disconnect(char_key .. "_headwatch")
-        if player.Character then cleanup_character(player.Character) end
+        if player.Character then g.cleanup_character(player.Character) end
     end
 
-    for _, player in ipairs(Players:GetPlayers()) do watch_owners_character(player) end
+    ;(function()
+        for _, player in ipairs(Players:GetPlayers()) do g.watch_owners_character(player) end
+    end)()
     if not g.Flames_Title_Owner_Added_And_Removing_Checks then
         g.Flames_Title_Owner_Added_And_Removing_Checks = true
-        lib.connect(OWNER_KEY .. "_player_added", Players.PlayerAdded:Connect(function(player)
-            lib.spawn(OWNER_KEY .. "_watch_" .. tostring(player.UserId), "spawn", function()
-                watch_owners_character(player)
+        lib.connect(g.OWNER_KEY .. "_player_added", Players.PlayerAdded:Connect(function(player)
+            lib.spawn(g.OWNER_KEY .. "_watch_" .. tostring(player.UserId), "spawn", function()
+                g.watch_owners_character(player)
             end)
         end))
 
-        lib.connect(OWNER_KEY .. "_player_removing", Players.PlayerRemoving:Connect(function(player)
-            unwatch_player(player)
+        lib.connect(g.OWNER_KEY .. "_player_removing", Players.PlayerRemoving:Connect(function(player)
+            g.unwatch_player(player)
         end))
     end
 end
@@ -1932,7 +14977,6 @@ end
 end--]]
 
 -- [[ if someone has a bad outfit, like those fling outfits, this will detect it and destroy it. ]] --
-local Local_Player = Players.LocalPlayer
 g.Delete_Bad_Accessories = g.Delete_Bad_Accessories or function(Target_Char)
 	for _, v in ipairs(Target_Char:GetDescendants()) do
 		if v:IsA("Accessory") and v.AccessoryType == Enum.AccessoryType.Jacket and v.Name:lower():find("aura") then
@@ -1941,23 +14985,21 @@ g.Delete_Bad_Accessories = g.Delete_Bad_Accessories or function(Target_Char)
 	end
 end
 
-local function Setup_Player(Player)
-	if Player == Local_Player then return end
-	if Player.Character then
-		g.Delete_Bad_Accessories(Player.Character)
-	end
-	Lib.connect("bad_accessories_" .. Player.UserId, Player.CharacterAdded:Connect(function(New_Char)
-		if not New_Char or not New_Char.Parent then
-			repeat task.wait() until New_Char and New_Char:FindFirstChild("Humanoid")
-		end
+g.Setup_Player = function(Player)
+	if Player == LocalPlayer then return end
+	if Player.Character then g.Delete_Bad_Accessories(Player.Character) end
+	lib.connect("bad_accessories_" .. Player.UserId, Player.CharacterAdded:Connect(function(New_Char)
+		if not New_Char or not New_Char.Parent then repeat task.wait() until New_Char and New_Char:FindFirstChild("Humanoid") end
 		g.Delete_Bad_Accessories(New_Char)
 	end))
 end
 
-for _, Player in ipairs(Players:GetPlayers()) do Setup_Player(Player) end
-Lib.connect("bad_accessories_player_added", Players.PlayerAdded:Connect(Setup_Player))
-Lib.connect("bad_accessories_player_removing", Players.PlayerRemoving:Connect(function(Player)
-	Lib.disconnect("bad_accessories_" .. Player.UserId)
+;(function()
+    for _, Player in ipairs(Players:GetPlayers()) do g.Setup_Player(Player) end
+end)()
+lib.connect("bad_accessories_player_added", Players.PlayerAdded:Connect(g.Setup_Player))
+lib.connect("bad_accessories_player_removing", Players.PlayerRemoving:Connect(function(Player)
+	lib.disconnect("bad_accessories_" .. Player.UserId)
 end))
 
 g.is_streamed_in = g.is_streamed_in or function(plr)
@@ -1986,12 +15028,9 @@ g.LoadPerformanceStatsGUI = function()
     end
 
     g.notify("Info", "Loading Performance Statistics GUI...", 5)
-
     local success, err = pcall(function()
         local src = g.get_script_text("grab_file_performance")
-        if src == "" then
-            g.notify("Error", "no valid source", 5)
-        end
+        if src == "" then g.notify("Error", "no valid source", 5) end
         loadstring(src)()
     end)
 
@@ -2014,19 +15053,10 @@ g.LoadPerformanceStatsGUI = function()
 end
 
 g.fileName = "LifeTogether_Admin_Configuration.json"
-g.make_stroke = g.make_stroke or function(obj, thickness, trans)
-    local ui_stroke = Instance.new("UIStroke")
-    ui_stroke.Thickness = tonumber(thickness) or 1
-    ui_stroke.Transparency = tonumber(trans) or 0.3
-    ui_stroke.Parent = obj
-end
-
 g.find_module_s = function(module_name)
     if not module_name then return nil end
-    local base = g.Modules or g.ReplicatedStorage:FindFirstChild("Modules", true)
-    local Modules = require(base)
-    local Module_Found = Modules[module_name:lower()]
-    return Module_Found or nil
+    for _, v in ipairs(g.Modules:GetDescendants()) do if v.Name == module_name then return v end end
+    return nil
 end
 
 g.NightVisionEnabled = g.NightVisionEnabled or false
@@ -2043,7 +15073,7 @@ g.ensureColorCorrection = function(name, props)
     return effect
 end
 
-local ccEffects = {
+g.ccEffects = {
     NightVisionColorCorrection = g.ensureColorCorrection("NightVisionColorCorrection", {
         Enabled = false,
         Brightness = 0,
@@ -2053,8 +15083,8 @@ local ccEffects = {
     })
 }
 
-local vignetteGui = CoreGui:FindFirstChild("VignetteEffect") or g.PlayerGui:FindFirstChild("VignetteEffect")
-if not vignetteGui then
+g.vignetteGui = CoreGui:FindFirstChild("VignetteEffect") or g.PlayerGui:FindFirstChild("VignetteEffect")
+if not g.vignetteGui then
     vignetteGui = Instance.new("ScreenGui")
     vignetteGui.Name = "VignetteEffect"
     vignetteGui.IgnoreGuiInset = true
@@ -2063,8 +15093,8 @@ if not vignetteGui then
     vignetteGui.Parent = CoreGui
 end
 
-local vignetteImage = vignetteGui:FindFirstChildOfClass("ImageLabel")
-if not vignetteImage then
+g.vignetteImage = g.vignetteGui:FindFirstChildOfClass("ImageLabel")
+if not g.vignetteImage then
     vignetteImage = Instance.new("ImageLabel")
     vignetteImage.Name = "ImageLabel"
     vignetteImage.Active = false
@@ -2084,15 +15114,13 @@ if not vignetteImage then
     vignetteImage.SliceScale = 1
     vignetteImage.SliceCenter = Rect.new(0, 0, 0, 0)
     vignetteImage.ScaleType = Enum.ScaleType.Stretch
-    vignetteImage.Parent = vignetteGui
+    vignetteImage.Parent = g.vignetteGui
 end
 
 g.ToggleNightVision = function(state)
     g.NightVisionEnabled = state
-    for _, effect in pairs(ccEffects) do
-        effect.Enabled = state
-    end
-    vignetteGui.Enabled = state
+    for _, effect in pairs(g.ccEffects) do effect.Enabled = state end
+    g.vignetteGui.Enabled = state
 end
 
 g.night_vision = function(toggle)
@@ -2132,16 +15160,16 @@ if g.Teleport_Checker_For_Script then
     g.Teleport_Checker_For_Script = nil
 end
 wait(0.25)
-local TeleportCheck = false
+g.TeleportCheck = false
 g.Teleport_Checker_For_Script = g.LocalPlayer.OnTeleport:Connect(function(State)
-	if not TeleportCheck and queueteleport and typeof(queueteleport) == "function" then
-		TeleportCheck = true
+	if not g.TeleportCheck and queueteleport and typeof(queueteleport) == "function" then
+		g.TeleportCheck = true
 		queueteleport("loadstring(game:HttpGet('https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/refs/heads/main/Experiences/13967668166.lua'))()")
 	end
 end)
 
-g.LocalPlayer = g.LocalPlayer or g.safe_wrapper("LocalPlayer")
-local some_vehicles = {
+g.LocalPlayer = speaker or LocalPlayer or Players.LocalPlayer
+g.some_vehicles = {
     "Monster Truck",
     "SVJ",
     "SF90",
@@ -2160,17 +15188,22 @@ local some_vehicles = {
     "F150",
     "Police SUV",
 }
-fw(0.1)
+wait(0.1)
 if not g.Spawned_Vehicle_Checker then
-    local Net = g.find_module_s("Net") or require(g.Core:FindFirstChild("Net"))
-    g.notify("Success", "Spoofing Vehicle spawner...", 10)
-
-    for _, car in ipairs(some_vehicles) do
-        fw(0.2)
-        Net.get("spawn_vehicle", tostring(car))
+    g.Net = g.Net and typeof(g.Net) == "table" and g.Net or require(g.find_module_s("Net")) or require(g.Core:FindFirstChild("Net"))
+    if not g.Net or typeof(g.Net) ~= "table" then
+        g.notify("Error", "Net module failed to load.", 5)
+        return
     end
+    if g.notify and typeof(g.notify) == "function" then g.notify("Success", "Spoofing Vehicle spawner...", 10) end
+    ;(function()
+        for _, car in ipairs(g.some_vehicles) do
+            wait(0.2)
+            if g.Net.get and typeof(g.Net.get) == "function" then g.Net.get("spawn_vehicle", tostring(car)) end
+        end
+    end)()
 end
-fw(0.2)
+wait(0.2)
 g.find_placed_models_folder = function()
     local cached_folder = g.cached_placed_models_folder
     if cached_folder and cached_folder.Parent and cached_folder:IsDescendantOf(workspace) then return cached_folder end
@@ -2187,14 +15220,14 @@ g.find_placed_models_folder = function()
 end
 
 if not g.cached_placed_models_folder then pcall(function() g.find_placed_models_folder() end) end
-local Placed_Models = g.cached_placed_models_folder or Workspace:FindFirstChild("PlacedModels") or Workspace:WaitForChild("PlacedModels", 1) or g.find_placed_models_folder()
+g.Placed_Models = g.cached_placed_models_folder or Workspace:FindFirstChild("PlacedModels") or Workspace:WaitForChild("PlacedModels", 1) or g.find_placed_models_folder()
 g.workspace_editor_script_GUI = function()
     if g.CoreGui:FindFirstChild("Workspace_Editor_GUI_Flames_Hub") and g.CoreGui:FindFirstChild("Workspace_Editor_GUI_Flames_Hub"):IsA("ScreenGui") then
         g.CoreGui:FindFirstChild("Workspace_Editor_GUI_Flames_Hub").Enabled = true
         return 
     end
-    fw(0.1)
-    loadstring(g.http_get('https://pastebin.com/raw/bdiufqqx'))()
+    wait(0.1)
+    loadstring(http_get('https://pastebin.com/raw/bdiufqqx'))()
 end
 
 g.is_in_private_server = function()
@@ -2206,7 +15239,7 @@ g.is_in_private_server = function()
     if IsPrivateServer then
         return true
     else
-        g.notify("Info", "You are in a public server.", 3)
+        if g.notify and typeof(g.notify) == "function" then g.notify("Info", "You are in a public server.", 3) end
         return false
     end
 end
@@ -2215,7 +15248,7 @@ g.has_server_admin = function()
     local is_priv_server = g.is_in_private_server()
     if not is_priv_server then return false end
     for _, player in ipairs(Players:GetPlayers()) do
-        local hrp = g.get_root(player, Players.RespawnTime + 0.5)
+        local hrp = get_root(player, Players.RespawnTime + 0.5)
         if hrp and hrp.Parent and hrp:IsDescendantOf(game) then
             local billboard = hrp:FindFirstChild("CharacterBillboardGui")
             if billboard then
@@ -2232,7 +15265,7 @@ end
 
 g.get_server_admin_player = function()
     local function check_player(player)
-        local hrp = g.get_root(player, Players.RespawnTime + 0.5)
+        local hrp = get_root(player, Players.RespawnTime + 0.5)
         if not hrp then return false end
         local billboard = hrp:FindFirstChild("CharacterBillboardGui")
         if not billboard then return false end
@@ -2279,66 +15312,85 @@ g.server_admin_tp = function(Player)
 end
 
 g.disable_emote_func = function()
-    local Humanoid = g.Humanoid or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+    local Humanoid = g.Humanoid or get_human(LocalPlayer, Players.RespawnTime + 1)
     if not Humanoid then g.notify("Error", "Humanoid not found, try resetting.", 5); return end
     pcall(function() for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do v:Stop() end end)
     if g.Is_Currently_Emoting then g.Is_Currently_Emoting = false end
 end
 
-if not g.Spawned_Vehicle_Checker then
-    local Net = g.Net or require(g.Core:FindFirstChild("Net"))
-    local success, response = pcall(function()
-        Net.get("spawn_vehicle", "Monster Truck")
-        wait(3)
-        return g.get_vehicle()
-    end)
+g.Vehicle_Spawn_Checker_Function = function()
+    if not g.Spawned_Vehicle_Checker then
+        if low_level_executor() then
+            g.notify("Error", "Your executor is not supported for this feature.", 10)
+            g.Spawned_Vehicle_Checker = true
+        else
+            if not g.Net then g.Net = require and require(g.Core:FindFirstChild("Net")) end
+            if not g.Net then
+                g.notify("Error", "Failed to load Net module.", 10)
+                g.Spawned_Vehicle_Checker = true
+                return
+            end
 
-    if success and response then
-        fw(0.1)
-        if g.get_vehicle() and g.Humanoid.Sit or g.Humanoid.Sit == true then
-            g.Humanoid:ChangeState(3)
-            fw(0.2)
-            Net.get("spawn_vehicle", g.get_vehicle().Name or "Monster Truck")
-        elseif g.get_vehicle() and g.Humanoid.Sit == false then
-            Net.get("spawn_vehicle", g.get_vehicle().Name or "Monster Truck")
-        elseif not g.get_vehicle() then
-            g.notify("Warning", "We did spawn the Vehicle it seems, but it seems like you despawned the Vehicle.", 10)
-        elseif not g.get_vehicle() and g.Humanoid.Sit == true then
-            pcall(function() g.Humanoid:ChangeState(3) end)
-            g.notify("Warning", "We did not find your Vehicle, but it seems like it worked.", 5)
-        end
-    else
-        if not success then
-            g.LifeTogetherRP_Admin = false
-            g.LifeTogether_Actual_Flames_Hub_Running_Functioning_Currently_On_Client = false
-            return g.notify("Error", "You cannot run this script on this executor, we're sorry! (if you believe this was in error, re-run the script).", 12)
+            g.vehicle_spawner_tester_success, g.vehicle_spawner_tester_response = pcall(function()
+                g.Net.get("spawn_vehicle", "Monster Truck")
+                wait(3)
+                return getgenv().get_vehicle()
+            end)
+
+            g.notify("Info", "pcall success: " .. tostring(g.vehicle_spawner_tester_success) .. " | response: " .. tostring(g.vehicle_spawner_tester_response), 15)
+            if not g.vehicle_spawner_tester_success then
+                g.LifeTogetherRP_Admin = false
+                g.LifeTogether_Actual_Flames_Hub_Running_Functioning_Currently_On_Client = false
+                g.notify("Error", "You cannot run this script on this executor, we're sorry! (if you believe this was in error, re-run the script).", 12)
+                return
+            end
+
+            fw(0.1)
+            if getgenv().get_vehicle() and g.Humanoid.Sit or g.Humanoid.Sit == true then
+                g.Humanoid:ChangeState(3)
+                fw(0.2)
+                g.Net.get("spawn_vehicle", g.get_vehicle().Name or "Monster Truck")
+            elseif g.get_vehicle() and g.Humanoid.Sit == false then
+                g.Net.get("spawn_vehicle", g.get_vehicle().Name or "Monster Truck")
+            elseif not g.get_vehicle() then
+                g.notify("Warning", "We did spawn the Vehicle it seems, but it seems like you despawned the Vehicle.", 10)
+            elseif not g.get_vehicle() and g.Humanoid.Sit == true then
+                pcall(function() g.Humanoid:ChangeState(3) end)
+                g.notify("Warning", "We did not find your Vehicle, but it seems like it worked.", 5)
+            end
+
+            g.Spawned_Vehicle_Checker = true
         end
     end
-
-    g.Spawned_Vehicle_Checker = true
 end
-
-local Char = g.Char or require(ReplicatedStorage:FindFirstChild("Char", true))
-g.get_current_character_life_together_rp = function() return Char.get() end
-g.get_hrp_life_together_rp = function() return Char.get_hrp() end
-g.get_human_life_together_rp = function() return Char.get_hum() end
+wait(0.1)
+g.Vehicle_Spawn_Checker_Function()
+wait(0.1)
+g.Char = nil
+if not low_level_executor() then
+    g.Char = require and require(ReplicatedStorage:FindFirstChild("Char", true))
+else
+    g.Char = blank_T
+end
+g.get_current_character_life_together_rp = function() return g.Char.get() end
+g.get_hrp_life_together_rp = function() return g.Char.get_hrp() end
+get_human_life_together_rp = function() return g.Char.get_hum() end
+g.invisible_toggle_connections = nil;
 if g.invisible_toggle_connections then
-    for _, conn in pairs(g.invisible_toggle_connections) do pcall(function() conn:Disconnect() end) end
+    (function()
+        for _, conn in pairs(g.invisible_toggle_connections) do pcall(function() conn:Disconnect() end) end
+    end)()
     fw(0.1)
     g.invisible_toggle_connections = nil
 end
 
-local player = g.LocalPlayer or Players.LocalPlayer
-local character, humanoid, rootPart
 g.is_invisible_script_toggled = false
-g.invisible_body_parts = g.invisible_body_parts or {}
-g.invis_main_FE_connections = g.invis_main_FE_connections or {}
+g.invisible_body_parts = {}
+g.invis_main_FE_connections = {}
 g.setupCharacter = function()
-    character = g.Character or player.Character or player.CharacterAdded:Wait()
-    humanoid = g.Humanoid or character:WaitForChild("Humanoid", 5)
-    rootPart = g.HumanoidRootPart or character:WaitForChild("HumanoidRootPart", 5)
+    local setup_character_for_invis = g.Character or speaker.Character or get_char(speaker)
     g.invisible_body_parts = {}
-    for _, obj in pairs(character:GetDescendants()) do
+    for _, obj in pairs(setup_character_for_invis:GetDescendants()) do
         if obj:IsA("BasePart") then
             g.invisible_body_parts[obj] = obj.Transparency
         end
@@ -2364,7 +15416,6 @@ g.createUI = function()
     frame.Active = true
     frame.Draggable = true
     frame.Parent = gui
-
     frame.Visible = false
 
     local invisBtn = Instance.new("TextButton")
@@ -2419,15 +15470,15 @@ if g.invis_main_FE_connections.Heartbeat then
 end
 wait(0.25)
 g.invis_main_FE_connections.Heartbeat = RunService.Heartbeat:Connect(function()
-    if g.is_invisible_script_toggled and rootPart and humanoid then
-        local cf = rootPart.CFrame
-        local camOffset = humanoid.CameraOffset
+    if g.is_invisible_script_toggled and get_root(speaker) and get_human(speaker) then
+        local cf = get_root(speaker).CFrame
+        local camOffset = get_human(speaker).CameraOffset
         local hidden = cf * CFrame.new(0, -200000, 0)
-        rootPart.CFrame = hidden
-        humanoid.CameraOffset = hidden:ToObjectSpace(CFrame.new(cf.Position)).Position
+        get_root(speaker).CFrame = hidden
+        get_human(speaker).CameraOffset = hidden:ToObjectSpace(CFrame.new(cf.Position)).Position
         RunService.RenderStepped:Wait()
-        rootPart.CFrame = cf
-        humanoid.CameraOffset = camOffset
+        get_root(speaker).CFrame = cf
+        get_human(speaker).CameraOffset = camOffset
     end
 end)
 
@@ -2436,13 +15487,13 @@ if g.invis_main_FE_connections.CharacterAdded then
     g.invis_main_FE_connections.CharacterAdded = nil
 end
 wait(0.25)
-g.invis_main_FE_connections.CharacterAdded = player.CharacterAdded:Connect(function()
+g.invis_main_FE_connections.CharacterAdded = speaker.CharacterAdded:Connect(function()
     g.is_invisible_script_toggled = false
     g.setupCharacter()
     g.createUI()
 end)
 
-g.invisible_toggle_connections = g.invis_main_FE_connections
+g.invisible_toggle_connections = {}
 g.set_invisible = g.set_invisible or function(state)
     g.is_invisible_script_toggled = state and true or false
     if g.is_invisible_script_toggled then
@@ -2464,13 +15515,13 @@ g.AllCars = {
     "Vespa", "ATV", "Limo", "Tank", "Smart Car", "Beauford", "SchoolBus", "Sprinter", "GolfKart", "TrackHawk",
     "Helicopter", "SnowPlow", "Camper Van", "SWAT Van", "Magic Carpett"
 }
-local CarMap = {}
 
+g.CarMap = {}
 g.kick_plr = g.kick_plr or function(player)
     if not g.is_localplayer_server_owner() then g.notify("Error", "You are not the private server owner!", 5); return end
     local name
     if typeof(player) == "Instance" then name = player.Name else name = tostring(player) end
-    if not allowed[player.Name] then
+    if not g.allowed[player.Name] then
         local args = {
             "server_admin_kick_player",
             tostring(name)
@@ -2485,23 +15536,24 @@ end
     wait(0.15)
     local connector = (syn and syn.websocket and syn.websocket.connect) or (WebSocket and WebSocket.connect) or (websocket and websocket.connect)
     if not connector or typeof(connector) ~= "function" then g.notify("Error", "[Flames Hub - Chat]: No WebSocket support, unable to use Flames Hub | Custom Chat script.", 10); return end
-    pcall(function() loadstring(g.http_get("https://pastefy.app/108vjy8A/raw"))() end)
+    pcall(function() loadstring(http_get("https://pastefy.app/108vjy8A/raw"))() end)
 end--]]
 
 -- [[ I wish they would remove this pointless ass integration. ]] --
 if Workspace:FindFirstChild("WildwoodIntegration") then
-    local wild_wood = Workspace:FindFirstChild("WildwoodIntegration")
-    for _, v in ipairs(wild_wood:GetDescendants()) do
-        if v:IsA("TouchTransmitter") then
-            pcall(function() v:Destroy() end)
-        elseif v:IsA("Seat") then
-            pcall(function()
-                v.Disabled = true
-                wait(0.15)
-                v:Destroy()
-            end)
+    (function()
+        for _, v in ipairs(Workspace:FindFirstChild("WildwoodIntegration"):GetDescendants()) do
+            if v:IsA("TouchTransmitter") then
+                pcall(function() v:Destroy() end)
+            elseif v:IsA("Seat") then
+                pcall(function()
+                    v.Disabled = true
+                    wait(0.15)
+                    v:Destroy()
+                end)
+            end
         end
-    end
+    end)()
 end
 
 g.server_lock_whitelist_gui = g.server_lock_whitelist_gui or function()
@@ -2925,13 +15977,13 @@ end
 
 g.weather_flasher_loop = g.weather_flasher_loop or function(toggle)
     if not g.is_localplayer_server_owner() then g.notify("Error", "You are not the private server owner!", 3); return end
-    local fw = g.FlamesLibrary.wait
+    local fw = FlamesLibrary.wait
 
     if toggle == true then
         if g.changing_weather_on_repeat then g.notify("Warning", "Flames Hub - Weather Flasher is already enabled!", 5); return end
         g.changing_weather_on_repeat = true
         g.notify("Success", "Flames Hub - Weather Flasher is now enabled.", 5)
-        g.FlamesLibrary.spawn("weather_loop_repeater", "spawn", function()
+        FlamesLibrary.spawn("weather_loop_repeater", "spawn", function()
             while g.changing_weather_on_repeat == true do
             fw(0)
                 g.set_new_weather("snow")
@@ -2944,14 +15996,17 @@ g.weather_flasher_loop = g.weather_flasher_loop or function(toggle)
     elseif toggle == false then
         if not g.changing_weather_on_repeat then g.notify("Warning", "Flames Hub - Weather Flasher is not enabled!", 5); return end
         g.changing_weather_on_repeat = false
-        g.FlamesLibrary.disconnect("weather_loop_repeater")
+        FlamesLibrary.disconnect("weather_loop_repeater")
         g.notify("Success", "Flames Hub - Weather Flasher is now disabled.", 5)
     else
         return 
     end
 end
 
-for _, name in ipairs(g.AllCars) do CarMap[name:lower()] = name end
+;(function()
+    for _, name in ipairs(g.AllCars) do g.CarMap[name:lower()] = name end
+end)()
+wait(0.1)
 g.car_listing_gui = function()
     if g.CarListingGUIValue then return end
     g.CarListingGUIValue = true
@@ -3047,7 +16102,7 @@ g.car_listing_gui = function()
 end
 
 g.stop_all_anims = g.stop_all_anims or function()
-    local Hum = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+    local Hum = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
     if not Hum then return end
     for i,v in next, Hum:GetPlayingAnimationTracks() do v:Stop() end
 end
@@ -3063,7 +16118,7 @@ g.play_anim_on_local_plr = function(anim_selector)
     if g.isTrackPlaying(g.Humanoid) then g.stop_all_anims() end
     wait(0.25)
     if anim_selector == "1" then
-        local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+        local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
         local anim = Instance.new("Animation")
         anim.AnimationId = "rbxassetid://134313829527772"
         fw(0.1)
@@ -3073,7 +16128,7 @@ g.play_anim_on_local_plr = function(anim_selector)
         track:AdjustSpeed(0)
         for _, v in pairs(Humanoid:GetPlayingAnimationTracks()) do v:AdjustSpeed(0) end
     elseif anim_selector == "2" then
-        local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+        local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
         local anim = Instance.new("Animation")
         anim.AnimationId = "rbxassetid://124771204189379"
         fw(0.1)
@@ -3084,7 +16139,7 @@ g.play_anim_on_local_plr = function(anim_selector)
         if not track.IsPlaying then return end
         for _, v in pairs(Humanoid:GetPlayingAnimationTracks()) do v:AdjustSpeed(0) end
     elseif anim_selector == "3" then
-        local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+        local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
         local anim = Instance.new("Animation")
         anim.AnimationId = "rbxassetid://137126647656632"
         fw(0.1)
@@ -3093,7 +16148,7 @@ g.play_anim_on_local_plr = function(anim_selector)
         track:AdjustSpeed(0)
         for _, v in pairs(Humanoid:GetPlayingAnimationTracks()) do v:AdjustSpeed(0) end
     elseif anim_selector == "4" then
-        local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+        local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
         local anim = Instance.new("Animation")
         anim.AnimationId = "rbxassetid://85233258054867"
         fw(0.1)
@@ -3102,7 +16157,7 @@ g.play_anim_on_local_plr = function(anim_selector)
         track:AdjustSpeed(0)
         for _, v in pairs(Humanoid:GetPlayingAnimationTracks()) do v:AdjustSpeed(0) end
     elseif anim_selector == "5" then
-        local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+        local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
         local anim = Instance.new("Animation")
         anim.AnimationId = "rbxassetid://101847197011911"
         fw(0.1)
@@ -3111,7 +16166,7 @@ g.play_anim_on_local_plr = function(anim_selector)
         track:AdjustSpeed(2)
         for _, v in pairs(Humanoid:GetPlayingAnimationTracks()) do v:AdjustSpeed(2) end
     elseif anim_selector == "6" then
-        local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+        local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
         local anim = Instance.new("Animation")
         anim.AnimationId = "rbxassetid://138990462417721"
         fw(0.1)
@@ -3127,14 +16182,14 @@ g.play_anim_on_local_plr = function(anim_selector)
     end
 end
 
-g.create_bindable = g.create_bindable or function()
+g.create_bindable = function()
     if g._localBindable then return g._localBindable end
     local b = Instance.new("BindableEvent")
     g._localBindable = b
     return b
 end
 
-g.is_me = g.is_me or function(input)
+g.is_me = function(input)
     if type(input) ~= "string" then return false end
     input = string.lower(input)
     local name = string.lower(LocalPlayer.Name)
@@ -3142,9 +16197,9 @@ g.is_me = g.is_me or function(input)
     return name:sub(1, #input) == input or display:sub(1, #input) == input
 end
 
-local Bindable
-if not allowed[LocalPlayer.Name] then Bindable = g.create_bindable() end
-if allowed[LocalPlayer.Name] then g.notify("Success", "You're an Administrator/Staff in Flames Hub, you can do our PRIVATE commands by doing: ?flamescmds in the chat.", 15) end
+g.Bindable = nil
+if not g.allowed[LocalPlayer.Name] then g.Bindable = g.create_bindable() end
+if g.allowed[LocalPlayer.Name] then g.notify("Success", "You're an Administrator/Staff in Flames Hub, you can do our PRIVATE commands by doing: ?flamescmds in the chat.", 15) end
 g.current_worn_cached_clothing_items = g.current_worn_cached_clothing_items or {}
 g.GetWornAssetId = g.GetWornAssetId or function(AssetType)
     local Humanoid = g.LocalPlayer.Character and g.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
@@ -3176,9 +16231,9 @@ g.CacheWornClothing = g.CacheWornClothing or function()
     g.current_worn_cached_clothing_items["shirt"] = g.GetWornAssetId("shirt")
     g.current_worn_cached_clothing_items["pants"] = g.GetWornAssetId("pants")
     g.current_worn_cached_clothing_items["layered"] = {}
-    local Character = g.Character or g.LocalPlayer.Character or g.get_char(LocalPlayer, 3) or g.Char:get()
+    local Character = Character or g.LocalPlayer.Character or get_char(LocalPlayer, 3) or g.Char:get()
     if not Character then return end
-    local hum = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("Humanoid") or g.get_human(LocalPlayer, 3) or g.Char:get_hum()
+    local hum = g.Humanoid or Character and Character:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer, 3) or g.Char:get_hum()
     if not hum then return end
     local desc = hum:GetAppliedDescription()
     for _, info in ipairs(desc:GetAccessories(true)) do
@@ -3191,17 +16246,17 @@ g.CacheWornClothing = g.CacheWornClothing or function()
     end
 end
 
-g.GetCachedClothingId = g.GetCachedClothingId or function(AssetType) AssetType = AssetType:lower(); return g.current_worn_cached_clothing_items[AssetType] end
+g.GetCachedClothingId = function(AssetType) AssetType = AssetType:lower(); return g.current_worn_cached_clothing_items[AssetType] end
 g.GetCachedLayered = g.GetCachedLayered or function() return g.current_worn_cached_clothing_items["layered"] or {} end
 wait(0.15)
 g.CacheWornClothing()
-local function GetControlModule()
-    local PlayerScripts = g.LocalPlayer:WaitForChild("PlayerScripts")
+g.GetControlModule = function()
+    local PlayerScripts = LocalPlayer:FindFirstChildOfClass("PlayerScripts") or LocalPlayer:FindFirstChildWhichIsA("PlayerScripts") or LocalPlayer:WaitForChild("PlayerScripts")
     local PlayerModule = require(PlayerScripts:WaitForChild("PlayerModule"))
     return PlayerModule:GetControls()
 end
 
-local commands = {
+g.commands = {
     ["!anim"] = {
         display = "!anim [player]",
         run = function(args)
@@ -3219,10 +16274,10 @@ local commands = {
             if g.Humanoid then
                 pcall(function() g.Humanoid.Health = 0 end)
             elseif not g.Humanoid or not g.Humanoid.Parent then
-                repeat task.wait(10) until g.Character:FindFirstChildOfClass("Humanoid")
+                repeat task.wait(10) until Character:FindFirstChildOfClass("Humanoid")
                 wait(1)
-                if g.Character:FindFirstChildOfClass("Humanoid") then
-                g.Character:FindFirstChildOfClass("Humanoid").Health = 0
+                if Character:FindFirstChildOfClass("Humanoid") then
+                Character:FindFirstChildOfClass("Humanoid").Health = 0
                 end
             end
         end
@@ -3287,13 +16342,13 @@ local commands = {
         run = function(args)
             local target = args[2]
             if not g.is_me(target) then return end
-            if g.Humanoid and g.HumanoidRootPart then
+            if g.Humanoid and HumanoidRootPart then
                 pcall(function()
-                    g.HumanoidRootPart.Anchored = true
+                    HumanoidRootPart.Anchored = true
                     wait(0.3)
                     g.Humanoid:ChangeState(3)
                     wait(0.3)
-                    g.HumanoidRootPart.Anchored = false
+                    HumanoidRootPart.Anchored = false
                 end)
             end
         end
@@ -3305,8 +16360,8 @@ local commands = {
             local target = args[2]
             if not g.is_me(target) then return end
             if g.Humanoid then pcall(function() g.Humanoid.WalkSpeed = 0 end) end
-            if g.HumanoidRootPart then pcall(function() g.HumanoidRootPart.Anchored = true end) end
-            local Controls = GetControlModule()
+            if HumanoidRootPart then pcall(function() HumanoidRootPart.Anchored = true end) end
+            local Controls = g.GetControlModule()
             if Controls then Controls:Disable() end
         end
     },
@@ -3316,9 +16371,9 @@ local commands = {
         run = function(args)
             local target = args[2]
             if not g.is_me(target) then return end
-            if g.HumanoidRootPart then pcall(function() g.HumanoidRootPart.Anchored = false end) end
+            if HumanoidRootPart then pcall(function() HumanoidRootPart.Anchored = false end) end
             if g.Humanoid then pcall(function() g.Humanoid.WalkSpeed = 16 end) end
-            local Controls = GetControlModule()
+            local Controls = g.GetControlModule()
             if Controls then Controls:Enable() end
         end
     },
@@ -3344,11 +16399,11 @@ local commands = {
             local sender_hrp = sender_char:WaitForChild("HumanoidRootPart")
             if sender_char and sender_char:FindFirstChild("HumanoidRootPart") then
                 pcall(function()
-                    if g.HumanoidRootPart and g.Character:FindFirstChild("HumanoidRootPart") then
-                        g.HumanoidRootPart.CFrame = CFrame.new(sender_hrp.Position + Vector3.new(0, 3, 0))
-                        g.Character:FindFirstChild("HumanoidRootPart").CFrame = CFrame.new(sender_hrp.Position + Vector3.new(0, 3, 0))
+                    if HumanoidRootPart and Character:FindFirstChild("HumanoidRootPart") then
+                        HumanoidRootPart.CFrame = CFrame.new(sender_hrp.Position + Vector3.new(0, 3, 0))
+                        Character:FindFirstChild("HumanoidRootPart").CFrame = CFrame.new(sender_hrp.Position + Vector3.new(0, 3, 0))
                     else
-                        g.Character:PivotTo(sender_char:GetPivot() + Vector3.new(0, 3, 0))
+                        Character:PivotTo(sender_char:GetPivot() + Vector3.new(0, 3, 0))
                     end
                 end)
             end
@@ -3444,7 +16499,7 @@ local commands = {
             local current_pants = g.GetWornAssetId("pants")
             local current_shirt = g.GetWornAssetId("shirt")
             if current_pants ~= blank_pants or current_shirt ~= blank_shirt then g.CacheWornClothing() end
-            local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+            local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
             if Humanoid and Humanoid.Parent and Humanoid:IsDescendantOf(game) then
                 local desc = Humanoid:GetAppliedDescription()
                 for _, info in ipairs(desc:GetAccessories(true)) do
@@ -3472,7 +16527,7 @@ local commands = {
             local current_pants = g.GetWornAssetId("pants")
             local current_shirt = g.GetWornAssetId("shirt")
             if current_pants ~= blank_pants or current_shirt ~= blank_shirt then g.CacheWornClothing() end
-            local Humanoid = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("AnimationController") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+            local Humanoid = g.Humanoid or Character and Character:FindFirstChildOfClass("AnimationController") or get_human(LocalPlayer, Players.RespawnTime + 1)
             if Humanoid and Humanoid.Parent and Humanoid:IsDescendantOf(game) then
                 local desc = Humanoid:GetAppliedDescription()
                 for _, info in ipairs(desc:GetAccessories(true)) do
@@ -3521,16 +16576,16 @@ local commands = {
             if not g.is_me(target) then return end
             if g.Fix_Camera_Head_Cooldown_Plr_Active then return end
             g.Fix_Camera_Head_Cooldown_Plr_Active = true
-            local head = g.Head or g.Character and g.Character:FindFirstChild("Head") or g.get_head(LocalPlayer) or g.Char:get_head()
+            local head = Head or Character and Character:FindFirstChild("Head") or get_head(LocalPlayer)
             if not head or not head.Parent then return end
-            local hum = g.Humanoid or g.Character and g.Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer)
+            local hum = g.Humanoid or Character and Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer)
             if not hum or not hum.Parent or not hum:IsDescendantOf(game) then return end -- can still break if not checked with IsDescendantOf(game or workspace) (either one works)
-            local root = g.HumanoidRootPart or g.Character and g.Character:FindFirstChild("HumanoidRootPart") or g.get_root(LocalPlayer)
+            local root = HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer)
             if not root or not root.Parent then return end
             workspace.CurrentCamera:Destroy()
             wait(.1)
             repeat wait() until LocalPlayer.Character ~= nil
-            workspace.CurrentCamera.CameraSubject = g.Humanoid or g.Character and g.Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+            workspace.CurrentCamera.CameraSubject = g.Humanoid or Character and Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer, Players.RespawnTime + 1)
             workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
             LocalPlayer.CameraMinZoomDistance = 0.5
             LocalPlayer.CameraMaxZoomDistance = 99999
@@ -3544,7 +16599,7 @@ local commands = {
 }
 
 g.run_command = function(cmdName, args, sender)
-    local data = commands[cmdName]
+    local data = g.commands[cmdName]
     if data then data.run(args, sender) end
 end
 
@@ -3612,7 +16667,7 @@ g.commands_menu_for_administrators_and_staffs = g.commands_menu_for_administrato
         Commands_Menu_For_Administration_Listing.Enabled = false
     end)
     wait(0.5)
-    g.make_round(CloseButton)
+    make_round(CloseButton)
 
     local ScrollFrame = Instance.new("ScrollingFrame")
     ScrollFrame.Name = "ScrollFrame"
@@ -3628,7 +16683,7 @@ g.commands_menu_for_administrators_and_staffs = g.commands_menu_for_administrato
     UIListLayout.Padding = UDim.new(0, 5)
     UIListLayout.Parent = ScrollFrame
 
-    for _, data in pairs(commands) do
+    for _, data in pairs(g.commands) do
         local Label = Instance.new("TextLabel")
         Label.Size = UDim2.new(1, -10, 0, 30)
         Label.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
@@ -3658,12 +16713,12 @@ g.Message_Received_Conn_Owner_Commands_Setup = TextChatService.MessageReceived:C
     local source = message.TextSource
     if not source then return end
     local sender = Players:GetPlayerByUserId(source.UserId)
-    if not sender or not allowed[sender.Name] then return end
+    if not sender or not g.allowed[sender.Name] then return end
     local text = message.Text
     if type(text) ~= "string" or text == "" then return end
     local args = text:split(" ")
     local cmdName = string.lower(args[1])
-    local data = commands[cmdName]
+    local data = g.commands[cmdName]
     if data then
         data.run(args, sender)
     end
@@ -3677,47 +16732,44 @@ wait(0.25)
 g.Administrator_Staff_Message_Received_Commands_Section = TextChatService.MessageReceived:Connect(function(message)
     local source = message.TextSource
     if not source then return end
-
     local sender = Players:GetPlayerByUserId(source.UserId)
     if not sender then return end
     if sender ~= LocalPlayer then return end
-    if not allowed[sender.Name] then return end
+    if not g.allowed[sender.Name] then return end
     local text = message.Text
     if type(text) ~= "string" or text == "" then return end
-    if text == "?flamescmds" then
-        g.commands_menu_for_administrators_and_staffs()
-    end
+    if text == "?flamescmds" then g.commands_menu_for_administrators_and_staffs() end
 end)
 
-if Bindable and Bindable:IsA("BindableEvent") then
+if g.Bindable and g.Bindable:IsA("BindableEvent") then
     if g.Bindable_Event_Run_Command_LocalPlayer_Connection then
         pcall(function() g.Bindable_Event_Run_Command_LocalPlayer_Connection:Disconnect() end)
         g.Bindable_Event_Run_Command_LocalPlayer_Connection = nil
     end
     wait(0.25)
-    g.Bindable_Event_Run_Command_LocalPlayer_Connection = Bindable.Event:Connect(function(cmdName, args)
+    g.Bindable_Event_Run_Command_LocalPlayer_Connection = g.Bindable.Event:Connect(function(cmdName, args)
         if type(cmdName) ~= "string" or type(args) ~= "table" then return end
         g.run_command(cmdName, args, nil)
     end)
 end
 
-if g.get_enrolled_state == nil then
+if getgenv().get_enrolled_state == nil then
     g.notify("Info", "Waiting until 'get_enrolled_state' exists...", 5)
-    local attempts = 0
-    local max_attempts = 15
+    g.enrolled_state_current_attempts = 0
+    g.enrolled_state_checker_max_attempts = 15
     repeat
         task.wait()
-        attempts = attempts + 1
-    until (g.get_enrolled_state and g.get_enrolled_state ~= nil) or attempts >= max_attempts
-    if g.get_enrolled_state then
+        g.enrolled_state_current_attempts = g.enrolled_state_current_attempts + 1
+    until (g.get_enrolled_state and getgenv().get_enrolled_state ~= nil) or g.enrolled_state_current_attempts >= g.enrolled_state_checker_max_attempts
+    if getgenv().get_enrolled_state then
         g.notify("Success", "Found get_enrolled_state correctly.", 5)
     else
-        g.notify("Error", "get_enrolled_state not found after "..tostring(max_attempts).." attempts.", 5)
+        g.notify("Error", "get_enrolled_state not found after "..tostring(g.enrolled_state_checker_max_attempts).." attempts, will be fixed in a future update, not an error.", 10)
     end
 end
 
 if CoreGui:FindFirstChild("FlamesAdminGUI", true) and CoreGui:FindFirstChild("FlamesAdminGUI", true):IsA("ScreenGui") then CoreGui:FindFirstChild("FlamesAdminGUI", true).Enabled = true end
-g.get_other_vehicle = g.get_other_vehicle or function(Player)
+g.get_other_vehicle = function(Player)
     for _, v in pairs(g.Workspace:FindFirstChild("Vehicles"):GetChildren()) do
         local owner_object = v:FindFirstChild("owner") or v:FindFirstChild("owner", true)
         if owner_object and owner_object.Value == Player then return v end
@@ -3726,16 +16778,14 @@ g.get_other_vehicle = g.get_other_vehicle or function(Player)
     return nil
 end
 
-local RGB_KEY = "rgb_phone_loop"
-g.change_phone_color = g.change_phone_color or function(New_Color) g.Send("phone_color", New_Color) end
+g.RGB_PHONE_KEY = "rgb_phone_loop"
+g.change_phone_color = function(New_Color) g.Send("phone_color", New_Color) end
 g.RGB_Phone = g.RGB_Phone or function(Boolean)
-    local lib = g.FlamesLibrary
-
     if Boolean == true then
         if g.RGB_Rainbow_Phone then g.notify("Warning", "RGB/Rainbow Phone is already enabled.", 3); return end
         g.RGB_Rainbow_Phone = true
         g.notify("Success", "Started RGB/Rainbow Phone.", 3)
-        lib.spawn(RGB_KEY, "spawn", function()
+        lib.spawn(g.RGB_PHONE_KEY, "spawn", function()
             while g.RGB_Rainbow_Phone == true do
                 for _, color in ipairs(g.colors) do
                     if g.RGB_Rainbow_Phone ~= true then return end
@@ -3747,7 +16797,7 @@ g.RGB_Phone = g.RGB_Phone or function(Boolean)
     elseif Boolean == false then
         if not g.RGB_Rainbow_Phone then g.notify("Warning", "RGB/Rainbow Phone is not enabled.", 3); return end
         g.RGB_Rainbow_Phone = false
-        lib.disconnect(RGB_KEY)
+        lib.disconnect(g.RGB_PHONE_KEY)
         g.notify("Success", "Stopped RGB/Rainbow Phone.", 3)
         fw(0.1)
         g.change_phone_color(Color3.fromRGB(255, 255, 255))
@@ -3757,7 +16807,6 @@ end
 g.Find_DAISE_Integration_Folder = function()
     local cache = g.DAISE_Integration_Folder_Main_WS
     if cache and cache:IsA("Folder") then return cache end
-
     for _, v in ipairs(Workspace:GetChildren()) do
         if v:IsA("Folder") and v.Name:lower():find("daise") then
             g.DAISE_Integration_Folder_Main_WS = v
@@ -4379,14 +17428,14 @@ g.save_outfits_GUI = function()
         if g.is_busy_outfit_manager then g.notify("Warning", "Busy, wait!", 3); return end
         g.is_busy_outfit_manager = true
         promptOutfitName(function(name)
-            local char = g.Character or g.LocalPlayer.Character or g.get_char(g.LocalPlayer or Players.LocalPlayer, 3) or g.Char:get()
+            local char = Character or g.LocalPlayer.Character or get_char(g.LocalPlayer or Players.LocalPlayer, 3) or g.Char:get()
             if not char or not char:FindFirstChildOfClass("Humanoid") then
                 g.is_busy_outfit_manager = false
                 g.notify("Error", "Character or Humanoid missing!", 3)
                 return
             end
 
-            local humanoid = char and char:FindFirstChildOfClass("Humanoid") or g.get_human(Players:GetPlayerFromCharacter(char), Players.RespawnTime + 1)
+            local humanoid = char and char:FindFirstChildOfClass("Humanoid") or get_human(Players:GetPlayerFromCharacter(char), Players.RespawnTime + 1)
             local desc = humanoid and humanoid:GetAppliedDescription()
             if not desc then
                 g.is_busy_outfit_manager = false
@@ -4466,7 +17515,7 @@ g.load_workaround_script = g.load_workaround_script or function()
 	if g.already_loaded_workaround_script_flames_hub then g.notify("Warning", "Chat Workaround has already been loaded.", 5); return end
 	local hidden_gui_main = gethui and gethui() or get_hidden_gui and get_hidden_gui() or g.CoreGui or g.PlayerGui
 	g.already_loaded_workaround_script_flames_hub = true
-	loadstring(g.http_get('https://raw.githubusercontent.com/EnterpriseExperience/MicUpSource/refs/heads/main/Deadly_Chat_Backup_Script.lua'))()
+	loadstring(http_get('https://raw.githubusercontent.com/EnterpriseExperience/MicUpSource/refs/heads/main/Deadly_Chat_Backup_Script.lua'))()
     local function patch_button(frame)
         if g.already_patched_discord_button then return end
         for _, desc in ipairs(frame:GetDescendants()) do
@@ -4474,8 +17523,8 @@ g.load_workaround_script = g.load_workaround_script or function()
                 g.already_patched_discord_button = true
                 lib.disconnect("discord_button_activated")
                 lib.connect("discord_button_activated", desc.Activated:Connect(function()
-                    if http_requesting and typeof(http_requesting) then
-                        http_requesting({
+                    if g.http_requesting and typeof(g.http_requesting) then
+                        g.http_requesting({
                             Url = 'http://127.0.0.1:6463/rpc?v=1',
                             Method = 'POST',
                             Headers = {
@@ -4586,7 +17635,7 @@ g.Find_Paper_To_Collect = function()
 end
 
 g.Automatically_Complete_WildWood_Event = function()
-    local hrp = g.HumanoidRootPart or g.get_root(speaker)
+    local hrp = HumanoidRootPart or get_root(speaker)
     if not hrp or not hrp.Parent or not hrp:IsDescendantOf(game) then g.notify("Error", "Your HumanoidRootPart is missing! (please reset).", 3); return end
     local get_current_zone = g.LocalPlayer:GetAttribute("current_quest_zone")
     if get_current_zone ~= nil and get_current_zone ~= "pittock_mansion_lobby" then
@@ -4625,7 +17674,7 @@ g.Automatically_Complete_WildWood_Event = function()
         pcall(function() hrp.CFrame = CFrame.new(-0.998277366, 8.96803665, -164.726166) end)
         wait(0.15)
         local portal = g.WildwoodPortal_Found_Main or g.Get_Activation_WildWood_Portal()
-        if portal and portal:IsA("Model") and portal:IsDescendantOf(game) then pcall(function() g.Character:PivotTo(portal:GetPivot() + Vector3.new(0, 3, 0)) end) end
+        if portal and portal:IsA("Model") and portal:IsDescendantOf(game) then pcall(function() Character:PivotTo(portal:GetPivot() + Vector3.new(0, 3, 0)) end) end
         g.notify("Error", "Please start the quest or go to the Pittock Mansion!")
     end
     g.Send("set_wildwood_faction", 3)
@@ -4665,7 +17714,7 @@ g.Automatically_Complete_WildWood_Event = function()
     end
 
     for _ = 1, 10 do
-        pcall(function() g.Character:PivotTo(paper:GetPivot() + pivot_offset) end)
+        pcall(function() Character:PivotTo(paper:GetPivot() + pivot_offset) end)
         wait(0.25)
         fire_prompts()
         wait(0.1)
@@ -4680,9 +17729,7 @@ g.vehiclefly_conns = g.vehiclefly_conns or {}
 g.vehiclefly_control = {f=0,b=0,l=0,r=0,q=0,e=0}
 g.vehiclefly_noclip = g.vehiclefly_noclip or false
 g.vehiclefly_collisions = g.vehiclefly_collisions or {}
-local controlModule
-if UserInputService.TouchEnabled then controlModule = require(g.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"):WaitForChild("ControlModule")) end
-g.cleanup = g.cleanup or function()
+g.cleanup = function()
     for _, c in pairs(g.vehiclefly_conns) do
         pcall(function() c:Disconnect() end)
     end
@@ -4763,11 +17810,10 @@ g.start_vehicle_fly = g.start_vehicle_fly or function()
         end
 
         base.AssemblyAngularVelocity = Vector3.zero
-        local cam = workspace.CurrentCamera
-
+        local cam = Workspace.CurrentCamera
         if IsMobile then
             bg.CFrame = cam.CFrame
-            local mv = controlModule:GetMoveVector()
+            local mv = ControlModule:GetMoveVector()
             local vel = Vector3.zero
             if mv.X ~= 0 then vel = vel + cam.CFrame.RightVector * (mv.X * (45 * g.vehicle_fly_speed)) end
             if mv.Z ~= 0 then vel = vel - cam.CFrame.LookVector * (mv.Z * (45 * g.vehicle_fly_speed)) end
@@ -4814,7 +17860,7 @@ g.stop_vehicle_fly = g.stop_vehicle_fly or function()
     g.vehiclefly_control = {f=0,b=0,l=0,r=0,q=0,e=0}
 end
 
-g.toggle_vehicle_fly = g.toggle_vehicle_fly or function()
+g.toggle_vehicle_fly = function()
     if g.vehicle_fly then
         g.stop_vehicle_fly()
     else
@@ -4837,7 +17883,7 @@ end
 
 g.streamer_mode_script = g.streamer_mode_script or function()
     if g.hidden_loaded then g.notify("Warning", "Streamer Mode script is already loaded.", 3); return end
-    loadstring(g.http_get("https://pastebin.com/raw/kVYwGVcy"))()
+    loadstring(http_get("https://pastebin.com/raw/kVYwGVcy"))()
 end
 
 g.unload_streamer_mode_script = g.unload_streamer_mode_script or function()
@@ -5084,7 +18130,7 @@ g.RGB_Vehicle = g.RGB_Vehicle or function(state)
 end
 
 g.two_color_switcher_FE_func = g.two_color_switcher_FE_func or function(state)
-    local lib = g.FlamesLibrary
+    local lib = FlamesLibrary
     if state == true then
         if g.two_tone_vehicle_colors_changing then g.notify("Warning", "Two Color Switcher already enabled.", 5); return end
         g.two_tone_vehicle_colors_changing = true
@@ -5113,7 +18159,7 @@ end
 g.find_vehicles_folder_Life_Together_RP = g.find_vehicles_folder_Life_Together_RP or function()
     local cached = g.vehicles_folder_instance_Life_Together_RP
     if cached and cached.Parent and cached:IsA("Folder") then return cached end
-    for _, v in ipairs(workspace:GetChildren()) do
+    for _, v in ipairs(Workspace:GetChildren()) do
         if v:IsA("Folder") and v.Name:lower():find("vehicles") then
             g.vehicles_folder_instance_Life_Together_RP = v
             return v
@@ -5123,12 +18169,12 @@ g.find_vehicles_folder_Life_Together_RP = g.find_vehicles_folder_Life_Together_R
 end
 
 if not g.vehicles_folder_instance_Life_Together_RP then pcall(function() g.find_vehicles_folder_Life_Together_RP() end) end
-local function init_vehicle_esp()
+g.init_vehicle_esp = function()
     g.vehicle_esp_highlights = g.vehicle_esp_highlights or {}
     g.vehicle_esp_connections = g.vehicle_esp_connections or {}
     local highlights = g.vehicle_esp_highlights
     local connections = g.vehicle_esp_connections
-    local vehiclesFolder = g.vehicles_folder_instance_Life_Together_RP or workspace:FindFirstChild("Vehicles")
+    local vehiclesFolder = g.vehicles_folder_instance_Life_Together_RP or Workspace:FindFirstChild("Vehicles")
     local function clearESP(model)
         local hl = highlights[model]
         if hl then
@@ -5197,10 +18243,9 @@ local function init_vehicle_esp()
     end
 end
 fw(0.1)
-init_vehicle_esp()
-
-g.RGB_Vehicle_Others = g.RGB_Vehicle_Others or function(Player, state)
-    local lib = g.FlamesLibrary
+g.init_vehicle_esp()
+g.RGB_Vehicle_Others = function(Player, state)
+    local lib = FlamesLibrary
     if not Player then return end
     local name = "rgb_other_"..Player.UserId
     local PlayersName = Player.Name
@@ -5227,11 +18272,11 @@ g.RGB_Vehicle_Others = g.RGB_Vehicle_Others or function(Player, state)
     end
 end
 
-g.copy_emote_plr = g.copy_emote_plr or function(player)
-    local targetChar = player.Character or g.get_char(player)
-    local targetHum = targetChar and targetChar:FindFirstChildWhichIsA("Humanoid") or g.get_human(player, Players.RespawnTime + 1)
-    local myChar = g.Character or g.LocalPlayer.Character or g.get_char(LocalPlayer, Players.RespawnTime + 1)
-    local myHum = g.Humanoid or myChar and myChar:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+g.copy_emote_plr = function(player)
+    local targetChar = player.Character or get_char(player)
+    local targetHum = targetChar and targetChar:FindFirstChildWhichIsA("Humanoid") or get_human(player, Players.RespawnTime + 1)
+    local myChar = Character or g.LocalPlayer.Character or get_char(LocalPlayer, Players.RespawnTime + 1)
+    local myHum = g.Humanoid or myChar and myChar:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer, Players.RespawnTime + 1)
     if not (targetHum and myHum) then return end
     for _, track in ipairs(myHum:GetPlayingAnimationTracks()) do pcall(function() track:Stop() end) end
     wait(0.05)
@@ -5261,8 +18306,8 @@ g.copy_emote_plr = g.copy_emote_plr or function(player)
     end
 end
 
-g.get_emote_properties_and_insert_properties = g.get_emote_properties_and_insert_properties or function()
-    local hum = g.Humanoid or g.Character and g.Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer, Players.RespawnTime + 1)
+g.get_emote_properties_and_insert_properties = function()
+    local hum = g.Humanoid or Character and Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer, Players.RespawnTime + 1)
     if not hum then return end
     local tracks = hum:GetPlayingAnimationTracks()
     if #tracks == 0 then g.notify("Error", "You're not playing an Animation.", 5); return end
@@ -5281,7 +18326,7 @@ g.get_emote_properties_and_insert_properties = g.get_emote_properties_and_insert
     })
 end
 
-g.save_copied_plrs_emote = g.save_copied_plrs_emote or function()
+g.save_copied_plrs_emote = function()
     if g.currently_saved_emotes_list and g.saveEmotesToData then
         g.notify("Info", "Saving currently playing emote, please wait.", 2.5)
         g.get_emote_properties_and_insert_properties()
@@ -5293,7 +18338,7 @@ g.save_copied_plrs_emote = g.save_copied_plrs_emote or function()
         if g.FreeEmotes_Enabled then g.notify("Warning", "You already have Flames Emoting GUI loaded!", 5); return end
         if CoreGui:FindFirstChild("FlamesEmoteGUI") then g.notify("Warning", "You already have Flames Emoting GUI loaded!", 5); return end
         g.FreeEmotes_Enabled = true
-        loadstring(g.http_get("https://pastefy.app/9DOf2pjW/raw"))()
+        loadstring(http_get("https://pastefy.app/9DOf2pjW/raw"))()
         wait(1)
         g.notify("Info", "Try the command again, you did not have our Free Emotes GUI loaded.", 15)
         wait(1)
@@ -5306,8 +18351,8 @@ g.save_copied_plrs_emote = g.save_copied_plrs_emote or function()
     end
 end
 
-g.mutesounds = g.mutesounds or function()
-    for _,v in ipairs(Placed_Models:GetDescendants()) do
+g.mutesounds = function()
+    for _,v in ipairs(g.Placed_Models:GetDescendants()) do
         if v:IsA("Sound") then
             local n = v.Name
             if n == "SoundDefault" or n == "Music" or n == "Airhorn" then
@@ -5319,7 +18364,7 @@ g.mutesounds = g.mutesounds or function()
     end
 
     for _,p in ipairs(g.Players:GetPlayers()) do
-        local c = p.Character or g.get_char(p, Players.RespawnTime + 0.5)
+        local c = p.Character or get_char(p, Players.RespawnTime + 0.5)
         if c and c:IsDescendantOf(game) then
             for _,v in ipairs(c:GetDescendants()) do
                 if v:IsA("Sound") then
@@ -5332,8 +18377,8 @@ g.mutesounds = g.mutesounds or function()
     end
 end
 
-g.unmutesounds = g.unmutesounds or function()
-    for _,v in ipairs(Placed_Models:GetDescendants()) do
+g.unmutesounds = function()
+    for _,v in ipairs(g.Placed_Models:GetDescendants()) do
         if v:IsA("Sound") then
             local n = v.Name
             if n == "SoundDefault" or n == "Music" or n == "Airhorn" then
@@ -5345,7 +18390,7 @@ g.unmutesounds = g.unmutesounds or function()
     end
 
     for _,p in ipairs(g.Players:GetPlayers()) do
-        local c = p.Character or g.get_char(p, 3)
+        local c = p.Character or get_char(p, 3)
         if c and c:IsDescendantOf(game) then
             for _,v in ipairs(c:GetDescendants()) do
                 if v:IsA("Sound") then
@@ -5384,7 +18429,7 @@ g.mute_all_tools = g.mute_all_tools or function(toggle)
             g.notify("Info", "Making all the tools Volume: 1...", 5)
             g.unmutesounds()
         else
-            g.g.notify("Warning", "Tools muter is not disabled yet, hold on...", 3)
+            g.notify("Warning", "Tools muter is not disabled yet, hold on...", 3)
             repeat task.wait() until not g.autosilence or g.autosilence == false
             wait(1.5)
             if not g.autosilence then
@@ -5410,11 +18455,11 @@ g.find_skin_body_colors_in_char = g.find_skin_body_colors_in_char or function(ch
     return nil
 end
 
-g.original_skintone = g.original_skintone or nil
-g.rainbow_skin = g.rainbow_skin or function(state)
-    local lib = g.FlamesLibrary
+g.original_skintone = nil
+g.rainbow_skin = function(state)
+    local lib = FlamesLibrary
     local name = "rainbow_skin"
-    local char = g.Character or g.LocalPlayer.Character or g.get_char(LocalPlayer, Players.RespawnTime + 1)
+    local char = Character or g.LocalPlayer.Character or get_char(LocalPlayer, Players.RespawnTime + 1)
     if not char or not char:IsDescendantOf(game) then return end
     local bodycolors = char and char:FindFirstChildOfClass("BodyColors")
     if not bodycolors then return end
@@ -5461,11 +18506,11 @@ g.rainbow_skin = g.rainbow_skin or function(state)
     end
 end
 
-g.two_tone_skin = g.two_tone_skin or function(state)
-    local lib = g.FlamesLibrary
+g.two_tone_skin = function(state)
+    local lib = FlamesLibrary
     local fw = lib.wait
     local name = "two_tone_skin"
-    local char = g.Character or g.LocalPlayer or g.get_char(LocalPlayer, Players.RespawnTime + 1)
+    local char = Character or g.LocalPlayer or get_char(LocalPlayer, Players.RespawnTime + 1)
     if not char or not char:IsDescendantOf(game) then return end
     local bodycolors = char and char:FindFirstChildOfClass("BodyColors")
     if not bodycolors then return end
@@ -5516,15 +18561,15 @@ g.two_tone_skin = g.two_tone_skin or function(state)
 end
 
 g.Amount_Input = 5
-g.set_fire_amount_FE = g.set_fire_amount_FE or function(amount)
+g.set_fire_amount_FE = function(amount)
     amount = tonumber(amount)
     if not amount then g.Amount_Input = 5; return end
     g.Amount_Input = amount
 end
 
-local Old_Name_From_Name_Spammer
-g.name_changer_premium = g.name_changer_premium or function(state)
-    local lib = g.FlamesLibrary
+g.Old_Name_From_Name_Spammer = nil
+g.name_changer_premium = function(state)
+    local lib = FlamesLibrary
     local name = "name_spammer"
     local words = {
         "root_access","packet_inject","xor_key","decrypting",
@@ -5535,7 +18580,7 @@ g.name_changer_premium = g.name_changer_premium or function(state)
     if state == true then
         if g.Name_Spammer_Currently_Enabled then g.notify("Warning", "Flames Hub | Name Spammer is already enabled.", 5); return end
         g.Name_Spammer_Currently_Enabled = true
-        Old_Name_From_Name_Spammer = g.LocalPlayer:GetAttribute("roleplay_name") or "SERVER"
+        g.Old_Name_From_Name_Spammer = g.LocalPlayer:GetAttribute("roleplay_name") or "SERVER"
         local index = 1
         local count = #words
         lib.spawn(name, "spawn", function()
@@ -5553,12 +18598,12 @@ g.name_changer_premium = g.name_changer_premium or function(state)
         g.Name_Spammer_Currently_Enabled = false
         lib.disconnect(name)
         fw(0.1)
-        g.Send("roleplay_name", tostring(Old_Name_From_Name_Spammer))
+        g.Send("roleplay_name", tostring(g.Old_Name_From_Name_Spammer))
         g.notify("Success", "Name Spammer is now disabled.", 3)
     end
 end
 
-g.spectate_plr_without_distance_limits = g.spectate_plr_without_distance_limits or function(plr)
+g.spectate_plr_without_distance_limits = function(plr)
     g.spectatePlayer = function(target_player)
         if not target_player then return end
         local spectate_target = target_player
@@ -5575,13 +18620,13 @@ g.spectate_plr_without_distance_limits = g.spectate_plr_without_distance_limits 
         end
 
         setCamToCharacter(target_player.Character)
-        g.spectateConns.char = g.FlamesLibrary.connect("spectate_char", target_player.CharacterAdded:Connect(function(character)
+        g.spectateConns.char = FlamesLibrary.connect("spectate_char", target_player.CharacterAdded:Connect(function(character)
             if spectate_target ~= target_player then return end
             setCamToCharacter(character)
         end))
 
         g.spectateConns.leave = g.NAlib.connect("spectate_leave", Players.PlayerRemoving:Connect(function(player)
-            if player == target_player and spectate_target == target_player then g.cleanup(true) end
+            if player == target_player and spectate_target == target_player then Workspace.CurrentCamera = g.Humanoid or get_human(speaker) end
         end))
 
         g.spectateConns.loop = g.NAlib.connect("spectate_loop", RunService.RenderStepped:Connect(function()
@@ -5602,9 +18647,9 @@ end
 g.anti_outfit_copier = function(toggle)
     if toggle == true then
         if g.anti_outfit_stealer then g.notify("Error", "Anti Outfit Stealer is already enabled!", 5); return end
-        if g.FlamesLibrary.is_alive("AntiFitStealerConn") then g.notify("Error", "Anti Outfit Stealer is already enabled! [connection].", 5); return end
+        if FlamesLibrary.is_alive("AntiFitStealerConn") then g.notify("Error", "Anti Outfit Stealer is already enabled! [connection].", 5); return end
         g.notify("Success", "Flames Hub | Anti Outfit Stealer is now active.", 7)
-        local lib = g.FlamesLibrary
+        local lib = FlamesLibrary
         g.ToggleAntiFit_Stealer = g.ToggleAntiFit_Stealer or function(state)
             if not state then
                 g.anti_outfit_stealer = false
@@ -5645,7 +18690,7 @@ g.anti_outfit_copier = function(toggle)
     elseif toggle == false then
         if not g.anti_outfit_stealer then g.notify("Error", "Anti Outfit Copier is not enabled!", 5); return end
         g.anti_outfit_stealer = false
-        g.FlamesLibrary.disconnect("AntiFitStealerConn")
+        FlamesLibrary.disconnect("AntiFitStealerConn")
         g.ToggleAntiFit_Stealer(false)
         g.notify("Success", "Disabled Anti Outfit Stealer.", 5)
     else
@@ -5658,8 +18703,8 @@ g.Delete_House = function()
     if s and typeof(s) == "function" then s("request_delete_house") end
 end
 
-local upvalues_func_main = getupvalue or getupvalues or rawget and rawget(debug, "getupvalues")
-local get_proto_func = getproto or rawget and rawget(debug, "getproto") or getprotos
+g.upvalues_func_main = getupvalue or getupvalues or rawget and rawget(debug, "getupvalues")
+g.get_proto_func = getproto or rawget and rawget(debug, "getproto") or getprotos
 g.hook_meta_main = g.hook_meta_main or function(obj, metamethod, func)
     if not getrawmetatable or typeof(getrawmetatable) ~= "function" then return end
     local old = getrawmetatable and getrawmetatable(obj)
@@ -5696,17 +18741,17 @@ g.find_RateLimiter_modulescript = g.find_RateLimiter_modulescript or function()
 end
 
 if not g.RateLimiter_Bypass_Applied then
-    if get_proto_func and upvalues_func_main and require then
-        local ok = pcall(function()
-            local message_module = g.Messages_Module_Found_Loc and require(g.Messages_Module_Found_Loc) or require(g.find_messages_modulescript())
-            local rate_limiter = upvalues_func_main(get_proto_func(message_module.loaded, 4, true)[1], 5)
-            if typeof(rate_limiter) == "table" and rate_limiter.is_limited then
-                rate_limiter.is_limited = function() return false end
+    if g.get_proto_func and g.upvalues_func_main and require then
+        g.get_proto_message_module_script_bypasser = pcall(function()
+            g.message_module = g.Messages_Module_Found_Loc and require(g.Messages_Module_Found_Loc) or require(g.find_messages_modulescript())
+            g.rate_limiter = g.upvalues_func_main(g.get_proto_func(g.message_module.loaded, 4, true)[1], 5)
+            if typeof(g.rate_limiter) == "table" and g.rate_limiter.is_limited then
+                g.rate_limiter.is_limited = function() return false end
                 g.RateLimiter_Bypass_Applied = true
                 g.RateLimiter_Bypass_Applied_Method_2 = true
             end
         end)
-        if not ok then
+        if not g.get_proto_message_module_script_bypasser then
             warn("RateLimiter bypass method failed unexpectedly.")
         end
     end
@@ -5745,9 +18790,9 @@ g.Spam_Survey_Completions = function(state)
                         }
                     },
                     {
-                        platform = spoofed_platforms[math.random(1, #spoofed_platforms)],
-                        localeId = locale_ids[math.random(1, #locale_ids)],
-                        sdkVersion = matrix_ids[math.random(1, #matrix_ids)]
+                        platform = g.spoofed_platforms[math.random(1, #g.spoofed_platforms)],
+                        localeId = g.locale_ids[math.random(1, #g.locale_ids)],
+                        sdkVersion = g.matrix_ids[math.random(1, #g.matrix_ids)]
                     }
                 }
                 g.Send(unpack(Survey_Args))
@@ -5763,7 +18808,7 @@ g.Spam_Survey_Completions = function(state)
 end
 
 g.spam_sign_text = g.spam_sign_text or function(toggle)
-    local Character = g.Character
+    local Character = Character
     local PlacedModels = workspace:WaitForChild("PlacedModels")
     local random_words = {"yo","wsg bro","aye","lit","fire"}
     local function find_tool_partial(tool_name)
@@ -5844,65 +18889,66 @@ g.ToggleAutoLock = g.AutoLockConnection or function(state)
     end)
 end
 
+g.player_esp_core = false
 if not g.player_esp_core then
     g.player_esp_core = true
-    local localplayer = g.LocalPlayer
-    local esp_objects = {}
+    g.esp_localplayer = g.LocalPlayer
+    g.esp_objects = {}
     g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled = false
-    local function wait_character(plr)
-        local character = plr.Character
-        while g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled and plr.Parent and (not character or not character.Parent) do
-            character = plr.Character
-            g.heartbeat_wait_function(6)
-        end
-        return character
-    end
 
-    local function remove_esp(plr)
-        if esp_objects[plr] then
-            esp_objects[plr]:Destroy()
-            esp_objects[plr] = nil
+    g.remove_esp = function(plr)
+        if g.esp_objects[plr] then
+            g.esp_objects[plr]:Destroy()
+            g.esp_objects[plr] = nil
         end
     end
 
-    local function apply_esp(plr)
+    g.apply_esp = function(plr)
         if not g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled then return end
-        if plr == localplayer then return end
+        if plr == g.esp_localplayer then return end
         task.spawn(function()
             local character = wait_character(plr)
             if not g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled or not character then return end
-            remove_esp(plr)
+            g.remove_esp(plr)
             local highlight = Instance.new("Highlight")
             highlight.FillTransparency = 0.5
             highlight.OutlineTransparency = 0
             highlight.Adornee = character
             highlight.Parent = character
-            esp_objects[plr] = highlight
+            g.esp_objects[plr] = highlight
         end)
     end
 
-    local function track_player(plr)
-        apply_esp(plr)
+    g.track_player = function(plr)
+        g.apply_esp(plr)
         FlamesLibrary.connect("esp_char_" .. tostring(plr.UserId), plr.CharacterAdded:Connect(function(new_char)
-            if plr == localplayer then return end
+            if plr == g.esp_localplayer then return end
             while g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled and new_char and not new_char.Parent do task.wait() end
-            apply_esp(plr)
+            g.apply_esp(plr)
         end))
     end
 
-    local function untrack_player(plr) remove_esp(plr); FlamesLibrary.disconnect("esp_char_" .. tostring(plr.UserId)) end
+    g.untrack_player = function(plr)
+        g.remove_esp(plr)
+        FlamesLibrary.disconnect("esp_char_" .. tostring(plr.UserId))
+    end
+
     g.enable_player_esp = function()
         if g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled then g.notify("Warning", "Flames Hub Player ESP is already enabled.", 5); return end
         g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled = true
-        for _, plr in ipairs(Players:GetPlayers()) do track_player(plr) end
-        FlamesLibrary.connect("esp_playeradded", Players.PlayerAdded:Connect(track_player))
-        FlamesLibrary.connect("esp_playerremoving", Players.PlayerRemoving:Connect(untrack_player))
+        ;(function()
+            for _, plr in ipairs(Players:GetPlayers()) do g.track_player(plr) end
+        end)()
+        FlamesLibrary.connect("esp_playeradded", Players.PlayerAdded:Connect(g.track_player))
+        FlamesLibrary.connect("esp_playerremoving", Players.PlayerRemoving:Connect(g.untrack_player))
     end
 
     g.disable_player_esp = function()
         if not g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled then g.notify("Warning", "Flames Hub Player ESP is not enabled.", 5); return end
         g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled = false
-        for plr in pairs(esp_objects) do remove_esp(plr) end
+        ;(function()
+            for plr in pairs(g.esp_objects) do g.remove_esp(plr) end
+        end)()
         FlamesLibrary.disconnect("esp_playeradded")
         FlamesLibrary.disconnect("esp_playerremoving")
     end
@@ -5910,63 +18956,70 @@ end
 
 if Drawing and not g.tracer_core_initialized then
     g.tracer_core_initialized = true
-    local camera = workspace.CurrentCamera
-    local localplayer = g.LocalPlayer or Players.LocalPlayer
-    local tracer_objects = {}
+    g.tracer_camera = Workspace.CurrentCamera
+    g.tracer_localplayer = g.LocalPlayer or Players.LocalPlayer
+    g.tracer_objects = {}
     g.tracer_esp_currently_running_flag_Flames_Hub = false
     if g.disable_tracers and typeof(g.disable_tracers) == "function" then pcall(function() g.disable_tracers() end) end
-    local function remove_tracer(plr)
-        if tracer_objects[plr] then
-            tracer_objects[plr]:Remove()
-            tracer_objects[plr] = nil
+
+    g.remove_tracer = function(plr)
+        if g.tracer_objects[plr] then
+            g.tracer_objects[plr]:Remove()
+            g.tracer_objects[plr] = nil
         end
     end
 
-    local function create_tracer(plr)
-        if plr == localplayer then return end
+    g.create_tracer = function(plr)
+        if plr == g.tracer_localplayer then return end
         while g.tracer_esp_currently_running_flag_Flames_Hub and not plr.Parent do task.wait() end
         if not g.tracer_esp_currently_running_flag_Flames_Hub then return end
         local line = Drawing.new("Line")
         line.Thickness = 1
         line.Transparency = 1
         line.Visible = false
-        tracer_objects[plr] = line
+        g.tracer_objects[plr] = line
     end
 
-    local function update_tracers()
+    g.update_tracers = function()
         if not g.tracer_esp_currently_running_flag_Flames_Hub then pcall(function() g.disable_tracers() end); return end
-        local view = camera.ViewportSize
-        for plr, line in pairs(tracer_objects) do
-            local character = plr.Character or g.get_char(plr, 1)
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            if root then
-                local pos, onscreen = camera:WorldToViewportPoint(root.Position)
-                if onscreen then
-                    line.Visible = true
-                    line.From = Vector2.new(view.X / 2, view.Y)
-                    line.To = Vector2.new(pos.X, pos.Y)
+        local view = g.tracer_camera.ViewportSize
+        ;(function()
+            for plr, line in pairs(g.tracer_objects) do
+                local character = plr.Character or get_char(plr, 1)
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    local pos, onscreen = g.tracer_camera:WorldToViewportPoint(root.Position)
+                    if onscreen then
+                        line.Visible = true
+                        line.From = Vector2.new(view.X / 2, view.Y)
+                        line.To = Vector2.new(pos.X, pos.Y)
+                    else
+                        line.Visible = false
+                    end
                 else
                     line.Visible = false
                 end
-            else
-                line.Visible = false
             end
-        end
+        end)()
     end
 
     g.enable_tracers = function()
         if g.tracer_esp_currently_running_flag_Flames_Hub then g.notify("Warning", "Tracer ESP is already enabled!", 3); return end
         g.tracer_esp_currently_running_flag_Flames_Hub = true
-        for _, plr in ipairs(Players:GetPlayers()) do create_tracer(plr) end
-        FlamesLibrary.connect("tracer_render", RunService.RenderStepped:Connect(update_tracers))
-        FlamesLibrary.connect("tracer_playeradded", Players.PlayerAdded:Connect(create_tracer))
-        FlamesLibrary.connect("tracer_playerremoving", Players.PlayerRemoving:Connect(remove_tracer))
+        ;(function()
+            for _, plr in ipairs(Players:GetPlayers()) do g.create_tracer(plr) end
+        end)()
+        FlamesLibrary.connect("tracer_render", RunService.RenderStepped:Connect(g.update_tracers))
+        FlamesLibrary.connect("tracer_playeradded", Players.PlayerAdded:Connect(g.create_tracer))
+        FlamesLibrary.connect("tracer_playerremoving", Players.PlayerRemoving:Connect(g.remove_tracer))
     end
 
     g.disable_tracers = function()
         if not g.tracer_esp_currently_running_flag_Flames_Hub then g.notify("Warning", "Tracer ESP is not enabled!", 3); return end
         g.tracer_esp_currently_running_flag_Flames_Hub = false
-        for plr in pairs(tracer_objects) do remove_tracer(plr) end
+        ;(function()
+            for plr in pairs(g.tracer_objects) do g.remove_tracer(plr) end
+        end)()
         FlamesLibrary.disconnect("tracer_render")
         FlamesLibrary.disconnect("tracer_playeradded")
         FlamesLibrary.disconnect("tracer_playerremoving")
@@ -6019,7 +19072,7 @@ g.stop_walkfling = g.stop_walkfling or function()
     if not g.walkflinging then g.notify("Error", "Flames Hub | WalkFling-V3.5 is not enabled.", 5); return end
     g.walkflinging = false
     g.TouchingWhitelisted = {}
-    g.FlamesLibrary.disconnect("walkflinger")
+    FlamesLibrary.disconnect("walkflinger")
     for _, conn in pairs(g.WalkFlingConnections) do conn:Disconnect() end
     g.WalkFlingConnections = {}
     if g.WalkFlingRespawnConn then
@@ -6028,9 +19081,9 @@ g.stop_walkfling = g.stop_walkfling or function()
     end
 
     if g.Noclip_Enabled then g.Toggleable_Noclip(false) end
-    local root = g.HumanoidRootPart
+    local root = HumanoidRootPart
     if root then root.Velocity = Vector3.zero end
-    local hum = g.Humanoid or g.Character:FindFirstChildOfClass("Humanoid") or g.get_human(LocalPlayer or Players.LocalPlayer)
+    local hum = g.Humanoid or Character:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer or Players.LocalPlayer)
     if hum then hum.PlatformStand = false; hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
     g.notify("Success", "Flames Hub | WalkFling-V3.5 has been stopped/disabled.", 5)
 end
@@ -6061,7 +19114,7 @@ g.start_walkfling = g.start_walkfling or function()
                     if next(g.TouchingWhitelisted) then return end
                     local hit_root = hit_char:FindFirstChild("HumanoidRootPart")
                     if not hit_root then return end
-                    local root = g.HumanoidRootPart
+                    local root = HumanoidRootPart
                     local v = root and root.CFrame.LookVector or Vector3.zero
                     local power = 10000
                     hit_root.Velocity = v * power + Vector3.new(0, power, 0)
@@ -6083,7 +19136,7 @@ g.start_walkfling = g.start_walkfling or function()
         end
     end
 
-    local char = g.Character or g.LocalPlayer.Character or g.get_char(speaker, 3)
+    local char = Character or g.LocalPlayer.Character or get_char(speaker, 3)
     if char then connect_touch_fling(char) end
     if g.WalkFlingRespawnConn then
         g.WalkFlingRespawnConn:Disconnect()
@@ -6091,11 +19144,11 @@ g.start_walkfling = g.start_walkfling or function()
     end
     wait(0.25)
     g.WalkFlingRespawnConn = speaker.CharacterAdded:Connect(function(new_char) if g.walkflinging then connect_touch_fling(new_char) end end)
-    g.FlamesLibrary.disconnect("walkflinger")
-    g.FlamesLibrary.connect("walkflinger", RunService.Heartbeat:Connect(function()
+    FlamesLibrary.disconnect("walkflinger")
+    FlamesLibrary.connect("walkflinger", RunService.Heartbeat:Connect(function()
         if not g.walkflinging then return end
-        local m = g.Character or g.get_char(speaker, 3)
-        local r = m and (g.HumanoidRootPart or m:FindFirstChild("HumanoidRootPart"))
+        local m = Character or get_char(speaker, 3)
+        local r = m and (HumanoidRootPart or m:FindFirstChild("HumanoidRootPart"))
         if not r then return end
         local v = r.Velocity
         r.Velocity = v * 10000 + Vector3.new(0, 10000, 0)
@@ -6120,7 +19173,7 @@ end
 g.autospinspeed = g.autospinspeed or function(base) local h = g.getcharsize(); return base / h end
 g.change_spin_speed = g.change_spin_speed or function(speed)
     if g.walkflinging then g.notify("Error", "Turn off walkfling first for this to work properly.", 5); return end
-    for _, v in ipairs(g.HumanoidRootPart:GetChildren()) do if v.Name == "FlamesHub_Spin" then v.AngularVelocity = Vector3.new(0, speed, 0) end end
+    for _, v in ipairs(HumanoidRootPart:GetChildren()) do if v.Name == "FlamesHub_Spin" then v.AngularVelocity = Vector3.new(0, speed, 0) end end
 end
 
 g.LockHouse_LastState = g.LockHouse_LastState or {}
@@ -6198,7 +19251,7 @@ g.keep_home_locked = g.keep_home_locked or function(toggle)
 end
 
 g.spin_plr = g.spin_plr or function(toggle, speed)
-    local hrp = g.HumanoidRootPart or g.Character and g.Character:FindFirstChild("HumanoidRootPart") or g.get_root(g.LocalPlayer, Players.RespawnTime + 1)
+    local hrp = HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or get_root(g.LocalPlayer, Players.RespawnTime + 1)
     if toggle == true then
         if g.already_spinning_localplr then g.notify("Warning", "You are already spinning, changing speed.", 5); return end
         if typeof(speed) ~= "number" then g.notify("Error", "That wasn't a number! Input a number.", 5); return end
@@ -6247,10 +19300,10 @@ end
 g.start_orbit_plr = g.start_orbit_plr or function(target, speed, distance)
     if g.Is_Orbiting then g.notify("Warning", "Already orbiting someone!", 3); return end
     if not target or not target.Character then g.notify("Error", "Target invalid or they're missing their Character.", 5); return end
-    local target_char = target.Character or g.get_char(target)
-    local root = g.HumanoidRootPart or g.get_root(LocalPlayer, 3)
-    local humanoid = g.Humanoid or g.Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(LocalPlayer)
-    local targetRoot = target_char:FindFirstChild("HumanoidRootPart") or g.get_root(target, 1)
+    local target_char = target.Character or get_char(target)
+    local root = HumanoidRootPart or get_root(LocalPlayer, 3)
+    local humanoid = g.Humanoid or Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer)
+    local targetRoot = target_char:FindFirstChild("HumanoidRootPart") or get_root(target, 1)
     if not root or not humanoid or not targetRoot then
         g.Is_Orbiting = false
         g.notify("Error", "Missing root or humanoid, cannot orbit this player.", 5)
@@ -6304,14 +19357,14 @@ g.water_skie_trailer = g.water_skie_trailer or function(Bool, Vehicle)
     end
 end
 
-g.FlyEnabled = g.FlyEnabled or false
-g.FlySpeed = g.FlySpeed or 1
-g.QEfly = (g.QEfly == nil) and true or g.QEfly
-g.flyKeyDown = g.flyKeyDown or nil
-g.flyKeyUp = g.flyKeyUp or nil
-g.mobileFlyConn = g.mobileFlyConn or nil
-g.pcFlyConn = g.pcFlyConn or nil
-g.EnableFly = g.EnableFly or function(state, speed, vfly)
+g.FlyEnabled = false
+g.FlySpeed = 1
+g.QEfly = (g.QEfly == nil) and true or false
+g.flyKeyDown = nil
+g.flyKeyUp = nil
+g.mobileFlyConn = nil
+g.pcFlyConn = nil
+g.EnableFly = function(state, speed, vfly)
     if g.FlyEnabled then
         if speed and tonumber(speed) then
             g.FlySpeed = tonumber(speed)
@@ -6322,9 +19375,9 @@ g.EnableFly = g.EnableFly or function(state, speed, vfly)
         return 
     end
 
-    local char = g.Character or plr.Character or g.get_char(plr, Players.RespawnTime + 1)
-    local hrp = g.HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(plr, Players.RespawnTime + 1)
-    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or g.get_human(plr, Players.RespawnTime + 1)
+    local char = Character or plr.Character or get_char(plr, Players.RespawnTime + 1)
+    local hrp = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(plr, Players.RespawnTime + 1)
+    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or get_human(plr, Players.RespawnTime + 1)
     local cam = workspace.CurrentCamera
     if not hrp or not hum then g.notify("Error", "Character is not ready or Humanoid doesn't exist.", 5); return end
     if not state then
@@ -6399,10 +19452,10 @@ g.EnableFly = g.EnableFly or function(state, speed, vfly)
         return
     end
 
-    local ok, controlModule = pcall(function()
+    local ok, Control_Module = pcall(function()
         return require(plr:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
     end)
-    if not ok or not controlModule then
+    if not ok or not Control_Module then
         g.notify("Warning", "ControlModule unavailable; using simple touch fallback.", 5)
         g.mobileFlyConn = RunService.RenderStepped:Connect(function()
             if not g.FlyEnabled then return end
@@ -6416,7 +19469,7 @@ g.EnableFly = g.EnableFly or function(state, speed, vfly)
         if not g.FlyEnabled then return end
         if not hrp or not hum or not cam then return end
         BG.CFrame = cam.CFrame
-        local direction = controlModule:GetMoveVector()
+        local direction = Control_Module:GetMoveVector()
         local speedScaled = ((vfly and (g.VehicleFlySpeed or g.FlySpeed)) or g.FlySpeed) * 50
         if direction.Magnitude > 0 then
             BV.Velocity = (cam.CFrame.LookVector * -direction.Z + cam.CFrame.RightVector * direction.X) * speedScaled
@@ -6428,16 +19481,16 @@ g.EnableFly = g.EnableFly or function(state, speed, vfly)
     g.notify("Success", "Fly enabled (Mobile) | Speed: "..tostring(g.FlySpeed), 5)
 end
 
-g.DisableFly = g.DisableFly or function()
+g.DisableFly = function()
     if not g.FlyEnabled then g.notify("Warning", "Fly is not enabled!", 3); return end
     g.FlyEnabled = false
     if g.flyKeyDown then g.flyKeyDown:Disconnect(); g.flyKeyDown = nil end
     if g.flyKeyUp then g.flyKeyUp:Disconnect(); g.flyKeyUp = nil end
     if g.pcFlyConn then g.pcFlyConn:Disconnect(); g.pcFlyConn = nil end
     if g.mobileFlyConn then g.mobileFlyConn:Disconnect(); g.mobileFlyConn = nil end
-    local char = g.Character or plr.Character or g.get_char(plr, 3)
-    local hrp = g.HumanoidRootPart or char:FindFirstChild("HumanoidRootPart") or g.get_root(plr, 3)
-    local hum = g.Humanoid or char:FindFirstChildWhichIsA("Humanoid") or g.get_human(plr, 3)
+    local char = Character or plr.Character or get_char(plr, 3)
+    local hrp = HumanoidRootPart or char:FindFirstChild("HumanoidRootPart") or get_root(plr, 3)
+    local hum = g.Humanoid or char:FindFirstChildWhichIsA("Humanoid") or get_human(plr, 3)
     if hrp then
         if hrp:FindFirstChild("FlyGyro") then hrp.FlyGyro:Destroy() end
         if hrp:FindFirstChild("FlyVelocity") then hrp.FlyVelocity:Destroy() end
@@ -6447,7 +19500,7 @@ g.DisableFly = g.DisableFly or function()
     g.notify("Success", "Fly is now disabled.", 3)
 end
 
-g.VehicleStates = g.VehicleStates or {}
+g.VehicleStates = {}
 if not g.VehicleStates[g.LocalPlayer.Name] then g.VehicleStates[g.LocalPlayer.Name] = g.LocalPlayer end
 g.find_core_folder = g.find_core_folder or function()
     for _, v in ipairs(g.ReplicatedStorage:GetDescendants()) do
@@ -6459,11 +19512,10 @@ g.find_core_folder = g.find_core_folder or function()
     return nil
 end
 
-g.send_msg_phone = g.send_msg_phone or function(player, msg)
+g.send_msg_phone = function(player, msg)
     local Core_Folder = g.find_core_folder()
     if not Core_Folder then g.notify("Error", "Core Folder not found (patched?).", 5); return end
-    local Privacy = require(Core_Folder:FindFirstChild("Privacy"))
-    if not Privacy then g.notify("Error", "Privacy ModuleScript not found (patched?).", 5); return end
+    if not g.Privacy then g.notify("Error", "Privacy ModuleScript not found (patched?).", 5); return end
     local function get_dm_hash(id)
         local my = LocalPlayer.UserId
         if not id then return nil end
@@ -6475,7 +19527,7 @@ g.send_msg_phone = g.send_msg_phone or function(player, msg)
         local targetId = target.UserId
         local hash = get_dm_hash(targetId)
         if not hash then return false end
-        local ok, res = pcall(function() return Privacy.send_message("messages", hash, text) end)
+        local ok, res = pcall(function() return g.Privacy.send_message("messages", hash, text) end)
         if not ok or res == false then
             g.Sending_DMs_Main_Non_Loop_Task = g.Sending_DMs_Main_Non_Loop_Task or task.spawn(function()
                 g.notify("Error", "Send message failed: "..tostring(res), 5)
@@ -6491,9 +19543,17 @@ g.send_msg_phone = g.send_msg_phone or function(player, msg)
     send_dm(player, text_to_send)
 end
 
-local data_mod = require and require(g.ReplicatedStorage.Modules.Core:FindFirstChild("Data", true))
-local messages_mod = require and require(g.ReplicatedStorage:FindFirstChild("Messages", true))
-local function get_other_from_hash(hash, known_id)
+g.data_mod = nil
+g.messages_mod = nil
+if not low_level_executor() then
+    g.data_mod = require and require(g.ReplicatedStorage.Modules.Core:FindFirstChild("Data", true))
+    g.messages_mod = require and require(g.ReplicatedStorage:FindFirstChild("Messages", true))
+else
+    g.data_mod = blank_T
+    g.messages_mod = blank_T
+end
+
+g.get_other_from_hash = function(hash, known_id)
     local id1, id2 = hash:match("(%-?%d+) (%-?%d+)")
     id1, id2 = tonumber(id1), tonumber(id2)
     if not id1 or not id2 then return nil end
@@ -6502,66 +19562,75 @@ local function get_other_from_hash(hash, known_id)
     return nil
 end
 
-local function get_recipient_id()
-    local convo = messages_mod.active_conversation
+g.get_recipient_id = function()
+    local convo = g.messages_mod.active_conversation
     if not convo then return nil end
-    return get_other_from_hash(convo.hash, Players.LocalPlayer.UserId)
+    return g.get_other_from_hash(convo.hash, Players.LocalPlayer.UserId)
 end
 
-local function get_recipient_from_message(msg_id, sender_id)
-    for _, convo in ipairs(data_mod.conversations or {}) do
-        if convo.messages then
-            for _, msg in ipairs(convo.messages) do
-                if msg.id == msg_id then
-                    return get_other_from_hash(convo.hash, sender_id)
+g.get_recipient_from_message = function(msg_id, sender_id)
+    (function()
+        for _, convo in ipairs(g.data_mod.conversations or {}) do
+            if convo.messages then
+                for _, msg in ipairs(convo.messages) do
+                    if msg.id == msg_id then
+                        return g.get_other_from_hash(convo.hash, sender_id)
+                    end
                 end
             end
         end
-    end
+        return
+    end)()
     return nil
 end
 
-local function get_sender_id(msg_id)
-    for _, convo in ipairs(data_mod.conversations or {}) do
-        if convo.messages then
-            for _, msg in ipairs(convo.messages) do
-                if msg.id == msg_id then
-                    return msg.sender_id, convo.hash
+g.get_sender_id = function(msg_id)
+    (function()
+        for _, convo in ipairs(g.data_mod.conversations or {}) do
+            if convo.messages then
+                for _, msg in ipairs(convo.messages) do
+                    if msg.id == msg_id then
+                        return msg.sender_id, convo.hash
+                    end
                 end
             end
         end
-    end
+        return 
+    end)()
     return nil, nil
 end
 
-g.chat_logged_ids = g.chat_logged_ids or {}
-g.chat_frame_locks = g.chat_frame_locks or {}
-g.chat_text_conns = g.chat_text_conns or {}
-g.chat_send_queue = g.chat_send_queue or {}
+g.chat_logged_ids = {}
+g.chat_frame_locks = {}
+g.chat_text_conns = {}
+g.chat_send_queue = {}
 g.chat_sending = g.chat_sending or false
-local function resolve_name(uid)
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p.UserId == uid then
-            return p.Name
+g.resolve_name = function(uid)
+    (function()
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.UserId == uid then
+                return p.Name
+            end
         end
-    end
+        return 
+    end)()
     return "User_" .. uid
 end
 
-local function enqueue_message(msg) table.insert(g.chat_send_queue, msg) end
-local function log_message(frame, txt, msg_id, sender_id)
+g.enqueue_message = function(msg) table.insert(g.chat_send_queue, msg) end
+g.log_message = function(frame, txt, msg_id, sender_id)
     local unique_id = msg_id .. "|" .. txt.Text
     if g.chat_logged_ids[unique_id] then return end
     g.chat_logged_ids[unique_id] = true
-    local sender_name = resolve_name(sender_id)
+    local sender_name = g.resolve_name(sender_id)
     local recipient_id = tonumber(frame:GetAttribute("recipient_id"))
-        or get_recipient_from_message(msg_id, sender_id)
-        or get_recipient_id()
-    local recipient_name = recipient_id and resolve_name(recipient_id) or "unknown"
-    local recipient_str  = recipient_id
+        or g.get_recipient_from_message(msg_id, sender_id)
+        or g.get_recipient_id()
+    local recipient_name = recipient_id and g.resolve_name(recipient_id) or "unknown"
+    local recipient_str = recipient_id
         and (recipient_name .. " (" .. recipient_id .. ")")
         or "unknown"
-    enqueue_message(
+    g.enqueue_message(
         sender_name .. " (" .. sender_id .. " to " .. recipient_str .. "): " .. txt.Text
     )
 end
@@ -6570,9 +19639,9 @@ g.process_message_frame = function(frame)
     if frame.Name ~= "Message" then return end
     local msg_id = frame:GetAttribute("id")
     if type(msg_id) ~= "string" then return end
-    local sender_id, hash = get_sender_id(msg_id)
+    local sender_id, hash = g.get_sender_id(msg_id)
     if not sender_id then return end
-    local recipient_id = get_other_from_hash(hash, sender_id)
+    local recipient_id = g.get_other_from_hash(hash, sender_id)
     if recipient_id then frame:SetAttribute("recipient_id", recipient_id) end
     local txt = frame:FindFirstChildWhichIsA("TextLabel", true)
     if not txt then return end
@@ -6581,7 +19650,7 @@ g.process_message_frame = function(frame)
             if txt.Text == "" then return end
             task.delay(0.02, function()
                 if txt.Text ~= "" then
-                    log_message(frame, txt, msg_id, sender_id)
+                    g.log_message(frame, txt, msg_id, sender_id)
                 end
             end)
         end)
@@ -6589,57 +19658,56 @@ g.process_message_frame = function(frame)
 
     task.delay(0.05, function()
         if txt and txt.Text ~= "" then
-            log_message(frame, txt, msg_id, sender_id)
+            g.log_message(frame, txt, msg_id, sender_id)
         end
     end)
 end
 
 g.toggle_rgb_streetlights = g.toggle_rgb_streetlights or function(toggle)
-    local genv = g
     if toggle == true then
-        if genv.RGB_Street_Lights_NightTime_Loop or genv.StreetLightRainbowConnection then genv.notify("Warning", "RGB/Rainbow StreetLights is already running!", 5); return end
-        local Map = workspace:FindFirstChild("Map", true)
-        if not Map then genv.notify("Error", "Map Folder not found inside of Workspace!", 5); return end
+        if g.RGB_Street_Lights_NightTime_Loop or g.StreetLightRainbowConnection then g.notify("Warning", "RGB/Rainbow StreetLights is already running!", 5); return end
+        local Map = Workspace:FindFirstChild("Map", true)
+        if not Map then g.notify("Error", "Map Folder not found inside of Workspace!", 5); return end
         local StreetLs = Map:FindFirstChild("StreetLights", true)
-        if not StreetLs then genv.notify("Error", "StreetLights not found inside of Map Folder!", 5); return end
-        if typeof(genv.all_street_lights) ~= "table" then genv.all_street_lights = {} end
-        if next(genv.all_street_lights) == nil then
+        if not StreetLs then g.notify("Error", "StreetLights not found inside of Map Folder!", 5); return end
+        if typeof(g.all_street_lights) ~= "table" then g.all_street_lights = {} end
+        if next(g.all_street_lights) == nil then
             for _, v in ipairs(StreetLs:GetDescendants()) do
                 if v:IsA("PointLight") then
-                table.insert(genv.all_street_lights, v)
+                    table.insert(g.all_street_lights, v)
                 end
             end
         end
 
         local hue = 0
-        genv.RGB_Street_Lights_NightTime_Loop = true
-        genv.notify("Success", "RGB/Rainbow StreetLights enabled, they will only animate at night.", 10)
-        genv.StreetLightRainbowConnection = RunService.Heartbeat:Connect(function(dt)
+        g.RGB_Street_Lights_NightTime_Loop = true
+        g.notify("Success", "RGB/Rainbow StreetLights enabled, they will only animate at night.", 10)
+        g.StreetLightRainbowConnection = RunService.Heartbeat:Connect(function(dt)
             local clock_time = g.Lighting.ClockTime
             if clock_time < 18.5 and clock_time > 7.5 then return end
             hue = (hue + dt * 0.0833) % 1
             local color = Color3.fromHSV(hue, 1, 1)
-            for i = #genv.all_street_lights, 1, -1 do
-                local light = genv.all_street_lights[i]
+            for i = #g.all_street_lights, 1, -1 do
+                local light = g.all_street_lights[i]
                 if not light or not light.Parent then
-                    table.remove(genv.all_street_lights, i)
+                    table.remove(g.all_street_lights, i)
                 else
                     light.Color = color
                 end
             end
         end)
     elseif toggle == false then
-        if not genv.RGB_Street_Lights_NightTime_Loop then genv.notify("Warning", "RGB/Rainbow StreetLights is not enabled!", 5); return end
-        genv.RGB_Street_Lights_NightTime_Loop = false
-        if genv.StreetLightRainbowConnection then
-            genv.StreetLightRainbowConnection:Disconnect()
-            genv.StreetLightRainbowConnection = nil
+        if not g.RGB_Street_Lights_NightTime_Loop then g.notify("Warning", "RGB/Rainbow StreetLights is not enabled!", 5); return end
+        g.RGB_Street_Lights_NightTime_Loop = false
+        if g.StreetLightRainbowConnection then
+            g.StreetLightRainbowConnection:Disconnect()
+            g.StreetLightRainbowConnection = nil
         end
-        genv.notify("Success", "RGB/Rainbow StreetLights disabled.", 10)
+        g.notify("Success", "RGB/Rainbow StreetLights disabled.", 10)
     end
 end
 
-local excluded_functions = {
+g.excluded_functions = {
     HttpGet = true,
     appendfile = true,
     base64_decode = true,
@@ -6891,7 +19959,7 @@ local excluded_functions = {
     dumpbytecode = true,
 }
 
-g.Flames_Debugger_Function_Tester_GUI = g.Flames_Debugger_Function_Tester_GUI or function()
+g.Flames_Debugger_Function_Tester_GUI = function()
     local genv = g
     local start_scan
 
@@ -7042,10 +20110,9 @@ g.Flames_Debugger_Function_Tester_GUI = g.Flames_Debugger_Function_Tester_GUI or
             local function run_scan()
                 clear_list()
                 local tested = 0
-
                 for name,value in next,genv do
                     if tested >= 25 then break end
-                    if typeof(value) == "function" and not excluded_functions[name] then
+                    if typeof(value) == "function" and not g.excluded_functions[name] then
                         tested = tested + 1
                         local before = snapshot_guis()
                         local ok, err = pcall(value)
@@ -7149,9 +20216,9 @@ g.CreateCreditsLabel = function()
     label.TextColor3 = Color3.fromRGB(0, 0, 0)
     g.flowrgb("PrefixCreditsLabelConn", 1, label, true)
     local parts = {tostring(g.Script_Version)}
-    if holiday ~= "" then table.insert(parts, holiday) end
+    if g.holiday ~= "" then table.insert(parts, g.holiday) end
     table.insert(parts, "Made By: " .. tostring(g.Script_Creator))
-    if masked_flames_hub_server_ID then table.insert(parts, "Your Flames-Hub UUID: " .. tostring(masked_flames_hub_server_ID)) end
+    if g.masked_flames_hub_server_ID then table.insert(parts, "Your Flames-Hub UUID: " .. tostring(g.masked_flames_hub_server_ID)) end
     label.Text = table.concat(parts, " | ")
     label.Font = Enum.Font.GothamBold
     label.TextScaled = true
@@ -7169,9 +20236,9 @@ g.CreateCreditsLabel = function()
     g.CreditsLabelText = label
     if g._PrefixUpdateConnection then g._PrefixUpdateConnection:Disconnect() end
     local holiday_parts = {tostring(g.Script_Version)}
-    if holiday ~= "" then table.insert(holiday_parts, holiday) end
+    if g.holiday ~= "" then table.insert(holiday_parts, g.holiday) end
     table.insert(holiday_parts, "Made By: " .. tostring(g.Script_Creator))
-    if masked_flames_hub_server_ID then table.insert(holiday_parts, "Your Flames-Hub UUID: " .. tostring(masked_flames_hub_server_ID)) end
+    if g.masked_flames_hub_server_ID then table.insert(holiday_parts, "Your Flames-Hub UUID: " .. tostring(g.masked_flames_hub_server_ID)) end
     label.Text = table.concat(holiday_parts, " | ")
 end
 
@@ -7180,15 +20247,14 @@ g.hidden_pcm = setmetatable({}, { __mode = "k" })
 g.HidePhoneModels = g.HidePhoneModels or false
 g.phone_model_anti_rgb_phone_hider_values = setmetatable({}, { __mode = "k" })
 g._pcm_registry = setmetatable({}, { __mode = "k" })
-local SavedValues = g.phone_model_anti_rgb_phone_hider_values
-g.hide_pcm = g.hide_pcm or function(pcm)
+g.SavedValues = g.phone_model_anti_rgb_phone_hider_values
+g.hide_pcm = function(pcm)
     if not pcm or not pcm:IsA("Model") then return end
     if g.hidden_pcm[pcm] then return end
-    SavedValues[pcm] = SavedValues[pcm] or {}
-
+    g.SavedValues[pcm] = {}
     for _, v in ipairs(pcm:GetDescendants()) do
         if v:IsA("BasePart") then
-            SavedValues[pcm][v] = {
+            g.SavedValues[pcm][v] = {
                 LocalTransparencyModifier = v.LocalTransparencyModifier,
                 CanCollide = v.CanCollide,
                 CanQuery = v.CanQuery,
@@ -7199,19 +20265,19 @@ g.hide_pcm = g.hide_pcm or function(pcm)
             v.CanQuery = false
             v.CanTouch = false
         elseif v:IsA("Decal") or v:IsA("Texture") then
-            SavedValues[pcm][v] = { Transparency = v.Transparency }
+            g.SavedValues[pcm][v] = { Transparency = v.Transparency }
             v.Transparency = 1
         elseif v:IsA("Sound") then
-            SavedValues[pcm][v] = { Volume = v.Volume }
+            g.SavedValues[pcm][v] = { Volume = v.Volume }
             v.Volume = 0
         end
     end
 
     local desc_conn = pcm.DescendantAdded:Connect(function(v)
         if not g.HidePhoneModels then return end
-        SavedValues[pcm] = SavedValues[pcm] or {}
+        g.SavedValues[pcm] = {}
         if v:IsA("BasePart") then
-            SavedValues[pcm][v] = {
+            g.SavedValues[pcm][v] = {
                 LocalTransparencyModifier = v.LocalTransparencyModifier,
                 CanCollide = v.CanCollide,
                 CanQuery = v.CanQuery,
@@ -7222,10 +20288,10 @@ g.hide_pcm = g.hide_pcm or function(pcm)
             v.CanQuery = false
             v.CanTouch = false
         elseif v:IsA("Decal") or v:IsA("Texture") then
-            SavedValues[pcm][v] = { Transparency = v.Transparency }
+            g.SavedValues[pcm][v] = { Transparency = v.Transparency }
             v.Transparency = 1
         elseif v:IsA("Sound") then
-            SavedValues[pcm][v] = { Volume = v.Volume }
+            g.SavedValues[pcm][v] = { Volume = v.Volume }
             v.Volume = 0
         end
     end)
@@ -7233,12 +20299,12 @@ g.hide_pcm = g.hide_pcm or function(pcm)
     g.hidden_pcm[pcm] = { conn = desc_conn }
 end
 
-g.show_pcm = g.show_pcm or function(pcm)
+g.show_pcm = function(pcm)
     if not pcm or not pcm:IsA("Model") then return end
     local entry = g.hidden_pcm[pcm]
     if not entry then return end
     if entry.conn and entry.conn.Connected then entry.conn:Disconnect() end
-    local pcm_saved = SavedValues[pcm]
+    local pcm_saved = g.SavedValues[pcm]
     if pcm_saved then
         for _, v in ipairs(pcm:GetDescendants()) do
             local orig = pcm_saved[v]
@@ -7254,13 +20320,13 @@ g.show_pcm = g.show_pcm or function(pcm)
                 v.Volume = orig.Volume
             end
         end
-        SavedValues[pcm] = nil
+        g.SavedValues[pcm] = nil
     end
 
     g.hidden_pcm[pcm] = nil
 end
 
-g.try_hide_pcm = g.try_hide_pcm or function(character)
+g.try_hide_pcm = function(character)
     if not g.HidePhoneModels then return end
     if not character then return end
     local plr = Players:GetPlayerFromCharacter(character)
@@ -7270,7 +20336,7 @@ g.try_hide_pcm = g.try_hide_pcm or function(character)
     g.hide_pcm(pcm)
 end
 
-g.scan_character = g.scan_character or function(character)
+g.scan_character = function(character)
     if not character then return end
     task.defer(function() g.try_hide_pcm(character) end)
     local char_id = tostring(character) .. "_childadded"
@@ -7300,7 +20366,7 @@ g.hook_player = function(plr)
     if plr == Players.LocalPlayer then return end
     local plr_id = tostring(plr.UserId)
     FlamesLibrary.connect(plr_id .. "_charwait", plr.CharacterAdded:Connect(function(char) g.scan_character(char) end))
-    local char = plr.Character or g.get_char(plr)
+    local char = plr.Character or get_char(plr)
     if char then g.scan_character(char) end
 end
 
@@ -7318,8 +20384,7 @@ g.run_hooking_players = function()
 end
 wait(0.1)
 pcall(function() g.run_hooking_players() end)
-
-g.rescan_all_pcms = g.rescan_all_pcms or function()
+g.rescan_all_pcms = function()
     for pcm in pairs(g._pcm_registry) do
         if not pcm.Parent then
             g._pcm_registry[pcm] = nil
@@ -7337,7 +20402,7 @@ g.rescan_all_pcms = g.rescan_all_pcms or function()
     end
 end
 
-g.TogglePhoneModelHider = g.TogglePhoneModelHider or function(state)
+g.TogglePhoneModelHider = function(state)
     if type(state) == "boolean" then
         g.HidePhoneModels = state
     else
@@ -7353,11 +20418,10 @@ g.TogglePhoneModelHider = g.TogglePhoneModelHider or function(state)
     end
 end
 
-g.ShutdownPhoneModelHider = g.ShutdownPhoneModelHider or function()
+g.ShutdownPhoneModelHider = function()
     for pcm in pairs(g.hidden_pcm) do g.show_pcm(pcm) end
     FlamesLibrary.disconnect("pmh_playeradded")
     FlamesLibrary.disconnect("pmh_playerremoving")
-
     for _, plr in ipairs(Players:GetPlayers()) do
         local plr_id = tostring(plr.UserId)
         FlamesLibrary.disconnect(plr_id .. "_charadded")
@@ -7365,30 +20429,26 @@ g.ShutdownPhoneModelHider = g.ShutdownPhoneModelHider or function()
     end
 
     table.clear(g.hidden_pcm)
-    table.clear(SavedValues)
+    table.clear(g.SavedValues)
     table.clear(g._pcm_registry)
 end
 
 if not g.FlamesHub_CharacterAdded_Initialized then
     g.FlamesHub_CharacterAdded_Initialized = true
-    local function character_added_jump_height_changer_Life_Together_RP(Character)
-        Character = g.Character or Character
-        if not Character or not Character.Parent then Character = LocalPlayer.Character or g.get_char(LocalPlayer, Players.RespawnTime + 0.75) end
+    g.character_added_jump_height_changer_Life_Together_RP = function(Character)
+        Character = Character or g.Character or get_char(speaker)
+        if not Character or not Character.Parent then Character = LocalPlayer.Character or get_char(LocalPlayer, Players.RespawnTime + 0.75) end
         if not Character or not Character.Parent then return end
-        local Humanoid = g.Humanoid
-        if not Humanoid or not Humanoid.Parent then Humanoid = Character:FindFirstChildOfClass("Humanoid") or Character:WaitForChild("Humanoid", 10) or g.get_human(LocalPlayer, Players.RespawnTime + 0.75) end
-        if Humanoid and Humanoid.Parent then Humanoid.JumpHeight = 7 end
+        if get_human(speaker) and get_human(speaker).Parent then get_human(speaker).JumpHeight = 7 end
     end
-
-    if g.Character or LocalPlayer.Character then character_added_jump_height_changer_Life_Together_RP(g.Character or LocalPlayer.Character) end
-    LocalPlayer.CharacterAdded:Connect(character_added_jump_height_changer_Life_Together_RP)
+    if Character or LocalPlayer.Character then g.character_added_jump_height_changer_Life_Together_RP(Character or LocalPlayer.Character) end
+    LocalPlayer.CharacterAdded:Connect(g.character_added_jump_height_changer_Life_Together_RP)
 end
 
 g.always_show_title_of_player_regardless_of_chats = g.always_show_title_of_player_regardless_of_chats or function(toggled)
-    local lib = g.FlamesLibrary
+    local lib = FlamesLibrary
     local fw = lib.wait
     local key = "showing_billboard_titles_above_heads_anyways"
-
     if toggled == true then
         if g.always_show_title_above_head then g.notify("Warning", "Flames Hub | Anti-Title_Hider is already enabled!", 5); return end
         g.notify("Success", "Flames Hub | Anti-Title_Hider is now enabled.", 5)
@@ -7414,7 +20474,7 @@ g.always_show_title_of_player_regardless_of_chats = g.always_show_title_of_playe
     end
 end
 
-g.change_RP_Name = g.change_RP_Name or function(New_Name) g.Send("roleplay_name", tostring(New_Name)) end
+g.change_RP_Name = function(New_Name) g.Send("roleplay_name", tostring(New_Name)) end
 g.change_bio = g.change_bio or function(New_Bio) g.Send("bio", tostring(New_Bio)) end
 wait(0.25)
 -- [[ ultra safe checking that always works + falls back to your current roleplay name if not already saved so you don't have to do it yourself. ]] --
@@ -7445,72 +20505,68 @@ g.SafeAttr = g.SafeAttr or function(Attribute)
 end
 
 if isfile and readfile and writefile and makefolder then
-    local Folder = "Life_Together_Custom_Name_Configuration"
-    local ConfigPath = Folder .. "/config.json"
-    if not isfolder(Folder) then makefolder(Folder) end
-    local Config = { Name = "DEFAULT", Bio = "DEFAULT" }
-    local function sanitize(val)
+    g.lt_folder = "Life_Together_Custom_Name_Configuration"
+    g.lt_config_path = g.lt_folder .. "/config.json"
+    if not isfolder(g.lt_folder) then makefolder(g.lt_folder) end
+    g.Config = { Name = "DEFAULT", Bio = "DEFAULT" }
+    g.sanitize = function(val)
         if val == nil or tostring(val) == "nil" or tostring(val) == "" then return "DEFAULT" end
         return tostring(val)
     end
 
-    local Existing = g.SafeRead(ConfigPath, nil)
-    if Existing then
-        local Decoded = HttpService:JSONDecode(Existing)
-        if Decoded then
-            Config.Name = sanitize(Decoded.Name)
-            Config.Bio = sanitize(Decoded.Bio)
+    g.lt_existing = g.SafeRead(g.lt_config_path, nil)
+    if g.lt_existing then
+        g.lt_decoded = HttpService:JSONDecode(g.lt_existing)
+        if g.lt_decoded then
+            g.Config.Name = g.sanitize(g.lt_decoded.Name)
+            g.Config.Bio = g.sanitize(g.lt_decoded.Bio)
         end
     else
-        writefile(ConfigPath, HttpService:JSONEncode(Config))
+        writefile(g.lt_config_path, HttpService:JSONEncode(g.Config))
         g.notify("Success", "Creating config file for you (it didn't exist)...", 10)
     end
 
-    if Config.Name ~= "DEFAULT" then
+    if g.Config.Name ~= "DEFAULT" then
         g.notify("Success", "Got your last RP name (it was erased by Life Together RP), but we're setting it back!", 15)
-        g.change_RP_Name(Config.Name)
+        g.change_RP_Name(g.Config.Name)
     else
-        local Name_To_Write = sanitize(g.SafeAttr("roleplay_name"))
-        if Name_To_Write ~= "DEFAULT" then
-            g.change_RP_Name(Name_To_Write)
-            Config.Name = Name_To_Write
+        g.lt_name_to_write = g.sanitize(g.SafeAttr("roleplay_name"))
+        if g.lt_name_to_write ~= "DEFAULT" then
+            g.change_RP_Name(g.lt_name_to_write)
+            g.Config.Name = g.lt_name_to_write
         end
     end
 
-    local bio_config = Config
-    local bio_config_path = ConfigPath
     lib.spawn("lt_bio_delay", "delay", 61, function()
-        if bio_config.Bio ~= "DEFAULT" then
+        if g.Config.Bio ~= "DEFAULT" then
             g.notify("Success", "Got your last RP bio (it was erased by Life Together RP), but we're setting it back!", 15)
-            local sanitized_bio = sanitize(bio_config.Bio)
-            if sanitized_bio == "DEFAULT" then
+            g.lt_sanitized_bio = g.sanitize(g.Config.Bio)
+            if g.lt_sanitized_bio == "DEFAULT" then
                 g.change_bio("DEFAULT")
-                bio_config.Bio = "DEFAULT"
+                g.Config.Bio = "DEFAULT"
             else
-                g.change_bio(sanitized_bio)
-                bio_config.Bio = sanitized_bio
+                g.change_bio(g.lt_sanitized_bio)
+                g.Config.Bio = g.lt_sanitized_bio
             end
         else
-            local Bio_To_Write = sanitize(g.SafeAttr("bio"))
-            if Bio_To_Write ~= "DEFAULT" then
-                g.change_bio(Bio_To_Write)
-                bio_config.Bio = Bio_To_Write
+            g.lt_bio_to_write = g.sanitize(g.SafeAttr("bio"))
+            if g.lt_bio_to_write ~= "DEFAULT" then
+                g.change_bio(g.lt_bio_to_write)
+                g.Config.Bio = g.lt_bio_to_write
             else
                 g.change_bio("DEFAULT")
-                bio_config.Bio = "DEFAULT"
+                g.Config.Bio = "DEFAULT"
             end
         end
-        writefile(bio_config_path, HttpService:JSONEncode(bio_config))
+        writefile(g.lt_config_path, HttpService:JSONEncode(g.Config))
     end)
 
-    writefile(ConfigPath, HttpService:JSONEncode(Config))
+    writefile(g.lt_config_path, HttpService:JSONEncode(g.Config))
 end
 
-g.job_spammer = g.job_spammer or function(toggle)
-    local lib = g.FlamesLibrary
+g.job_spammer = function(toggle)
     local key = "job_spammer_loop"
     local fw = lib.wait
-
     if toggle == true then
         if g.Every_Job then g.notify("Warning", "Job spammer is already enabled! disable it first.", 5); return end
         g.Every_Job = true
@@ -7541,10 +20597,10 @@ g.job_spammer = g.job_spammer or function(toggle)
     end
 end
 
-g.stored_effects_main_tbl = g.stored_effects_main_tbl or {}
-g.stored_parts_main_tbl = g.stored_parts_main_tbl or {}
-g.parts_seen = g.parts_seen or {}
-g.validWorkspacePart = g.validWorkspacePart or function(inst)
+g.stored_effects_main_tbl = {}
+g.stored_parts_main_tbl = {}
+g.parts_seen = {}
+g.validWorkspacePart = function(inst)
     if not inst or not inst.Parent then return false end
     if inst:IsDescendantOf(lighting) then return false end
     if inst:IsDescendantOf(LocalPlayer.Character or Instance.new("Folder")) then return false end
@@ -7572,17 +20628,15 @@ g.saveAndModify = g.saveAndModify or function(inst)
 end
 
 g.posteffparts = g.posteffparts or function(toggle)
-    local genv = g
-
     if toggle then
-        if genv.post_effects_off_main then return end
-        genv.post_effects_off_main = true
-        table.clear(genv.stored_effects_main_tbl)
-        table.clear(genv.stored_parts_main_tbl)
-        table.clear(genv.parts_seen)
+        if g.post_effects_off_main then return end
+        g.post_effects_off_main = true
+        table.clear(g.stored_effects_main_tbl)
+        table.clear(g.stored_parts_main_tbl)
+        table.clear(g.parts_seen)
         for _, v in ipairs(lighting:GetDescendants()) do
             if v:IsA("PostEffect") then
-                table.insert(genv.stored_effects_main_tbl, {inst = v, enabled = v.Enabled})
+                table.insert(g.stored_effects_main_tbl, {inst = v, enabled = v.Enabled})
                 v.Enabled = false
             end
         end
@@ -7593,14 +20647,13 @@ g.posteffparts = g.posteffparts or function(toggle)
             end
         end
 
-        genv._saved_fog_start = lighting.FogStart
-        genv._saved_fog_end = lighting.FogEnd
+        g._saved_fog_start = lighting.FogStart
+        g._saved_fog_end = lighting.FogEnd
         lighting.FogStart = 1e5
         lighting.FogEnd = 1e5
-
-        if genv.parts_disabler_conn then genv.parts_disabler_conn:Disconnect() end
-        genv.parts_disabler_conn = work.DescendantAdded:Connect(function(child)
-            if not genv.post_effects_off_main then return end
+        if g.parts_disabler_conn then g.parts_disabler_conn:Disconnect() end
+        g.parts_disabler_conn = work.DescendantAdded:Connect(function(child)
+            if not g.post_effects_off_main then return end
             if not g.validWorkspacePart(child) then return end
             task.defer(function()
                 if child.Parent then
@@ -7609,16 +20662,15 @@ g.posteffparts = g.posteffparts or function(toggle)
             end)
         end)
     else
-        if not genv.post_effects_off_main then return end
-        genv.post_effects_off_main = false
-
-        for _, v in ipairs(genv.stored_effects_main_tbl) do
+        if not g.post_effects_off_main then return end
+        g.post_effects_off_main = false
+        for _, v in ipairs(g.stored_effects_main_tbl) do
             if v.inst and v.inst.Parent then
                 v.inst.Enabled = v.enabled
             end
         end
 
-        for _, data in ipairs(genv.stored_parts_main_tbl) do
+        for _, data in ipairs(g.stored_parts_main_tbl) do
             if data.inst and data.inst.Parent then
                 if data.prop == "cast" then
                     data.inst.CastShadow = data.val
@@ -7634,21 +20686,21 @@ g.posteffparts = g.posteffparts or function(toggle)
             end
         end
 
-        if genv.parts_disabler_conn then
-            genv.parts_disabler_conn:Disconnect()
-            genv.parts_disabler_conn = nil
+        if g.parts_disabler_conn then
+            g.parts_disabler_conn:Disconnect()
+            g.parts_disabler_conn = nil
         end
 
-        if genv._saved_fog_start then lighting.FogStart = genv._saved_fog_start end
-        if genv._saved_fog_end then lighting.FogEnd = genv._saved_fog_end end
-        table.clear(genv.stored_effects_main_tbl)
-        table.clear(genv.stored_parts_main_tbl)
-        table.clear(genv.parts_seen)
+        if g._saved_fog_start then lighting.FogStart = g._saved_fog_start end
+        if g._saved_fog_end then lighting.FogEnd = g._saved_fog_end end
+        table.clear(g.stored_effects_main_tbl)
+        table.clear(g.stored_parts_main_tbl)
+        table.clear(g.parts_seen)
     end
 end
 
 g.TogglePostEffectsParts = g.posteffparts
-g.FlamesLagReducerFunc = g.FlamesLagReducerFunc or function(toggle)
+g.FlamesLagReducerFunc = function(toggle)
     if toggle then
         if g.ultimate_lag_reducer then g.notify("Warning", "Flames Hub | Lag Reducer : is already enabled.", 3); return end
         g.ultimate_lag_reducer = true
@@ -7667,10 +20719,10 @@ g.FlamesLagReducerFunc = g.FlamesLagReducerFunc or function(toggle)
     end
 end
 
-g.DefaultSpeed = g.StarterPlayer.CharacterWalkSpeed
-g.DefaultJP = g.StarterPlayer.CharacterJumpHeight
-g.Old_Workspace_Gravity = g.Workspace.Gravity
-g.change_property = g.change_property or function(property, new_property_value)
+g.DefaultSpeed = StarterPlayer.CharacterWalkSpeed
+g.DefaultJP = StarterPlayer.CharacterJumpHeight
+g.Old_Workspace_Gravity = Workspace.Gravity
+g.change_property = function(property, new_property_value)
     local properties_allowed_to_be_changed = {
         WalkSpeed = true,
         JumpHeight = true,
@@ -7680,66 +20732,63 @@ g.change_property = g.change_property or function(property, new_property_value)
     if properties_allowed_to_be_changed[property] and g.Humanoid then g.Humanoid[property] = new_property_value end
 end
 
-g.change_gravity_val = g.change_gravity_val or function(new_val)
+g.change_gravity_val = function(new_val)
     if new_val > 300 then new_val = 196 end
     g.Workspace.Gravity = tonumber(new_val) or 196
 end
 
-g.reset_properties = g.reset_properties or function()
+g.reset_properties = function()
    if not g.Humanoid then return end
    g.Humanoid.WalkSpeed = g.DefaultSpeed or 16
    g.Humanoid.JumpHeight = g.DefaultJP or 7
    g.Workspace.Gravity = g.Old_Workspace_Gravity or 196
 end
 
-g.rainbow_car = g.rainbow_car or function()
+g.rainbow_car = function()
     g.RGB_Vehicle(true)
 end
 
-g.stop_rainbow_car = g.stop_rainbow_car or function()
+g.stop_rainbow_car = function()
     g.RGB_Vehicle(false)
 end
 
-g.rainbow_others_car = g.rainbow_others_car or function(Player)
+g.rainbow_others_car = function(Player)
     g.RGB_Vehicle_Others(Player, true)
 end
 
-g.stop_rainbow_others_car = g.stop_rainbow_others_car or function(Player)
+g.stop_rainbow_others_car = function(Player)
     g.RGB_Vehicle_Others(Player, false)
 end
 
-local camera = Workspace.CurrentCamera or g.Workspace.CurrentCamera or workspace.CurrentCamera
-g.AdonisAdminFlyEnabled = g.AdonisAdminFlyEnabled or false
-g.AdonisAdminFlySpeed = g.AdonisAdminFlySpeed or 15
-g.FlyConnections = g.FlyConnections or {}
-g.FlyPart = g.FlyPart or nil
-
+g.AdonisAdminFlyEnabled = false
+g.AdonisAdminFlySpeed = 15
+g.FlyConnections = {}
+g.FlyPart = nil
 g.SetAdonisFlySpeed = g.SetAdonisFlySpeed or function(v)
     v = tonumber(v)
     if not v then return end
     g.AdonisAdminFlySpeed = math.clamp(v, 1, 300)
 end
 
-g.StartAdonisAdminFlyScript = g.StartAdonisAdminFlyScript or function()
+g.StartAdonisAdminFlyScript = function()
     if g.AdonisAdminFlyEnabled then return end
     g.AdonisAdminFlyEnabled = true
+    local camera = Workspace.CurrentCamera
     local dir = {w = false, a = false, s = false, d = false, q = false, e = false}
     local cf = Instance.new("CFrameValue")
-
     if not g.FlyPart then
         g.FlyPart = Instance.new("Part")
         g.FlyPart.Name = "PART_SURFER"
         g.FlyPart.Anchored = true
-        g.FlyPart.Parent = g.StarterPack or cloneref and cloneref(game:GetService("StarterPack")) or game:GetService("StarterPack")
-        g.FlyPart.CFrame = g.HumanoidRootPart and g.HumanoidRootPart.CFrame or CFrame.new()
+        g.FlyPart.Parent = StarterPack
+        g.FlyPart.CFrame = HumanoidRootPart and HumanoidRootPart.CFrame or CFrame.new()
     end
 
     g.FlyConnections.render = RunService.RenderStepped:Connect(function()
-        if not g.AdonisAdminFlyEnabled or not g.HumanoidRootPart then return end
+        if not g.AdonisAdminFlyEnabled or not HumanoidRootPart then return end
         local speed = tonumber(g.AdonisAdminFlySpeed) or 15
         speed = math.clamp(speed, 1, 300)
-
-        for _, v in pairs(character:GetDescendants()) do
+        for _, v in pairs(g.Character:GetDescendants()) do
             if v:IsA("BasePart") then
                 v.Velocity = Vector3.zero
                 v.RotVelocity = Vector3.zero
@@ -7752,8 +20801,8 @@ g.StartAdonisAdminFlyScript = g.StartAdonisAdminFlyScript or function()
         )
 
         local offset = Vector3.zero
-        if IsMobile and controlModule then
-            local mv = controlModule:GetMoveVector()
+        if IsMobile and ControlModule then
+            local mv = ControlModule:GetMoveVector()
             if mv.Magnitude > 0 then offset = (camera.CFrame.LookVector * -mv.Z + camera.CFrame.RightVector * mv.X) * speed end
         else
             local x, y, z = 0, 0, 0
@@ -7769,8 +20818,8 @@ g.StartAdonisAdminFlyScript = g.StartAdonisAdminFlyScript or function()
         local moveCF = CFrame.new(offset)
         cf.Value = cf.Value:Lerp(moveCF, 0.2)
         g.FlyPart.CFrame = g.FlyPart.CFrame:Lerp(g.FlyPart.CFrame * cf.Value, 0.2)
-        g.HumanoidRootPart.CFrame = g.FlyPart.CFrame
-        humanoid.PlatformStand = true
+        HumanoidRootPart.CFrame = g.FlyPart.CFrame
+        get_human(speaker).PlatformStand = true
     end)
 
     g.FlyConnections.inputBegan = UserInputService.InputBegan:Connect(function(input, event)
@@ -7807,6 +20856,7 @@ g.StartAdonisAdminFlyScript = g.StartAdonisAdminFlyScript or function()
 end
 
 g.Stop_Fly_3_Function = g.Stop_Fly_3_Function or function()
+    local humanoid = g.Humanoid or get_human(speaker)
     if not g.AdonisAdminFlyEnabled then g.notify("Warning", "Fly-3 is not enabled.", 3); return end
     g.AdonisAdminFlyEnabled = false
     for _, conn in pairs(g.FlyConnections) do if conn then conn:Disconnect() end end
@@ -7827,9 +20877,9 @@ g.fly2Heartbeat = nil
 g.fly2MobileConn = nil
 g.EnableFly2 = g.EnableFly2 or function(speed)
     if g.Enabled_Flying then g.notify("Warning", "Fly-2 is already enabled!", 3); return end
-    local char = g.Character or plr.Character or g.get_char(plr, 3)
-    local HRP = g.HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(plr, 3)
-    local Humanoid = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or g.get_human(plr, 3)
+    local char = Character or plr.Character or get_char(plr, 3)
+    local HRP = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(plr, 3)
+    local Humanoid = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or get_human(plr, 3)
     if not HRP or not Humanoid then g.notify("Error", "Character is not ready or Humanoid is missing.", 5); return end
     g.Enabled_Flying = true
     g.Fly2Speed = tonumber(speed) or 10
@@ -7903,16 +20953,13 @@ g.EnableFly2 = g.EnableFly2 or function(speed)
     end
 
     local controlModule
-    local ok, result = pcall(function()
-        return require(plr:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
-    end)
+    local ok, result = pcall(function() return require(plr:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"):WaitForChild("ControlModule")) end)
     if ok then controlModule = result end
     g.fly2MobileConn = RunService.RenderStepped:Connect(function()
         if not g.Enabled_Flying then return end
         local cam = Workspace.CurrentCamera
         local s = g.Fly2Speed * 50
         local move = controlModule and controlModule:GetMoveVector() or Vector3.zero
-
         if move.Magnitude > 0 then
             vel.Velocity = (cam.CFrame.LookVector * -move.Z + cam.CFrame.RightVector * move.X) * s
         else
@@ -7920,7 +20967,6 @@ g.EnableFly2 = g.EnableFly2 or function(speed)
         end
 
         gyro.CFrame = cam.CFrame
-
         local pos = HRP.Position
         if not lastPos or (pos - lastPos).Magnitude > 1 then
             local part = Instance.new("Part")
@@ -7946,10 +20992,10 @@ g.DisableFly2 = g.DisableFly2 or function()
     if g.fly2InputEnded then g.fly2InputEnded:Disconnect() end
     if g.fly2Heartbeat then g.fly2Heartbeat:Disconnect() end
     if g.fly2MobileConn then g.fly2MobileConn:Disconnect() end
-    local HRP = g.HumanoidRootPart or g.Character:FindFirstChild("HumanoidRootPart") or g.get_root(g.LocalPlayer, 3)
-    local Humanoid = g.Humanoid or g.Character:FindFirstChildOfClass("Humanoid") or g.get_human(g.LocalPlayer, 3)
-    if HRP then for _, v in ipairs(HRP:GetChildren()) do if v:IsA("BodyVelocity") or v:IsA("BodyGyro") then v:Destroy() end end end
-    if Humanoid then Humanoid.PlatformStand = false end
+    local HRP = g.HumanoidRootPart or Character:FindFirstChild("HumanoidRootPart") or get_root(g.LocalPlayer, 3)
+    local Humanoid = g.Humanoid or Character:FindFirstChildOfClass("Humanoid") or get_human(g.LocalPlayer, 3)
+    if HRP and HRP.Parent then for _, v in ipairs(HRP:GetChildren()) do if v:IsA("BodyVelocity") or v:IsA("BodyGyro") then v:Destroy() end end end
+    if Humanoid and Humanoid.Parent and Humanoid:IsDescendantOf(game) then Humanoid.PlatformStand = false end
     g.notify("Success", "Fly-2 is now disabled.", 5)
 end
 
@@ -7982,7 +21028,6 @@ g.vehicle_stats_viewer_GUI = g.vehicle_stats_viewer_GUI or function()
     wait(0.5)
     if g.dragify and typeof(g.dragify) == "function" then g.dragify(MainFrame) end
     g.notify("Info", "Loading Vehicle Stats viewer.", 3)
-
     g.Unhook = function(vehicle)
         local ui = g.VehicleUI[vehicle]
         if not ui then return end
@@ -7999,7 +21044,6 @@ g.vehicle_stats_viewer_GUI = g.vehicle_stats_viewer_GUI or function()
         g.VehicleUI[vehicle] = ui
         local conns = {}
         g.vehicle_attr_conns[vehicle] = conns
-
         table.insert(conns, vehicle:GetAttributeChangedSignal("speed"):Connect(function() ui.Speed.Text = tostring(vehicle:GetAttribute("speed") or 0) end))
         table.insert(conns, vehicle:GetAttributeChangedSignal("acceleration"):Connect(function() ui.Accel.Text = tostring(vehicle:GetAttribute("acceleration") or 0) end))
         table.insert(conns, vehicle:GetAttributeChangedSignal("handling"):Connect(function() ui.Handling.Text = tostring(vehicle:GetAttribute("handling") or 0) end))
@@ -8228,10 +21272,8 @@ g.vehicle_stats_viewer_GUI = g.vehicle_stats_viewer_GUI or function()
         spawn.Activated:Connect(function()
             g.SelectedVehicle = vehicle.Name
             g.Send("spawn_vehicle", vehicle.Name)
-
             local my_vehicle
             local t = tick()
-
             repeat
                 my_vehicle = g.get_vehicle()
                 task.wait()
@@ -8269,7 +21311,6 @@ g.vehicle_stats_viewer_GUI = g.vehicle_stats_viewer_GUI or function()
         local turn = label("Turn Angle: N/A",104)
         local locked = label("Locked: N/A",124)
         local color = label("Color: N/A",144)
-
         g.VehicleUI[vehicle] = {
             Frame = Holder,
             Owner = owner,
@@ -8350,7 +21391,7 @@ g.check_premium_player = g.check_premium_player or function(plr)
     end
 end
 
-g.bansystem = g.bansystem or {
+g.bansystem = {
     enabled = false,
     list = {},
     connection = nil
@@ -8448,7 +21489,7 @@ if not g.Ban_System_In_Flames_Hub_Has_Been_Started_Already then
 end
 
 g.get_server_admin_title_player = g.get_server_admin_title_player or function()
-    for _, obj in g.Character:GetDescendants() do
+    for _, obj in Character:GetDescendants() do
         if obj.Name:lower():find("server") and obj.Name:lower():find("admin") and obj:IsA("TextLabel") then
             return obj
         end
@@ -8459,13 +21500,13 @@ end
 g.flash_server_admin_title_client_sided = g.flash_server_admin_title_client_sided or function(toggle)
     local localplayer_admin_of_priv_server = g.get_server_admin_title_player()
     if not localplayer_admin_of_priv_server then return end
-    local fw = g.FlamesLibrary.wait
+    local fw = FlamesLibrary.wait
     local preset_texts = {"Flames Admin", "Server Admin", "Destroyer Admin", "Owner Admin", "Demon Admin", "Straight Crime", "Powerful Admin", "Creator Admin", "fLaMeS rUlEs", "FLAMES ADMIN"}
 
     if toggle == true then
         if g.Server_Admin_Text_Title_Changer then g.notify("Warning", "Server Admin Title Text changer is already enabled!", 5); return end
         g.Server_Admin_Text_Title_Changer = true
-        g.FlamesLibrary.spawn("server_admin_title_text_changer_main_loop", "spawn", function()
+        FlamesLibrary.spawn("server_admin_title_text_changer_main_loop", "spawn", function()
             while g.Server_Admin_Text_Title_Changer == true do
             fw(0)
                 for _, text in ipairs(preset_texts) do
@@ -8477,26 +21518,26 @@ g.flash_server_admin_title_client_sided = g.flash_server_admin_title_client_side
     elseif toggle == false then
         if not g.Server_Admin_Text_Title_Changer then g.notify("Warning", "Server Admin Title Text changer is not enabled!", 5); return end
         g.Server_Admin_Text_Title_Changer = false
-        g.FlamesLibrary.disconnect("server_admin_title_text_changer_main_loop")
+        FlamesLibrary.disconnect("server_admin_title_text_changer_main_loop")
     else
         return 
     end
 end
 
-local PANTS_ID = 72466003952524
-local SHIRT_ID = 119513877062851
-local CLOTHING_IDS = {Pants = PANTS_ID, Shirt = SHIRT_ID}
-local MODESTY_ITEMS = {
+g.PANTS_ID = 72466003952524
+g.SHIRT_ID = 119513877062851
+g.CLOTHING_IDS = {Pants = g.PANTS_ID, Shirt = g.SHIRT_ID}
+g.MODESTY_ITEMS = {
     __modesty_pants = {class = "Pants", property = "PantsTemplate", template_id = "4667236106"},
     __modesty_shirt = {class = "Shirt", property = "ShirtTemplate", template_id = "121149625778724"},
 }
-local CONNECTION_NAMES = {"clothing_child_added", "clothing_child_removed", "clothing_char_added"}
-g.anti_clothing_ban_enabled = g.anti_clothing_ban_enabled or false
-g.is_applying = g.is_applying or false
-g.pending_clothing = g.pending_clothing or {}
+g.CONNECTION_NAMES = {"clothing_child_added", "clothing_child_removed", "clothing_char_added"}
+g.anti_clothing_ban_enabled = false
+g.is_applying =  false
+g.pending_clothing = {}
 g.apply_clothing = function(classes)
     if not g.Get or typeof(g.Get) ~= "function" then g.notify("Error", "g.Get is not available or does not exist (patched?).", 3); return end
-    for _, class_name in ipairs(classes) do g.Get("wear", CLOTHING_IDS[class_name], class_name) end
+    for _, class_name in ipairs(classes) do g.Get("wear", g.CLOTHING_IDS[class_name], class_name) end
 end
 
 g.safe_apply_clothing = function(classes)
@@ -8516,9 +21557,9 @@ g.get_clothing_class = function(child)
 end
 
 g.get_modesty_class = function(child)
-    local entry = MODESTY_ITEMS[child.Name]
+    local entry = g.MODESTY_ITEMS[child.Name]
     if entry and child:IsA(entry.class) then return entry.class end
-    for _, item in pairs(MODESTY_ITEMS) do
+    for _, item in pairs(g.MODESTY_ITEMS) do
         if child:IsA(item.class) then
             local ok, template = pcall(function() return child[item.property] end)
             if ok and type(template) == "string" and string.find(template, item.template_id, 1, true) then return item.class end
@@ -8564,7 +21605,7 @@ g.watch_clothing = function(character)
         if not g.anti_clothing_ban_enabled then return end
         local class_name = g.get_modesty_class(child)
         if not class_name then return end
-        if not g.is_valid_character(g.get_char(speaker)) then return end
+        if not g.is_valid_character(get_char(speaker)) then return end
         g.queue_clothing(character, class_name)
     end))
 
@@ -8572,7 +21613,7 @@ g.watch_clothing = function(character)
         if not g.anti_clothing_ban_enabled then return end
         local class_name = g.get_clothing_class(child)
         if not class_name then return end
-        if not g.is_valid_character(g.get_char(speaker)) then return end
+        if not g.is_valid_character(get_char(speaker)) then return end
         g.queue_clothing(character, class_name)
     end))
 
@@ -8586,7 +21627,7 @@ g.toggle_anti_clothing_ban_system = function(state)
     if state == true then
         if g.anti_clothing_ban_enabled then return end
         g.anti_clothing_ban_enabled = true
-        local char = g.Character or speaker.Character or g.get_char(speaker)
+        local char = Character or speaker.Character or get_char(speaker)
         if g.is_valid_character(char) then g.watch_clothing(char) end
         FlamesLibrary.connect("clothing_char_added", speaker.CharacterAdded:Connect(function(new_char)
             if not g.anti_clothing_ban_enabled then return end
@@ -8597,7 +21638,7 @@ g.toggle_anti_clothing_ban_system = function(state)
     elseif state == false then
         if not g.anti_clothing_ban_enabled then return end
         g.anti_clothing_ban_enabled = false
-        for _, connection_name in ipairs(CONNECTION_NAMES) do FlamesLibrary.disconnect(connection_name) end
+        for _, connection_name in ipairs(g.CONNECTION_NAMES) do FlamesLibrary.disconnect(connection_name) end
         table.clear(g.pending_clothing)
         g.is_applying = false
         g.notify("Success", "Flames Hub | Anti-Clothing-Ban disabled.", 3)
@@ -8608,7 +21649,7 @@ end
 
 -- [[ Was automatically implemented but was taken out because people did not want it apparently. ]] --
 --if not g.Server_Admin_Text_Title_Changer then g.flash_server_admin_title_client_sided(true) end
-g.is_tool_colorable = g.is_tool_colorable or function(tool)
+g.is_tool_colorable = function(tool)
     if tool:IsA("Tool") and (tool:GetAttribute("color1") or tool:GetAttribute("Color1")) then
         return true
     else
@@ -8616,7 +21657,7 @@ g.is_tool_colorable = g.is_tool_colorable or function(tool)
     end
 end
 
-g.find_backpack_tool = g.find_backpack_tool or function()
+g.find_backpack_tool = function()
     for _, v in ipairs(g.Backpack:GetChildren()) do
         if v:IsA("Tool") and (v:GetAttribute("color1") or v:GetAttribute("Color1")) then
             return v
@@ -8625,8 +21666,8 @@ g.find_backpack_tool = g.find_backpack_tool or function()
     return nil
 end
 
-g.find_character_tool = g.find_character_tool or function()
-    for _, v in ipairs(g.Character:GetChildren()) do
+g.find_character_tool = function()
+    for _, v in ipairs(Character:GetChildren()) do
         if v:IsA("Tool") and (v:GetAttribute("color1") or v:GetAttribute("Color1")) then
             return v
         end
@@ -8634,7 +21675,7 @@ g.find_character_tool = g.find_character_tool or function()
     return nil
 end
 
-g.find_placed_models_tool = g.find_placed_models_tool or function()
+g.find_placed_models_tool = function()
     for _, v in ipairs(g.Workspace:FindFirstChild("PlacedModels"):GetChildren()) do
         if v:IsA("Model") and (v:GetAttribute("color1") or v:GetAttribute("Color1")) then
             if v:GetAttribute("owner_id") == g.LocalPlayer.UserId then
@@ -8645,7 +21686,7 @@ g.find_placed_models_tool = g.find_placed_models_tool or function()
     return nil
 end
 
-g.find_owned_model = g.find_owned_model or function()
+g.find_owned_model = function()
     local folder = Workspace:FindFirstChild("PlacedModels")
     if not folder or not folder:IsA("Folder") then return nil end
     local uid = speaker.UserId
@@ -8657,7 +21698,7 @@ g.find_owned_model = g.find_owned_model or function()
     return nil
 end
 
-g.rainbow_tool = g.rainbow_tool or function(toggled)
+g.rainbow_tool = function(toggled)
     if toggled then
         g.notify("Success", "Flames Hub | RGB Tools is now enabled.", 5)
         local tool = g.find_character_tool() or g.find_backpack_tool() or g.find_placed_models_tool()
@@ -8669,7 +21710,7 @@ g.rainbow_tool = g.rainbow_tool or function(toggled)
             if not tool then g.notify("Error", "Tool still not found after giving you the Gift Tool.", 5); return end
             if tool.Parent == g.Backpack then
                 fw(0.1)
-                tool.Parent = g.Character
+                tool.Parent = Character
             end
 
             for _, color in ipairs(g.colors) do
@@ -8680,7 +21721,7 @@ g.rainbow_tool = g.rainbow_tool or function(toggled)
 
         if tool.Parent == g.Backpack then
             fw(0.1)
-            tool.Parent = g.Character
+            tool.Parent = Character
         end
 
         g.Rainbow_Tools_FE = true
@@ -8693,7 +21734,7 @@ g.rainbow_tool = g.rainbow_tool or function(toggled)
             end
             if tool.Parent == g.Backpack then
                 fw(0.1)
-                tool.Parent = g.Character
+                tool.Parent = Character
             end
             for _, color in ipairs(g.colors) do
                 if not g.Rainbow_Tools_FE then break end
@@ -8708,7 +21749,7 @@ g.rainbow_tool = g.rainbow_tool or function(toggled)
     end
 end
 
-g.toggle_name_func = g.toggle_name_func or function(boolean)
+g.toggle_name_func = function(boolean)
     if boolean == true then
         g.Send("hide_name", true)
     elseif boolean == false then
@@ -8718,8 +21759,8 @@ g.toggle_name_func = g.toggle_name_func or function(boolean)
     end
 end
 
-g.flashy_name = g.flashy_name or function(Toggle)
-    local FL = g.FlamesLibrary
+g.flashy_name = function(Toggle)
+    local FL = FlamesLibrary
     if Toggle == true then
         if g.Flashing_Name_Title then g.notify("Warning", "Name-Flasher is already enabled.", 5); return end
         g.Flashing_Name_Title = true
@@ -8743,24 +21784,24 @@ g.flashy_name = g.flashy_name or function(Toggle)
     end
 end
 
-g.flames_nameless_admin_ver = g.flames_nameless_admin_ver or function()
+g.flames_nameless_admin_ver = function()
     if g.RealNamelessLoaded then g.notify("Warning", "Nameless Admin (or the Flames Hub version) has already been loaded.", 11); return  end
-    loadstring(g.http_get('https://raw.githubusercontent.com/ltseverydayyou/Nameless-Admin/main/Source.lua'))()
+    loadstring(http_get('https://raw.githubusercontent.com/ltseverydayyou/Nameless-Admin/main/Source.lua'))()
 end
 
-g.infinite_premium = g.infinite_premium or function()
+g.infinite_premium = function()
     if g.GET_LOADED_IY then g.notify("Warning", "You already have Infinite Premium running.", 5); return end
     if g.IY_LOADED then g.notify("Warning", "You already have Infinite Yield running! You cannot and should NOT run both at the same time.", 10); return end
-    loadstring(g.http_get('https://pastefy.app/b052AUgc/raw'))()
+    loadstring(http_get('https://pastefy.app/b052AUgc/raw'))()
 end
 
-g.infinite_yield = g.infinite_yield or function()
+g.infinite_yield = function()
     if g.IY_LOADED then g.notify("Warning", "You already have Infinite Yield running.", 10); return end
     if g.GET_LOADED_IY then g.notify("Warning", "You already have Infinite Premium running! You cannot and should NOT run both at the same time.", 15); return end
-    loadstring(g.http_get("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+    loadstring(http_get("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
 end
 
-g.send_msg_menu = g.send_msg_menu or function()
+g.send_msg_menu = function()
     if g.sendmsgmenu_loaded then g.notify("Warning", "Send message menu is already loaded!", 5); return end
     g.sendmsgmenu_loaded = true
     local tween = g.TweenService
@@ -8982,7 +22023,7 @@ g.send_msg_menu = g.send_msg_menu or function()
             table.insert(msgs,raw)
         end
 
-        g.Send_Message_Main_Phone_Messages_Module_Task = g.FlamesLibrary.spawn("send_message_phone_task", "spawn", function()
+        g.Send_Message_Main_Phone_Messages_Module_Task = FlamesLibrary.spawn("send_message_phone_task", "spawn", function()
             for i = 1, num do
                 local text = msgs[((i - 1) % #msgs) + 1]
                 pcall(function() g.send_msg_phone(target, text) end)
@@ -8994,7 +22035,7 @@ end
 
 g.lock_vehicle = g.lock_vehicle or function(Vehicle) g.Get("lock_vehicle", Vehicle) end
 if not g.HasSeen_Loading_Screen then
-    loadstring(g.http_get("https://pastebin.com/raw/GgMwGW4p"))()
+    loadstring(http_get("https://pastebin.com/raw/GgMwGW4p"))()
     g.HasSeen_Loading_Screen = true
 end
 
@@ -9135,7 +22176,6 @@ end
 
 g.VehicleStates = g.VehicleStates or {}
 g.setup_cmd_handler_plr = function(player)
-    local FL = getgenv().FlamesLibrary
     local prefix = ";"
     local localPlayerName = g.LocalPlayer.Name
     local channel = TextChatService:FindFirstChild("RBXGeneral", true)
@@ -9276,11 +22316,11 @@ end
 
 g.start_glitch_script = function()
     if g.SideGlitch_Enabled and FlamesLibrary._connections["SideGlitch_Loop"] and #FlamesLibrary._connections["SideGlitch_Loop"] > 0 then g.notify("Warning", "Flames Hub | Glitch Script is already enabled!", 3); return end
-    local char = g.Character or speaker.Character or g.get_char(speaker)
+    local char = Character or speaker.Character or get_char(speaker)
     if not char or not char:IsDescendantOf(game) then return end
-    local root  = g.HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    local root  = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(speaker)
     if not root or not root.Parent or not root:IsDescendantOf(game) then return end
-    local human = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid")  or g.get_human(speaker)
+    local human = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid")  or get_human(speaker)
     if not human or not human.Parent or not human:IsDescendantOf(game) then return end
     if not root or not human or human.Health <= 0 then return end
     local locked_origin = root.CFrame
@@ -9311,10 +22351,10 @@ g.start_glitch_script = function()
 end
 
 g.start_smooth_glitch_script = function()
-    local char = g.Character or speaker.Character or g.get_char(speaker)
+    local char = Character or speaker.Character or get_char(speaker)
     if not char or not char:IsDescendantOf(game) then return end
-    local root  = g.HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
-    local human = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or g.get_human(speaker)
+    local root  = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(speaker)
+    local human = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or get_human(speaker)
     if not root or not human or human.Health <= 0 then return end
     local locked_origin  = root.CFrame
     local last_flip      = 0
@@ -9359,7 +22399,7 @@ end
 
 g.stop_glitch_script = function()
     g.SideGlitch_Enabled = false
-    g.FlamesLibrary.disconnect("SideGlitch_Loop")
+    FlamesLibrary.disconnect("SideGlitch_Loop")
 end
 
 g.avgSkin = g.avgSkin or function(bc)
@@ -9534,7 +22574,7 @@ g.copy_plr_avatar = function(Player)
         return 
     end
 
-    local hum = Player.Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(Player, Players.RespawnTime + 1)
+    local hum = Player.Character:FindFirstChildWhichIsA("Humanoid") or get_human(Player, Players.RespawnTime + 1)
     if not hum then
         g.is_copying_avatar_already_flames = false
         g.notify("Warning","No humanoid!",3)
@@ -9624,7 +22664,7 @@ g.height_func_setter = g.height_func_setter or function(height_input)
     if g.height_setter_busy then return end
     g.height_setter_busy = true
     local player = g.LocalPlayer
-    local char = g.Character or player and player.Character
+    local char = Character or player and player.Character
     local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid")
     if not hum then
         g.height_setter_busy = false
@@ -9741,8 +22781,8 @@ end
 g.size_func_setter = g.size_func_setter or function(width_input, depth_input)
     if g.size_setter_busy then return end
     g.size_setter_busy = true
-    local char = g.Character or speaker.Character or g.get_char(speaker) or g.Char:get()
-    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or g.get_human(speaker)
+    local char = Character or speaker.Character or get_char(speaker) or g.Char:get()
+    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or get_human(speaker)
     if not hum then g.size_setter_busy = false; return end
     local desc = hum:GetAppliedDescription()
     if not desc then
@@ -9824,7 +22864,7 @@ g.size_func_setter = g.size_func_setter or function(width_input, depth_input)
     end)
 end
 
-g.reset_to_original_size = g.reset_to_original_size or function()
+g.reset_to_original_size = function()
     if g.size_setter_busy then return end
     if not g.session_original_width and not g.session_original_depth then return end
     g.size_func_setter(g.session_original_width, g.session_original_depth)
@@ -9837,19 +22877,19 @@ g.reset_to_original_size = g.reset_to_original_size or function()
     end)
 end
 
-g.width_setter_busy = g.width_setter_busy or false
-g.session_original_width_only = g.session_original_width_only or nil
-g.session_original_skin_w = g.session_original_skin_w or nil
-g.session_width_active = g.session_width_active or false
-g.last_width_scale_only = g.last_width_scale_only or nil
-g.prev_width_scale_only = g.prev_width_scale_only or nil
-g.last_skin_tone_w = g.last_skin_tone_w or nil
-g.prev_skin_tone_w = g.prev_skin_tone_w or nil
-g.width_func_setter = g.width_func_setter or function(width_input)
+g.width_setter_busy = false
+g.session_original_width_only = nil
+g.session_original_skin_w = nil
+g.session_width_active = false
+g.last_width_scale_only = nil
+g.prev_width_scale_only = nil
+g.last_skin_tone_w = nil
+g.prev_skin_tone_w = nil
+g.width_func_setter = function(width_input)
     if g.width_setter_busy then return end
     g.width_setter_busy = true
-    local char = g.Character or speaker.Character or g.get_char(speaker) or g.Char:get()
-    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or g.get_human(speaker) or g.Char:get_human()
+    local char = Character or speaker.Character or get_char(speaker) or g.Char:get()
+    local hum = g.Humanoid or char and char:FindFirstChildOfClass("Humanoid") or get_human(speaker) or g.Char:get_human()
     if not hum then
         g.width_setter_busy = false
         return
@@ -9933,7 +22973,7 @@ g.width_func_setter = g.width_func_setter or function(width_input)
     end)
 end
 
-g.reset_to_original_width = g.reset_to_original_width or function()
+g.reset_to_original_width = function()
     if g.width_setter_busy then return end
     if not g.session_original_width_only then return end
     g.width_func_setter(g.session_original_width_only)
@@ -9949,10 +22989,9 @@ g.reset_to_original_width = g.reset_to_original_width or function()
     end)
 end
 
-g.anti_sit_enabled = g.anti_sit_enabled or false
-g.anti_sit_connections = g.anti_sit_connections or {}
-local local_player = g.LocalPlayer or Players.LocalPlayer
-local function cleanup_connections()
+g.anti_sit_enabled = false
+g.anti_sit_connections = {}
+g.cleanup_connections = function()
 	for _, conn in pairs(g.anti_sit_connections) do
 		if conn and conn.Connected then
 			conn:Disconnect()
@@ -9961,11 +23000,11 @@ local function cleanup_connections()
 	g.anti_sit_connections = {}
 end
 
-local function hook_character(character)
-	if not character then character = g.get_char(local_player, 10) end
+g.hook_character = function(character)
+	if not character then character = get_char(LocalPlayer) end
 	if not character then return end
 	if not character:FindFirstChild("HumanoidRootPart") then character:WaitForChild("HumanoidRootPart") end
-	local humanoid = g.Humanoid or g.Character:FindFirstChildOfClass("Humanoid") or g.get_human(local_player, Players.RespawnTime + 0.75)
+	local humanoid = g.Humanoid or Character:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer, Players.RespawnTime + 0.75)
 	if not humanoid or not humanoid.Parent or not humanoid:IsDescendantOf(game) then return end
 	local conn
 	conn = humanoid:GetPropertyChangedSignal("Sit"):Connect(function()
@@ -9991,30 +23030,24 @@ local function hook_character(character)
 	table.insert(g.anti_sit_connections, conn)
 end
 
-local function start_anti_sit()
+g.start_anti_sit = function()
 	if #g.anti_sit_connections > 0 then return end
-	hook_character(local_player.Character)
-	local char_conn = local_player.CharacterAdded:Connect(function(character) hook_character(character) end)
+	g.hook_character(LocalPlayer.Character)
+	local char_conn = LocalPlayer.CharacterAdded:Connect(function(character) g.hook_character(character) end)
 	table.insert(g.anti_sit_connections, char_conn)
 end
 
-local function stop_anti_sit() cleanup_connections() end
+g.stop_anti_sit = function() g.cleanup_connections() end
 g.toggle_anti_sit = function(state)
 	g.anti_sit_enabled = state
 	if state then
-		start_anti_sit()
+		g.start_anti_sit()
 	else
-		stop_anti_sit()
+		g.stop_anti_sit()
 	end
 end
 
-local attr_name = "InHumanoidVehicle"
-local keys = {loop = "anti_sit_loop", char = "anti_sit_char", spam = "anti_sit_spam", hook = "anti_sit_hook", seat = "anti_sit_seat", hv = "anti_sit_hv"}
-local cfg = g.anti_sit_config or {phase_two = 0.75, phase_three = 2, timeout = 5, retry_delay = 0.5}
-local spam = g.anti_sit_spam or {active = false, started = 0, last_send = 0, last_hard = 0, cooldown_until = 0, exits = 0, total = 0, fastest = math.huge}
-local registry = g.anti_sit_registry or {}
 g.seat_cache = {}
-local uid = 0
 g.anti_sit_config = cfg
 g.anti_sit_spam = spam
 g.anti_sit_registry = registry
@@ -10027,9 +23060,9 @@ g.in_humanoid_vehicle = g.in_humanoid_vehicle or function(player_or_name)
         player = g.Players:FindFirstChild(player_or_name)
         if not player then return end
     end
-    local character = player == g.LocalPlayer and g.Character or player.Character
+    local character = player == g.LocalPlayer and Character or player.Character
     if not character then return end
-    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid") or g.get_human(player, 3)
+    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid") or get_human(player, 3)
     if not humanoid then return end
     local vehicle_attr = humanoid:GetAttribute("InHumanoidVehicle")
     if vehicle_attr == nil then return end
@@ -10049,10 +23082,10 @@ g.hum_vehicle_name = g.hum_vehicle_name or function(plr)
 end
 
 g.anti_sit_uid = function() uid += 1; return uid end
-g.anti_sit_connect = function(name, conn) registry[name] = true; g.FlamesLibrary.connect(name, conn) end
-g.anti_sit_cleanup = function() for name in pairs(registry) do g.FlamesLibrary.disconnect(name) end; table.clear(registry); table.clear(g.seat_cache) end
-g.anti_sit_get_char = function() return g.Character or speaker.Character or (g.get_char and g.get_char(speaker)) end
-g.anti_sit_get_hum = function(char) return (char and char:FindFirstChildWhichIsA("Humanoid")) or g.Humanoid or (g.get_human and g.get_human(speaker)) or (g.Char and g.Char.get_hum and g.Char.get_hum()) end
+g.anti_sit_connect = function(name, conn) registry[name] = true; FlamesLibrary.connect(name, conn) end
+g.anti_sit_cleanup = function() for name in pairs(registry) do FlamesLibrary.disconnect(name) end; table.clear(registry); table.clear(g.seat_cache) end
+g.anti_sit_get_char = function() return Character or speaker.Character or (get_char and get_char(speaker)) end
+g.anti_sit_get_hum = function(char) return (char and char:FindFirstChildWhichIsA("Humanoid")) or g.Humanoid or (get_human and get_human(speaker)) or (g.Char and g.Char.get_hum and g.Char.get_hum()) end
 g.anti_sit_char_valid = function(char) return char ~= nil and char:FindFirstChild("HumanoidRootPart") ~= nil and char:IsDescendantOf(workspace) end
 g.anti_sit_hum_valid = function(hum) return hum ~= nil and hum.Parent ~= nil and hum:IsDescendantOf(game) end
 g.anti_sit_attr = function(hum)
@@ -10060,14 +23093,6 @@ g.anti_sit_attr = function(hum)
     local ok, res = pcall(function() return hum:GetAttribute(attr_name) end)
     if ok and res ~= nil then return res end
     return nil
-end
-
-g.anti_sit_in_hv = function(hum)
-    if g.in_humanoid_vehicle and typeof(g.in_humanoid_vehicle) == "function" then
-        local ok, res = pcall(g.in_humanoid_vehicle, speaker)
-        if ok and res ~= nil then return res end
-    end
-    return g.anti_sit_attr(hum)
 end
 
 g.anti_sit_hard_eject = function(char, hum)
@@ -10175,7 +23200,7 @@ g.anti_sit_eject_any = function(char, hum)
 end
 
 g.anti_sit_disable_nearby = function(char)
-    local hrp = g.HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    local hrp = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(speaker)
     if not hrp or not hrp.Parent then return end
     for seat in pairs(g.seat_cache) do
         if seat.Parent and seat:GetAttribute("Disabled") ~= true and (seat.Position - hrp.Position).Magnitude < 8 then
@@ -10235,7 +23260,7 @@ g.anti_sit_watch_hv = function()
 end
 
 g.anti_sit_func = function(toggle)
-    local lib = g.FlamesLibrary
+    local lib = FlamesLibrary
     local fw = lib.wait
     if not g.Seat then
         local ok, res = pcall(function() return require(g.Game_Folder:FindFirstChild("Seat")) end)
@@ -10285,7 +23310,7 @@ end
 wait(0.1)
 g.Anti_Tent_Spawning = function(state)
     g.Anti_Tent_Spawning_Currently_Active = state
-    if not state then g.FlamesLibrary.disconnect("anti_tent_spawning"); return end
+    if not state then FlamesLibrary.disconnect("anti_tent_spawning"); return end
     local PlacedModels = g.cached_placed_models_folder or g.find_placed_models_folder()
     if not PlacedModels or not PlacedModels:IsA("Folder") then g.notify("Error", "Folder: PlacedModels does not exist or was not found.", 3); return end
     if not g.Not_Ever_Sitting then if g.anti_sit_func and typeof(g.anti_sit_func) == "function" then g.anti_sit_func(true) end end
@@ -10312,7 +23337,7 @@ g.Anti_Tent_Spawning = function(state)
 end
 
 g.is_player_invisible = function(plr)
-    local char = plr.Character or g.get_char(plr)
+    local char = plr.Character or get_char(plr)
     if not char then return false end
     local parts = {}
     for _, v in ipairs(char:GetDescendants()) do
@@ -10329,15 +23354,15 @@ end
 g.Anti_Invisible_Players = function(state)
     g.Anti_Invisible_Players_Currently_Active = state
     if not state then
-        g.FlamesLibrary.disconnect("anti_invis_player_added")
-        g.FlamesLibrary.disconnect("anti_invis_char_added")
-        g.FlamesLibrary.disconnect("anti_invis_loop")
+        FlamesLibrary.disconnect("anti_invis_player_added")
+        FlamesLibrary.disconnect("anti_invis_char_added")
+        FlamesLibrary.disconnect("anti_invis_loop")
         return
     end
 
     local function fix_invisible(plr)
         if not g.Anti_Invisible_Players_Currently_Active then return end
-        local char = plr.Character or g.get_char(plr)
+        local char = plr.Character or get_char(plr)
         if not char then return end
         if not g.is_player_invisible(plr) then return end
         pcall(function()
@@ -10639,35 +23664,33 @@ g.annoyance_GUI = function()
     refresh_player_list()
 end
 
-local Hum = g.Humanoid or g.Character and g.Character:FindFirstChildOfClass("Humanoid") or g.get_human(LocalPlayer or Players.LocalPlayer, Players.RespawnTime + 0.5)
-local HD = Hum:FindFirstChildOfClass("HumanoidDescription")
 g.GlitchIDs = {
    Shirts = {6028801590, 11595159513},
    Pants  = {6028804735, 11595172734}
 }
 
-g.isWearing = g.isWearing or function(desc, slot, id)
-    return desc and tostring(desc[slot]) == tostring(id)
-end
-
+g.isWearing = g.isWearing or function(desc, slot, id) return desc and tostring(desc[slot]) == tostring(id) end
 g.forceEquip = g.forceEquip or function(slot, id)
-    if not g.isWearing(HD, slot, id) then
-        g.Get("code", id, slot)
-    end
+    local Hum = g.Humanoid or get_human(speaker)
+    if not Hum or not Hum.Parent or not Hum:IsDescendantOf(game) then return end
+    local HD = Hum and Hum:FindFirstChildOfClass("HumanoidDescription")
+    if not HD then return end
+    if not g.isWearing(HD, slot, id) then g.Get("code", id, slot) end
 end
 
 g.forceUnequip = g.forceUnequip or function(slot, id)
-    if g.isWearing(HD, slot, id) then
-        g.Get("wear", id, slot)
-    end
+    local Hum = g.Humanoid or get_human(speaker)
+    if not Hum or not Hum.Parent or not Hum:IsDescendantOf(game) then return end
+    local HD = Hum and Hum:FindFirstChildOfClass("HumanoidDescription")
+    if not HD then return end
+    if g.isWearing(HD, slot, id) then g.Get("wear", id, slot) end
 end
 
-local applied = g.Humanoid:GetAppliedDescription()
-local Old_Shirt = applied.Shirt
-local Old_Pants = applied.Pants
 g.glitch_outfit = g.glitch_outfit or function(toggle)
-    local FL = g.FlamesLibrary
-
+    local applied = g.Humanoid:GetAppliedDescription()
+    local Old_Shirt = applied.Shirt
+    local Old_Pants = applied.Pants
+    wait(0.1)
     if toggle == true then
         if g.Glitching_Outfit then g.notify("Warning", "Glitch Outfit is already enabled.", 3); return end
         g.Glitching_Outfit = true
@@ -10700,16 +23723,16 @@ g.glitch_outfit = g.glitch_outfit or function(toggle)
 end
 
 function check_friends()
-    for _, v in ipairs(g.Players:GetPlayers()) do
-        if v ~= g.LocalPlayer and v:IsFriendsWith(g.LocalPlayer.UserId) then
+    for _, v in ipairs(Players:GetPlayers()) do
+        if v ~= g.LocalPlayer and v:IsFriendsWith(LocalPlayer.UserId) then
             g.alreadyCheckedUser(v)
         end
     end
 end
 
 function auto_add_friends()
-    for _, v in ipairs(g.Players:GetPlayers()) do
-        if v ~= g.LocalPlayer and v:IsFriendsWith(g.LocalPlayer.UserId) then
+    for _, v in ipairs(Players:GetPlayers()) do
+        if v ~= g.LocalPlayer and v:IsFriendsWith(LocalPlayer.UserId) then
             check_friends()
             g.addPlayerToScriptWhitelistTable(v)
         end
@@ -10717,14 +23740,13 @@ function auto_add_friends()
 end
 
 auto_add_friends()
-
 if g.PlayerControls == nil then
-    local PlayerModule = require(g.PlayerScripts:WaitForChild("PlayerModule"))
-    g.PlayerControls = PlayerModule:GetControls()
+    g.PlayerModule = require(LocalPlayer:FindFirstChild("PlayerModule", true))
+    g.PlayerControls = g.PlayerModule:GetControls()
 end
-
-g.Viewing_Plr_Tbl = g.Viewing_Plr_Tbl or {}
-g.viewTarget = g.viewTarget or function(player)
+wait(0.1)
+g.Viewing_Plr_Tbl = {}
+g.viewTarget = function(player)
     if g.Viewing_A_Player then
         if g.Viewing_Plr_Tbl[player.Name] then g.notify("Error","You're already viewing: "..player.DisplayName, 3); return end
         g.notify("Error","You're already viewing a Player.",5)
@@ -10732,10 +23754,10 @@ g.viewTarget = g.viewTarget or function(player)
     end
 
     if not player or not player.Character then g.notify("Error", "Invalid player.", 3); return end
-    local char = player.Character or g.get_char(player, Players.RespawnTime + 0.75)
-    local hum = char and char:FindFirstChildWhichIsA("Humanoid") or g.get_human(player, Players.RespawnTime + 0.5)
+    local char = player.Character or get_char(player, Players.RespawnTime + 0.75)
+    local hum = char and char:FindFirstChildWhichIsA("Humanoid") or get_human(player, Players.RespawnTime + 0.5)
     if not hum or not hum.Parent or not hum:IsDescendantOf(game) then g.notify("Error", "Player has no humanoid.", 3); return end
-    local root = hum and hum.RootPart or char and char:FindFirstChild("HumanoidRootPart") or g.get_root(player, Players.RespawnTime + 0.5)
+    local root = hum and hum.RootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(player, Players.RespawnTime + 0.5)
     g.Camera.CameraSubject = hum
     g.Viewing_A_Player = true
     g.Viewing_Plr_Tbl[player.Name] = {
@@ -10748,21 +23770,20 @@ g.viewTarget = g.viewTarget or function(player)
     }
 end
 
-g.unview_player = g.unview_player or function()
-    local genv = g
-    if not genv.Viewing_A_Player then genv.notify("Error", "You're not viewing anyone.", 5); return end
-    local hum = genv.Humanoid or genv.Character:FindFirstChildOfClass("Humanoid") or g.get_human(LocalPlayer, 1)
-    local char = genv.Character or genv.LocalPlayer.Character or g.get_char(LocalPlayer, 1)
+g.unview_player = function()
+    if not g.Viewing_A_Player then g.notify("Error", "You're not viewing anyone.", 5); return end
+    local hum = g.Humanoid or g.Character:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer, 1)
+    local char = g.Character or g.LocalPlayer.Character or get_char(LocalPlayer, 1)
     local subject = hum or (char and char:FindFirstChildWhichIsA("Humanoid")) or char
-    if subject and genv.Camera then
-        genv.Camera.CameraSubject = subject
-    elseif not genv.Camera then
-        workspace.CurrentCamera.CameraSubject = subject
+    if subject and g.Camera then
+        g.Camera.CameraSubject = subject
+    elseif not g.Camera then
+        Workspace.CurrentCamera.CameraSubject = subject
     end
 
-    if typeof(genv.Viewing_Plr_Tbl) ~= "table" then genv.Viewing_Plr_Tbl = {} end
-    if next(genv.Viewing_Plr_Tbl) == nil then
-        genv.notify(
+    if typeof(g.Viewing_Plr_Tbl) ~= "table" then g.Viewing_Plr_Tbl = {} end
+    if next(g.Viewing_Plr_Tbl) == nil then
+        g.notify(
             "Error",
             "Viewing table is empty (tried unviewing nobody? how?).",
             10
@@ -10771,19 +23792,19 @@ g.unview_player = g.unview_player or function()
     end
 
     local viewed
-    for k, v in pairs(genv.Viewing_Plr_Tbl) do
+    for k, v in pairs(g.Viewing_Plr_Tbl) do
         local ok, display = pcall(function() return (v :: any).DisplayName end)
         viewed = (typeof(v) == "Instance" and ok and display) or k
         break
     end
 
-    genv.Viewing_A_Player = false
-    table.clear(genv.Viewing_Plr_Tbl)
-    genv.notify("Success", "Stopped viewing: "..tostring(viewed), 5)
+    g.Viewing_A_Player = false
+    table.clear(g.Viewing_Plr_Tbl)
+    g.notify("Success", "Stopped viewing: "..tostring(viewed), 5)
 end
 
 g.check_friend = g.check_friend or function(Player)
-    if Player ~= g.LocalPlayer and Player:IsFriendsWith(g.LocalPlayer.UserId) then
+    if Player ~= LocalPlayer and Player:IsFriendsWith(LocalPlayer.UserId) then
         return true
     else
         return false
@@ -10791,7 +23812,7 @@ g.check_friend = g.check_friend or function(Player)
 end
 
 g.spam_create_groups = g.spam_create_groups or function(toggle)
-    local FL = g.FlamesLibrary
+    local FL = FlamesLibrary
     if toggle == true then
         if g.Creating_Groups then g.notify("Warning", "Group spammer is already enabled.", 3); return end
         g.group_chatting_users = g.group_chatting_users or {}
@@ -10819,7 +23840,8 @@ g.spam_create_groups = g.spam_create_groups or function(toggle)
     end
 end
 
-g.attach_with_script = g.attach_with_script or function()
+-- [[ Not used anymore. ]] --
+--[[g.attach_with_script = function()
     local Methods = {
         "Secret",
         "Sneaky",
@@ -10897,10 +23919,10 @@ g.attach_with_script = g.attach_with_script or function()
     g.CreditsLabelText.Text = "Attached."
     wait(0.8)
     g.CreditsLabelText.Text = Old_Text
-end
+end--]]
 
 g.PlotAreas = {}
-g.update_plot_areas = g.update_plot_areas or function()
+g.update_plot_areas = function()
     table.clear(g.PlotAreas)
     fw(0.2)
     for _, v in ipairs(g.Workspace:GetDescendants()) do
@@ -10910,137 +23932,105 @@ g.update_plot_areas = g.update_plot_areas or function()
     end
 end
 
-g.in_humanoid_vehicle = g.in_humanoid_vehicle or function(PlayerOrName)
-    local HumanoidVehicles = g.Workspace:FindFirstChild("HumanoidVehicles", true)
-    if not HumanoidVehicles then return end
-    local Player = PlayerOrName
-    if typeof(PlayerOrName) == "string" then
-        Player = g.Players:FindFirstChild(PlayerOrName)
-        if not Player then return end
-    end
-
-    local Character = Player == g.LocalPlayer and g.Character or Player.Character
-    if not Character then return end
-    local humanoid = Character and Character:FindFirstChildWhichIsA("Humanoid") or g.get_human(Player, 3)
-    if not humanoid then return end
-    local vehicleAttr = humanoid:GetAttribute("InHumanoidVehicle")
-    if vehicleAttr == nil then return end
-    if type(g.Humanoid_Vehicles) ~= "table" then return end
-    if not table.find(g.Humanoid_Vehicles, vehicleAttr) then return end
-    return vehicleAttr
-end
-
-g.hum_vehicle_name = g.hum_vehicle_name or function(plr)
-    local hv = g.in_humanoid_vehicle(plr)
-    if not hv then return nil end
-    local folder = g.Workspace:FindFirstChild("HumanoidVehicles", true)
-    if not folder or not folder:IsA("Folder") then return nil end
-    local inst = folder:FindFirstChild(hv)
-    if not inst then return nil end
-    return inst.Name
-end
-
 g.set_hum_vehicle_speed = g.set_hum_vehicle_speed or function(speed)
     speed = tonumber(speed) or 50
     if typeof(speed) ~= "number" then speed = 50 end
     if g.in_humanoid_vehicle(g.LocalPlayer) then pcall(function() g.Humanoid.WalkSpeed = tonumber(speed) end) end
 end
 
-local screenGui
 g.update_plot_areas()
 wait(0.15)
+g.clamp = function(n, lo, hi)
+    if n < lo then return lo end
+    if n > hi then return hi end
+    return n
+end
+wait(0.1)
+g.Temporary_Banner_Main_GUI = nil
 if CoreGui:FindFirstChild("TemporaryBanner_GUI") then
     pcall(function()
         if g.camConn then
             g.camConn:Disconnect()
             g.camConn = nil
         end
-        if screenGui and screenGui.Parent then screenGui:Destroy() end
+        if g.Temporary_Banner_Main_GUI and g.Temporary_Banner_Main_GUI.Parent then g.Temporary_Banner_Main_GUI:Destroy() end
         g.updatePosition = nil
-        g.clamp = nil
     end)
 end
 wait(0.7)
-screenGui = Instance.new("ScreenGui")
-screenGui.Name = "TemporaryBanner_GUI"
-screenGui.ResetOnSpawn = false
-screenGui.IgnoreGuiInset = true
-screenGui.Parent = CoreGui
+g.Temporary_Banner_Main_GUI = Instance.new("ScreenGui")
+g.Temporary_Banner_Main_GUI.Name = "TemporaryBanner_GUI"
+g.Temporary_Banner_Main_GUI.ResetOnSpawn = false
+g.Temporary_Banner_Main_GUI.IgnoreGuiInset = true
+g.Temporary_Banner_Main_GUI.Parent = CoreGui
 
-local frame = Instance.new("Frame")
-frame.Name = "BannerFrame"
-frame.AnchorPoint = Vector2.new(0.5, 0)
-frame.Position = UDim2.new(0.5, 0, 0, 20)
-frame.Size = UDim2.new(0.6, 0, 0, 48)
-frame.BackgroundTransparency = 0
-frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-frame.BorderSizePixel = 0
-frame.Parent = screenGui
+g.banner_frame = Instance.new("Frame")
+g.banner_frame.Name = "BannerFrame"
+g.banner_frame.AnchorPoint = Vector2.new(0.5, 0)
+g.banner_frame.Position = UDim2.new(0.5, 0, 0, 20)
+g.banner_frame.Size = UDim2.new(0.6, 0, 0, 48)
+g.banner_frame.BackgroundTransparency = 0
+g.banner_frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+g.banner_frame.BorderSizePixel = 0
+g.banner_frame.Parent = g.Temporary_Banner_Main_GUI
 
-g.make_round(frame, 12)
-g.flowrgb("banner_announcement_frame_flowing_rgb_smooth_conn", 3.5, frame, true)
-g.make_stroke(frame, 1.5, 0.25)
+make_round(g.banner_frame, 12)
+g.flowrgb("banner_announcement_frame_flowing_rgb_smooth_conn", 3.5, g.banner_frame, true)
+make_stroke(g.banner_frame, 1.5, 0.25)
 
-local label = Instance.new("TextLabel")
-label.Name = "BannerText"
-label.AnchorPoint = Vector2.new(0.5, 0.5)
-label.Position = UDim2.new(0.5, 0, 0.5, 0)
-label.Size = UDim2.new(0.95, 0, 0.9, 0)
-label.BackgroundTransparency = 1
-label.Text = tostring(Announcement_Message)
-label.Font = Enum.Font.GothamBold
-label.TextScaled = true
-label.RichText = false
-label.TextWrapped = true
-label.TextColor3 = Color3.fromRGB(255, 255, 255)
-label.Parent = frame
+g.banner_label = Instance.new("TextLabel")
+g.banner_label.Name = "BannerText"
+g.banner_label.AnchorPoint = Vector2.new(0.5, 0.5)
+g.banner_label.Position = UDim2.new(0.5, 0, 0.5, 0)
+g.banner_label.Size = UDim2.new(0.95, 0, 0.9, 0)
+g.banner_label.BackgroundTransparency = 1
+g.banner_label.Text = tostring(g.Announcement_Message)
+g.banner_label.Font = Enum.Font.GothamBold
+g.banner_label.TextScaled = true
+g.banner_label.RichText = false
+g.banner_label.TextWrapped = true
+g.banner_label.TextColor3 = Color3.fromRGB(255, 255, 255)
+g.banner_label.Parent = g.banner_frame
 
-local shadow = Instance.new("ImageLabel")
-shadow.Name = "Shadow"
-shadow.AnchorPoint = Vector2.new(0.5, 0)
-shadow.Position = UDim2.new(0.5, 0, 0, 24)
-shadow.Size = UDim2.new(0.62, 0, 0, 56)
-shadow.Image = "rbxassetid://5059716102"
-shadow.BackgroundTransparency = 1
-shadow.ImageTransparency = 0.8
-shadow.ZIndex = frame.ZIndex - 1
-shadow.Parent = screenGui
-shadow.Visible = false
-
-g.clamp = g.clamp or function(n, lo, hi)
-    if n < lo then return lo end
-    if n > hi then return hi end
-    return n
-end
-
-g.updatePosition = g.updatePosition or function()
-    local _, vh = g.Workspace.CurrentCamera.ViewportSize.X, g.Workspace.CurrentCamera.ViewportSize.Y
+g.banner_shadow = Instance.new("ImageLabel")
+g.banner_shadow.Name = "Shadow"
+g.banner_shadow.AnchorPoint = Vector2.new(0.5, 0)
+g.banner_shadow.Position = UDim2.new(0.5, 0, 0, 24)
+g.banner_shadow.Size = UDim2.new(0.62, 0, 0, 56)
+g.banner_shadow.Image = "rbxassetid://5059716102"
+g.banner_shadow.BackgroundTransparency = 1
+g.banner_shadow.ImageTransparency = 0.8
+g.banner_shadow.ZIndex = g.banner_frame.ZIndex - 1
+g.banner_shadow.Parent = g.Temporary_Banner_Main_GUI
+g.banner_shadow.Visible = false
+g.updatePosition = function()
+    local _, vh = Workspace.CurrentCamera.ViewportSize.X, Workspace.CurrentCamera.ViewportSize.Y
     local widthScale = g.clamp(0.6, 0.4, 0.8)
     local heightPx = g.clamp(math.floor(vh * 0.07), 36, 72)
-    frame.Size = UDim2.new(widthScale, 0, 0, heightPx)
+    g.banner_frame.Size = UDim2.new(widthScale, 0, 0, heightPx)
     local topOffset = math.max(12, math.floor(vh * 0.03))
-    frame.Position = UDim2.new(0.5, 0, 0, topOffset)
-    shadow.Position = UDim2.new(0.5, 0, 0, topOffset + math.floor(heightPx/2))
-    shadow.Size = UDim2.new(widthScale + 0.02, 0, 0, heightPx + 12)
+    g.banner_frame.Position = UDim2.new(0.5, 0, 0, topOffset)
+    g.banner_shadow.Position = UDim2.new(0.5, 0, 0, topOffset + math.floor(heightPx/2))
+    g.banner_shadow.Size = UDim2.new(widthScale + 0.02, 0, 0, heightPx + 12)
 end
 
 g.updatePosition()
 g.camConn = nil
-if g.Workspace and g.Workspace.CurrentCamera then g.camConn = g.Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(g.updatePosition) end
-frame.BackgroundTransparency = 1
-label.TextTransparency = 1
-shadow.ImageTransparency = 1
-appearInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-g.TweenService:Create(frame, appearInfo, {BackgroundTransparency = 0}):Play()
-g.TweenService:Create(label, appearInfo, {TextTransparency = 0}):Play()
-shadow.Visible = false
-g.TweenService:Create(shadow, appearInfo, {ImageTransparency = 0.8}):Play()
-displayTime = g.displayTimeMax
-task.delay(displayTime, function()
+if g.Workspace.CurrentCamera then g.camConn = Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(g.updatePosition) end
+g.banner_frame.BackgroundTransparency = 1
+g.banner_label.TextTransparency = 1
+g.banner_shadow.ImageTransparency = 1
+g.appearInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+TweenService:Create(g.banner_frame, g.appearInfo, {BackgroundTransparency = 0}):Play()
+TweenService:Create(g.banner_label, g.appearInfo, {TextTransparency = 0}):Play()
+g.banner_shadow.Visible = false
+TweenService:Create(g.banner_shadow, g.appearInfo, {ImageTransparency = 0.8}):Play()
+g.displayTime = g.displayTimeMax or 30
+task.delay(g.displayTime, function()
     local fadeInfo = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-    local t1 = g.TweenService:Create(frame, fadeInfo, {BackgroundTransparency = 1})
-    local t2 = g.TweenService:Create(label, fadeInfo, {TextTransparency = 1})
-    local t3 = g.TweenService:Create(shadow, fadeInfo, {ImageTransparency = 1})
+    local t1 = TweenService:Create(g.banner_frame, fadeInfo, {BackgroundTransparency = 1})
+    local t2 = TweenService:Create(g.banner_label, fadeInfo, {TextTransparency = 1})
+    local t3 = TweenService:Create(g.banner_shadow, fadeInfo, {ImageTransparency = 1})
     t1:Play(); t2:Play(); t3:Play()
     t1.Completed:Wait()
     pcall(function()
@@ -11048,39 +24038,38 @@ task.delay(displayTime, function()
             g.camConn:Disconnect()
             g.camConn = nil
         end
-        screenGui:Destroy()
+        g.Temporary_Banner_Main_GUI:Destroy()
     end)
 end)
 
 if not g.SetupGone_Through_Flames_Hub then
     pcall(function()
-        g.LocalPlayer:SetSuperSafeChat(false)
-        g.LocalPlayer.CameraMaxZoomDistance = 100000
-        g.LocalPlayer.CameraMinZoomDistance = 0.5
-        if g.LocalPlayer.CameraMaxZoomDistance > 90000 then
+        LocalPlayer.CameraMaxZoomDistance = 100000
+        LocalPlayer.CameraMinZoomDistance = 0.5
+        if LocalPlayer.CameraMaxZoomDistance > 90000 then
             g.notify("Success", "Set CameraMaxZoomDistance to: "..tostring(g.LocalPlayer.CameraMaxZoomDistance), 7)
         else
             g.notify("Warning", "We we're not able to correctly set CameraMaxZoomDistance!", 5)
         end
-        if g.LocalPlayer.CameraMinZoomDistance < 5 then
+        if LocalPlayer.CameraMinZoomDistance < 5 then
             g.notify("Success", "Set CameraMinZoomDistance to: "..tostring(g.LocalPlayer.CameraMinZoomDistance), 7)
         else
             g.notify("Warning", "We we're not able to correctly set CameraMinZoomDistance!", 5)
         end
 
-        if g.StarterPlayer.CharacterUseJumpPower then
+        if StarterPlayer.CharacterUseJumpPower then
             g.Humanoid.JumpPower = 50
             g.notify("Success", "Spoofed JumpPower to: "..tostring(g.Humanoid.JumpPower))
         else
             g.Humanoid.JumpHeight = 7
             g.notify("Success", "Spoofed JumpHeight to: "..tostring(g.Humanoid.JumpHeight))
         end
-        g.StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, true)
-        if g.LocalPlayer.Name == "CIippedByAura" or g.LocalPlayer.Name == "L0CKED_1N1" or g.LocalPlayer.Name == "AuraWithClipFarmin" or g.LocalPlayer.Name == "MaxsMainAcc0unt" then
-            g.StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
-            g.notify("Success", "Enabled Leaderboard & Backpack.", 5)
+        StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, true)
+        if LocalPlayer.Name == "MaxsMainAcc0unt" then
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+            notify("Success", "Enabled Leaderboard & Backpack.", 5)
         else
-            g.notify("Success", "Enabled Leaderboard.", 5)
+            notify("Success", "Enabled Leaderboard.", 5)
         end
     end)
     g.SetupGone_Through_Flames_Hub = true
@@ -11088,13 +24077,15 @@ end
 
 if not g.SeenCommandAndCameraIntro then
     g.notify("Success", "[HOOKED]: We have hooked the Camera successfully.", 5)
-    fw(0.2)
+    task.wait(0.2)
     g.notify("Warning", "[INITIALIZING]: Setting up command receiver...", 5)
-    fw(0.1)
+    task.wait(0.1)
     g.SeenCommandAndCameraIntro = true
 end
 
-for _, v in ipairs(Players:GetPlayers()) do g.setup_cmd_handler_plr(v) end
+;(function()
+    for _, v in ipairs(Players:GetPlayers()) do g.setup_cmd_handler_plr(v) end
+end)()
 if not g.AdminHasBeenLoaded_NotificationCheck then
     g.notify("Success", "[INITIALIZED]: Life Together RP-Admin has been loaded!", 7)
     g.notify("Success", "[LOADED]: | [Life Together-RP : Admin_Commands]: Loaded!", 7)
@@ -11102,16 +24093,16 @@ if not g.AdminHasBeenLoaded_NotificationCheck then
 end
 
 g.automatically_add_friends = function()
-    for _, v in ipairs(g.Players:GetPlayers()) do
-        if v ~= g.LocalPlayer and v:IsFriendsWith(g.LocalPlayer.UserId) then
+    for _, v in ipairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v:IsFriendsWith(LocalPlayer.UserId) then
             g.alreadyCheckedUser(v)
         end
     end
 end
 
 g.automatically_remove_friends = function()
-    for _, v in ipairs(g.Players:GetPlayers()) do
-        if v ~= g.LocalPlayer and v:IsFriendsWith(g.LocalPlayer.UserId) and v.Character == nil then
+    for _, v in ipairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v:IsFriendsWith(LocalPlayer.UserId) and v.Character == nil then
             g.Rainbow_Others_Vehicle = false
         end
     end
@@ -11121,30 +24112,29 @@ if g.LifeTogetherRP_Admin and g.Script_Loaded_Correctly_LifeTogether_Admin_Flame
     g.notify("Success", "Reloaded script successfully.", 15)
 end
 
-for _, v in ipairs(Players:GetPlayers()) do
-    if v.Name == "CIippedByAura" or v.Name == "L0CKED_1N1" or v.Name == "AuraWithClipFarmin" or v.Name == "MaxsMainAcc0unt" then
-        local owner_content = "Flames Hub | Owner is currently in this server, come to me: ("..tostring(v.Name)..") for assistance (if you need help)."
-        g.notify("Success", owner_content, 30)
-    elseif allowed[v.Name] and v.Name ~= "CIippedByAura" and v.Name ~= "L0CKED_1N1" and v.Name ~= "AuraWithClipFarmin" and v.Name ~= "MaxsMainAcc0unt" then
-        local staff_content = "A Flames Hub | Staff member is currently in this server, this is more rare and they can get in contact with me faster."
-        g.notify("Success", staff_content, 15)
+;(function()
+    for _, v in ipairs(Players:GetPlayers()) do
+        if v.Name == "MaxsMainAcc0unt" then
+            g.notify("Success", "Flames Hub | Owner is currently in this server, come to me: ("..tostring(v.Name)..") for assistance (if you need help).", 30)
+        elseif g.allowed[v.Name] and v.Name ~= "MaxsMainAcc0unt" then
+            g.notify("Success", "A Flames Hub | Staff member is currently in this server, this is more rare and they can get in contact with me faster.", 15)
+        end
     end
-end
+end)()
 
 g.Script_Loaded_Correctly_LifeTogether_Admin_Flames_Hub = g.Script_Loaded_Correctly_LifeTogether_Admin_Flames_Hub or true
 if not g.FlamesHubPlayerEvents_Check then
     g.FlamesHubPlayerEvents_Check = true
-    g.FlamesLibrary.connect("PlayerAdded_OwnerAdminCheck", Players.PlayerAdded:Connect(function(Player)
+    FlamesLibrary.connect("PlayerAdded_OwnerAdminCheck", Players.PlayerAdded:Connect(function(Player)
         local Name = Player and Player.Name
-        g.Blacklisted_Friends = g.Blacklisted_Friends or {}
+        g.Blacklisted_Friends = {}
         if Player:IsFriendsWith(speaker.UserId) then
             if not g.Blacklisted_Friends[Name] then
                 g.automatically_add_friends()
             end
         end
 
-        -- [[ make who ever you want the owner, like yourself. ]] --
-        if Name == "CIippedByAura" or Name == "L0CKED_1N1" or Name == "AuraWithClipFarmin" or Name == "MaxsMainAcc0unt" then
+        if Name == "MaxsMainAcc0unt" then
             g.owner_joined(Name)
             if g.friend_checked[Name] then
                 g.player_admins[Name] = nil
@@ -11153,16 +24143,16 @@ if not g.FlamesHubPlayerEvents_Check then
             if g.cmds_loaded_plr[Name] then
                 g.cmds_loaded_plr[Name] = nil
             end
-        elseif allowed[Name] and Name ~= "L0CKED_1N1" and Name ~= "CIippedByAura" and Name ~= "AuraWithClipFarmin" and Name ~= "MaxsMainAcc0unt" then
+        elseif g.allowed[Name] and Name ~= "MaxsMainAcc0unt" then
             g.notify("Success", "An official staff member of Flames Hub has joined your server, UserName: "..tostring(Name), 15)
         end
     end))
 
-    g.FlamesLibrary.connect("PlayerRemoving_OwnerAdminRemoval", Players.PlayerRemoving:Connect(function(Player)
+    FlamesLibrary.connect("PlayerRemoving_OwnerAdminRemoval", Players.PlayerRemoving:Connect(function(Player)
         local Name = Player.Name
-        if Name == "CIippedByAura" or Name == "L0CKED_1N1" or Name == "AuraWithClipFarmin" or Name == "MaxsMainAcc0unt" then
+        if Name == "MaxsMainAcc0unt" then
             g.notify("Info", "The owner of this script has left the server.", 5)
-        elseif allowed[Name] and Name ~= "L0CKED_1N1" and Name ~= "CIippedByAura" and Name ~= "AuraWithClipFarmin" and Name ~= "MaxsMainAcc0unt" then
+        elseif g.allowed[Name] and Name ~= "MaxsMainAcc0unt" then
             g.notify("Success", "Flames Hub | Staff member has left your server: "..tostring(Name), 15)
         end
 
@@ -11173,8 +24163,8 @@ if not g.FlamesHubPlayerEvents_Check then
     end))
 end
 
-local Atlas = loadstring(g.http_get("https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua?ref_type=heads", true))()
-local UI = Atlas.new({
+g.Atlas = loadstring(http_get("https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua?ref_type=heads", true))()
+g.UI = g.Atlas.new({
     Name = "Flames Hub | Life Together RP",
     ConfigFolder = "FlamesHub_Life_Together_RP_Menu_Configuration",
     Color = Color3.fromRGB(21, 103, 251),
@@ -11182,7 +24172,7 @@ local UI = Atlas.new({
     Bind = "RightShift",
 })
 wait(0.25)
-g.create_ui_element = g.create_ui_element or function(element_type, parent, config, global_name, flag)
+g.create_ui_element = function(element_type, parent, config, global_name, flag)
     local creators = {
         Tab         = function() return parent:CreatePage(config) end,
         Section     = function() return parent:CreateSection(config) end,
@@ -11210,28 +24200,27 @@ g.create_ui_element = g.create_ui_element or function(element_type, parent, conf
 end
 wait(0.25)
 g.notify("Success", "Now loading UI elements...", 10)
-local Home_Page = UI:CreatePage("Main")
-local Home_Section = Home_Page:CreateSection("Main")
-local LocalPlayer_Section = Home_Page:CreateSection("LocalPlayer")
-local Vehicle_Section = Home_Page:CreateSection("Vehicle")
-local Players_Section = Home_Page:CreateSection("Players")
-local priv_server_is_in = g.is_in_private_server()
-local PrivServer_Section
-if priv_server_is_in == true then
-    PrivServer_Section = Home_Page:CreateSection("Private Server")
+g.Home_Page = g.UI:CreatePage("Main")
+g.Home_Section = g.Home_Page:CreateSection("Main")
+g.LocalPlayer_Section = g.Home_Page:CreateSection("LocalPlayer")
+g.Vehicle_Section = g.Home_Page:CreateSection("Vehicle")
+g.Players_Section = g.Home_Page:CreateSection("Players")
+g.priv_server_is_in = g.is_in_private_server()
+g.PrivServer_Section = nil
+if g.priv_server_is_in == true then
+    g.PrivServer_Section = g.Home_Page:CreateSection("Private Server")
 end
-local Phone_Section = Home_Page:CreateSection("Phone")
-local Houses_Section = Home_Page:CreateSection("Houses")
-local Extras_Section = Home_Page:CreateSection("Extras")
+g.Phone_Section = g.Home_Page:CreateSection("Phone")
+g.Houses_Section = g.Home_Page:CreateSection("Houses")
+g.Extras_Section = g.Home_Page:CreateSection("Extras")
 wait(0.25)
-g.create_ui_element("Button", Home_Section, {
+g.create_ui_element("Button", g.Home_Section, {
 Name = "Join the Flames Hub Discord server.",
 Callback = function()
-    local http_requesting_func = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
     local opened = false
-    if http_requesting_func and typeof(http_requesting_func) == "function" then
+    if g.http_requesting and typeof(g.http_requesting) == "function" then
         local success = pcall(function()
-            http_requesting_func({
+            g.http_requesting({
                 Url = 'http://127.0.0.1:6463/rpc?v=1',
                 Method = 'POST',
                 Headers = {
@@ -11254,7 +24243,7 @@ Callback = function()
     end
 end,})
 
-g.create_ui_element("Toggle", Home_Section, {
+g.create_ui_element("Toggle", g.Home_Section, {
 Name = "Survey Spam (FE)",
 Default = g.Spam_And_Spoof_Survey_Submissions or false,
 Flag = "Survey_Spammer_Toggle_UI",
@@ -11262,7 +24251,7 @@ Callback = function(state)
     g.Spam_Survey_Completions(state)
 end}, "Survey_Spammer_Toggle_UI")
 
-g.create_ui_element("Toggle", Home_Section, {
+g.create_ui_element("Toggle", g.Home_Section, {
 Name = "Hide DAISE Area",
 Default = g.DAISE_Area_Hidden or false,
 Flag = "Hide_DAISE_Area_Toggle_UI",
@@ -11270,7 +24259,7 @@ Callback = function(state)
     g.Hide_DAISE_Area(state)
 end}, "Hide_DAISE_Area_Toggle_UI")
 
-g.create_ui_element("Toggle", Home_Section, {
+g.create_ui_element("Toggle", g.Home_Section, {
 Name = "Anti Tent Spawn",
 Default = g.Anti_Tent_Spawning_Currently_Active or false,
 Flag = "Anti_Tent_Spawning_Toggled_UI",
@@ -11278,7 +24267,7 @@ Callback = function(state)
     g.Anti_Tent_Spawning(state)
 end}, "Anti_Tent_Spawning_Toggled_UI")
 
-g.create_ui_element("Toggle", Players_Section, {
+g.create_ui_element("Toggle", g.Players_Section, {
 Name = "Anti Invisible Players",
 Default = g.Anti_Invisible_Players_Currently_Active or false,
 Flag = "No_Player_Invisible_Toggle_UI",
@@ -11286,19 +24275,19 @@ Callback = function(state)
     g.Anti_Invisible_Players(state)
 end}, "No_Player_Invisible_Toggle_UI")
 
-g.create_ui_element("Button", Home_Section, {
+g.create_ui_element("Button", g.Home_Section, {
 Name = "Open Mini-Games GUI (Fun)",
 Callback = function()
     g.open_minigame_menu()
 end,})
 
-g.create_ui_element("Button", Home_Section, {
+g.create_ui_element("Button", g.Home_Section, {
 Name = "Destroy GUI",
 Callback = function()
-    if Atlas then Atlas:Destroy() end
+    if g.Atlas then g.Atlas:Destroy() end
 end,})
 
-g.create_ui_element("Toggle", Home_Section, {
+g.create_ui_element("Toggle", g.Home_Section, {
 Name = "Anti Hashtags (FE) BETA!",
 Default = (FlamesLibrary.modules and FlamesLibrary.modules.chat_filter_override.enabled) or false,
 Flag = "Anti_Hashtags_Toggle_UI",
@@ -11306,7 +24295,7 @@ Callback = function(state)
     if FlamesLibrary.modules then FlamesLibrary.modules.chat_filter_override:toggle(state) end
 end}, "Anti_Hashtags_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Job Spammer (FE)",
 Default = g.Every_Job or false,
 Flag = "Job_Spammer_Toggled_UI",
@@ -11314,7 +24303,7 @@ Callback = function(state)
     g.job_spammer(state)
 end}, "Job_Spammer_Toggled_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Anti Clothing Ban (FE)",
 Default = false,
 Flag = "Anti_Clothes_Ban_Roblox_Bypass_Toggle_UI",
@@ -11322,7 +24311,7 @@ Callback = function(state)
     g.toggle_anti_clothing_ban_system(state)
 end}, "Anti_Clothes_Ban_Roblox_Bypass_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Glitch Outfit (FE)",
 Default = g.Glitching_Outfit or false,
 Flag = "Glitch_Outfit_Toggle_UI",
@@ -11330,7 +24319,7 @@ Callback = function(state)
     g.glitch_outfit(state)
 end}, "Glitch_Outfit_Toggle_UI")
 
-g.create_ui_element("Slider", LocalPlayer_Section, {
+g.create_ui_element("Slider", g.LocalPlayer_Section, {
 Name = "Side To Side Speed",
 Min = 1,
 Max = 100,
@@ -11340,7 +24329,7 @@ Callback = function(val)
     g.SideGlitch_Speed = val
 end}, "Side_To_Side_Speed_Slider_UI")
 
-g.create_ui_element("Slider", LocalPlayer_Section, {
+g.create_ui_element("Slider", g.LocalPlayer_Section, {
 Name = "Side To Side Distance",
 Min = 1,
 Max = 25,
@@ -11350,7 +24339,7 @@ Callback = function(val)
     g.SideGlitch_Distance = val
 end}, "Side_To_Side_Distance_Slider_UI")
 
-g.create_ui_element("Slider", LocalPlayer_Section, {
+g.create_ui_element("Slider", g.LocalPlayer_Section, {
 Name = "Side To Side Smoothness",
 Min = 0.1,
 Max = 1,
@@ -11360,7 +24349,7 @@ Callback = function(val)
     g.SideGlitch_Smooth = val
 end}, "Side_To_Side_Smoothness_UI_Slider")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Side To Side Glitch (FE)",
 Default = g.SideGlitch_Enabled or false,
 Flag = "Side_To_Side_Glitch_Not_Smooth_Toggle_UI",
@@ -11372,7 +24361,7 @@ Callback = function(state)
     end
 end}, "Side_To_Side_Glitch_Not_Smooth_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Smooth Side To Side Glitch (FE)",
 Default = g.SideGlitch_Enabled or false,
 Flag = "Side_To_Side_Glitch_Smooth_Toggle_UI",
@@ -11384,7 +24373,7 @@ Callback = function(state)
     end
 end}, "Side_To_Side_Glitch_Smooth_Toggle_UI")
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "Despawn Vehicle (FE)",
 Callback = function()
     local Current_Car = g.get_vehicle()
@@ -11395,7 +24384,7 @@ Callback = function()
     end
 end,})
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Rainbow Vehicle (FE)",
 Default = g.Rainbow_Vehicle or false,
 Flag = "Rainbow_Vehicle_Toggle_UI",
@@ -11403,7 +24392,7 @@ Callback = function(state)
     g.RGB_Vehicle(state)
 end}, "Rainbow_Vehicle_Toggle_UI")
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Two Tone Vehicle (FE)",
 Default = g.two_tone_vehicle_colors_changing or false,
 Flag = "Two_Tone_Car_Toggle_UI",
@@ -11411,7 +24400,7 @@ Callback = function(state)
     g.two_color_switcher_FE_func(state)
 end}, "Two_Tone_Car_Toggle_UI")
 
-g.create_ui_element("Toggle", Phone_Section, {
+g.create_ui_element("Toggle", g.Phone_Section, {
 Name = "Rainbow Phone (FE)",
 Default = g.RGB_Rainbow_Phone or false,
 Flag = "Rainbow_Phone_Toggle_UI",
@@ -11419,7 +24408,7 @@ Callback = function(state)
     g.RGB_Phone(state)
 end}, "Rainbow_Phone_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Free Premium (FE)",
 Default = g.Has_Free_LifePremium or false,
 Flag = "Free_Premium_Toggle_UI",
@@ -11427,7 +24416,7 @@ Callback = function(state)
     g.FreePayFuncToggle(state)
 end}, "Free_Premium_Toggle_UI")
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Spawn Vehicle (FE, Any)",
 PlaceholderText = "Enter vehicle name...",
 Flag = "Spawn_Vehicle_Input_UI",
@@ -11444,7 +24433,7 @@ Callback = function(split)
         return
     end
 
-    for car_key, full_name in pairs(CarMap) do
+    for car_key, full_name in pairs(g.CarMap) do
         local cleanKey = car_key:lower():gsub("%s+", "")
         if cleanKey:find(input, 1, true) then
             g.spawn_any_vehicle(full_name)
@@ -11457,18 +24446,18 @@ Callback = function(split)
     if not matched then g.notify("Error", tostring(input) .. " did not match any existing Vehicles.", 15) end
 end}, "Spawn_Vehicle_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Teleport To Player",
 PlaceholderText = "user or display...",
 Flag = "Teleport_Player_Input_UI",
 Callback = function(text)
     local Target = g.findplr(text)
     if not Target then g.notify("Error", "That is not a valid Player.", 3); return end
-    local Target_Char = Target.Character or g.get_char(Target, 3)
+    local Target_Char = Target.Character or get_char(Target, 3)
     if not Target_Char then g.notify("Error", "Target character is not loaded.", 3); return end
-    local Char = g.Character or g.LocalPlayer.Character or g.get_char(LocalPlayer, 3)
+    local Char = Character or g.LocalPlayer.Character or get_char(LocalPlayer, 3)
     if not Char then g.notify("Error", "Your Character does not exist.", 5); return end
-    local Hum = g.Humanoid or Char:FindFirstChildOfClass("Humanoid") or g.get_human(LocalPlayer, 10)
+    local Hum = g.Humanoid or Char:FindFirstChildOfClass("Humanoid") or get_human(LocalPlayer, 10)
     if not (Char and Hum) then g.notify("Error", "Your character is not loaded yet!", 3); return end
     if Hum.Sit then
         pcall(function() Hum:ChangeState(3) end)
@@ -11480,7 +24469,7 @@ Callback = function(text)
     g.notify("Success", "Teleported to "..Target.Name, 3)
 end}, "Teleport_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "View Player",
 PlaceholderText = "Username or displayname...",
 Flag = "View_Player_Input_UI",
@@ -11488,31 +24477,31 @@ Callback = function(split)
     local View_Target = g.findplr(split)
     if not View_Target then g.notify("Error", "Target was not found or does not exist!", 5); return end
     if g.Viewing_A_Player then g.notify("Error", "You're already viewing someone, unview them first.", 5); return end
-    local target_char = View_Target.Character or g.get_char(View_Target, 5)
+    local target_char = View_Target.Character or get_char(View_Target, 5)
     if not target_char then g.notify("Error", "Target character not loaded!", 5); return end
-    local target_human = target_char:FindFirstChildOfClass("Humanoid") or g.get_human(View_Target, 5)
+    local target_human = target_char:FindFirstChildOfClass("Humanoid") or get_human(View_Target, 5)
     if not target_human then g.notify("Error", "Target humanoid not found!", 5); return end
     g.Viewing_A_Player = true
-    workspace.CurrentCamera.CameraSubject = target_human or target_char or g.Character
+    workspace.CurrentCamera.CameraSubject = target_human or target_char or Character
 end}, "View_Player_Input_UI")
 
-g.create_ui_element("Button", Players_Section, {
+g.create_ui_element("Button", g.Players_Section, {
 Name = "Unview Player",
 Callback = function()
     if not g.Viewing_A_Player then g.notify("Error", "You're not viewing anyone.", 3); return end
     g.Viewing_A_Player = false
-    workspace.CurrentCamera.CameraSubject = g.Humanoid or g.Character or g.LocalPlayer.Character or g.get_char(LocalPlayer, 10)
+    workspace.CurrentCamera.CameraSubject = g.Humanoid or Character or g.LocalPlayer.Character or get_char(LocalPlayer, 10)
 end})
 
-g.main_vehicle_fly_UI_toggle = g.create_ui_element("Toggle", Vehicle_Section, {
+g.main_vehicle_fly_UI_toggle = g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Vehicle Fly (FE)",
 Default = g.vehicle_fly or false,
 Flag = "Vehicle_Fly_Toggle_UI",
 Callback = function(state)
-    g.toggle_vehicle_fly(state)
+    g.toggle_vehicle_fly()
 end}, "Vehicle_Fly_Toggle_UI")
 
-g.create_ui_element("Slider", Vehicle_Section, {
+g.create_ui_element("Slider", g.Vehicle_Section, {
 Name = "Vehicle Fly Speed",
 Min = 1,
 Max = 100,
@@ -11522,7 +24511,7 @@ Callback = function(val)
     if g.vehicle_fly then g.vehicle_fly_speed = val end
 end}, "Vehicle_Fly_Speed")
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Anti Car Fling (FE)",
 Default = g.VehicleDestroyer_Enabled or false,
 Flag = "Anti_Car_Fling_Toggle_UI",
@@ -11530,7 +24519,7 @@ Callback = function(state)
     g.anti_car_fling(state)
 end}, "Anti_Car_Fling_Toggle_UI")
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Auto Lock Car (FE)",
 Default = g.AutoLockOn or false,
 Flag = "Auto_Lock_Car_Toggle_UI",
@@ -11538,7 +24527,7 @@ Callback = function(state)
     if g.ToggleAutoLock then g.ToggleAutoLock(state) end
 end}, "Auto_Lock_Car_Toggle_UI")
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "Lock Car (FE)",
 Callback = function()
     local Current_Car = g.get_vehicle()
@@ -11548,7 +24537,7 @@ Callback = function()
     g.notify("Success", "Locked vehicle: " .. tostring(Current_Car), 5)
 end,})
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "Unlock Car (FE)",
 Callback = function()
     local Current_Car = g.get_vehicle()
@@ -11558,7 +24547,7 @@ Callback = function()
     g.notify("Success", "Unlocked vehicle: " .. tostring(Current_Car), 5)
 end,})
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Trailer (FE)",
 Default = g.trailer_enabled or false,
 Flag = "Trailer_Toggle_UI",
@@ -11573,7 +24562,7 @@ Callback = function(state)
     g.water_skie_trailer(state, g.get_vehicle())
 end}, "Trailer_Toggle_UI")
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "View Car (FE)",
 Default = g.viewing_car or false,
 Flag = "View_Car_Toggle_UI",
@@ -11582,7 +24571,7 @@ Callback = function(state)
         local Camera = g.Camera or workspace.CurrentCamera
         local Vehicle = g.get_vehicle()
         if not Vehicle then g.notify("Error", "You don't have a Vehicle spawned, spawn one and try again!", 7); return end
-        local fallback = g.Humanoid or g.Character or g.get_human(g.LocalPlayer, Players.RespawnTime + 0.5) or g.get_char(g.LocalPlayer, Players.RespawnTime + 0.75)
+        local fallback = g.Humanoid or Character or get_human(g.LocalPlayer, Players.RespawnTime + 0.5) or get_char(g.LocalPlayer, Players.RespawnTime + 0.75)
         if not fallback then g.notify("Error", "No fallback camera subject found.", 5); return end
         if g.CamWatcherConn then
             g.CamWatcherConn:Disconnect()
@@ -11612,7 +24601,7 @@ Callback = function(state)
     else
         local Camera = g.Camera or workspace.CurrentCamera
         local function fallbackto()
-            return g.Humanoid or g.Character or g.LocalPlayer.Character
+            return g.Humanoid or Character or g.LocalPlayer.Character
         end
         if g.CamWatcherConn then
             g.CamWatcherConn:Disconnect()
@@ -11627,13 +24616,13 @@ Callback = function(state)
     end
 end}, "View_Car_Toggle_UI")
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "Bring Vehicle To Me (FE)",
 Callback = function()
     local Util = g.Util or require(g.ReplicatedStorage:FindFirstChild("Util", true))
     if not Util then g.notify("Error", "ModuleScript: 'Util' does not seem to exist.", 5); return end
     local function get_hrp()
-        if g.HumanoidRootPart then return g.HumanoidRootPart end
+        if HumanoidRootPart then return HumanoidRootPart end
         return g.Char.get_hrp()
     end
     local hrp = get_hrp()
@@ -11651,7 +24640,7 @@ Callback = function()
     local seat = myVehicle:FindFirstChild("VehicleSeat", true)
     local savedCF = hrp.CFrame
     if seat and g.Humanoid then
-        g.Character:PivotTo(seat.CFrame)
+        Character:PivotTo(seat.CFrame)
         fw(0.2)
         seat:Sit(g.Humanoid)
     end
@@ -11662,17 +24651,17 @@ Callback = function()
     g.notify("Success", "Brought your Vehicle to you!", 5)
 end,})
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "Go To Vehicle (FE)",
 Callback = function()
     local Vehicle = g.get_vehicle()
     if not Vehicle then g.notify("Error", "You do not have a vehicle spawned, spawn one and try again!", 5); return end
-    if g.Character and g.Character:FindFirstChild("HumanoidRootPart") then
-        g.Character:PivotTo(g.get_vehicle():GetPivot() * CFrame.new(0, 5, 0))
+    if Character and Character:FindFirstChild("HumanoidRootPart") then
+        Character:PivotTo(g.get_vehicle():GetPivot() * CFrame.new(0, 5, 0))
     end
 end,})
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Teleport Car To Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "TP_Car_To_Player_Input_UI",
@@ -11681,9 +24670,9 @@ Callback = function(split)
     if not Vehicle then g.notify("Error", "You do not have a vehicle spawned, spawn one and try again!", 5); return end
     local Goto_Player = g.findplr(split)
     if not Goto_Player then g.notify("Error", "Target player not found / does not exist / or has left the game.", 6); return end
-    local Old_CFrame_TP_Car = g.Character:FindFirstChild("HumanoidRootPart").CFrame
+    local Old_CFrame_TP_Car = Character:FindFirstChild("HumanoidRootPart").CFrame
     if Goto_Player and Goto_Player.Character and Goto_Player.Character:FindFirstChildWhichIsA("Humanoid") then
-        local Target_Char = Goto_Player.Character or g.get_char(Goto_Player)
+        local Target_Char = Goto_Player.Character or get_char(Goto_Player)
         if not Target_Char then return end
         local Target_CFrame = Target_Char and Target_Char:GetPivot() * CFrame.new(0, 5, 0)
         local myVehicle = nil
@@ -11700,7 +24689,7 @@ Callback = function(split)
         if not myVehicle then g.notify("Error", "No owned vehicle found.", 5); return end
         local seat = myVehicle:FindFirstChild("VehicleSeat")
         if seat and g.Humanoid then
-            g.Character:PivotTo(seat.CFrame)
+            Character:PivotTo(seat.CFrame)
             fw(0.2)
             seat:Sit(g.Humanoid)
         end
@@ -11710,16 +24699,16 @@ Callback = function(split)
         if g.Humanoid.Sit then
             g.Humanoid:ChangeState(3)
             fw(0.2)
-            g.HumanoidRootPart.CFrame = Old_CFrame_TP_Car
+            HumanoidRootPart.CFrame = Old_CFrame_TP_Car
         else
-            g.HumanoidRootPart.CFrame = Old_CFrame_TP_Car
+            HumanoidRootPart.CFrame = Old_CFrame_TP_Car
         end
 
         g.notify("Success", "Teleported vehicle to target player: " .. tostring(Goto_Player), 5)
     end
 end}, "TP_Car_To_Player_Input_UI")
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Steal Car (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Steal_Car_Input_UI",
@@ -11728,14 +24717,14 @@ Callback = function(split)
     if not take_vehicle_target_plr then g.notify("Error", "That Player does not exist, or has left the game.", 7); return end
     local plrs_spawned_vehicle = g.get_other_vehicle(take_vehicle_target_plr)
     if not plrs_spawned_vehicle then g.notify("Error", "That Player does not have a Vehicle spawned.", 6); return end
-    if g.Character and g.Character.Parent and g.Character:FindFirstChild("HumanoidRootPart") then
-        g.Character:PivotTo(plrs_spawned_vehicle:GetPivot() + Vector3.new(0, 3, 0))
+    if Character and Character.Parent and Character:FindFirstChild("HumanoidRootPart") then
+        Character:PivotTo(plrs_spawned_vehicle:GetPivot() + Vector3.new(0, 3, 0))
     end
     fw(0.2)
     g.steal_car_functionality(take_vehicle_target_plr)
 end}, "Steal_Car_Input_UI")
 
-g.create_ui_element("Toggle", Vehicle_Section, {
+g.create_ui_element("Toggle", g.Vehicle_Section, {
 Name = "Vehicle ESP",
 Default = g.vehicle_esp_enabled or false,
 Flag = "Vehicle_ESP_Toggle_UI",
@@ -11743,7 +24732,7 @@ Callback = function(state)
     g.vehicle_esp_toggle(state)
 end}, "Vehicle_ESP_Toggle_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Orbit Player (FE)",
 PlaceholderText = "User or Display...",
 Flag = "Orbit_Player_Input_UI",
@@ -11756,7 +24745,7 @@ Callback = function(split)
     g.start_orbit_plr(Target, speed, distance)
 end}, "Orbit_Player_Input_UI")
 
-g.create_ui_element("Slider", Players_Section, {
+g.create_ui_element("Slider", g.Players_Section, {
 Name = "Orbit Speed",
 Min = 1,
 Max = 75,
@@ -11769,7 +24758,7 @@ Callback = function(val)
     end
 end}, "Orbit_Speed_Slider_UI")
 
-g.create_ui_element("Slider", Players_Section, {
+g.create_ui_element("Slider", g.Players_Section, {
 Name = "Orbit Distance",
 Min = 1,
 Max = 75,
@@ -11779,7 +24768,7 @@ Callback = function(val)
     g.Orbit_Distance_Value = val
 end}, "Orbit_Distance_Slider_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Annoy Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Annoy_Player_Input_UI",
@@ -11853,7 +24842,7 @@ Callback = function(split)
     g.Currently_Running_Annoy_Loop = Annoy_Thread
 end}, "Annoy_Player_Input_UI")
 
-g.create_ui_element("Button", Players_Section, {
+g.create_ui_element("Button", g.Players_Section, {
 Name = "UnAnnoy Player",
 Callback = function() 
     if not g.annoy_active then g.notify("Warning", "Annoy Player is not running.", 5); return end
@@ -11863,7 +24852,7 @@ Callback = function()
     g.notify("Success", "Annoy loop disabled.", 5)
 end,})
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Loop Fling Player",
 PlaceholderText = "Username or displayname...",
 Flag = "Loop_Fling_Input_UI",
@@ -11875,19 +24864,19 @@ Callback = function(split)
     end
 end}, "Loop_Fling_Input_UI")
 
-g.create_ui_element("Button", Players_Section, {
+g.create_ui_element("Button", g.Players_Section, {
 Name = "UnLoopfling Player",
 Callback = function()
     g.stop_loopfling()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Tools Menu (Pistol + Laser) (FE)",
 Callback = function()
     g.tools_menu_for_life_together_flames_hub()
 end,})
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Bring Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Bring_Player_Input_UI",
@@ -11924,7 +24913,7 @@ Callback = function(split)
     end
 end}, "Bring_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Kill Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Kill_Player_Input_UI",
@@ -11961,7 +24950,7 @@ Callback = function(split)
     end
 end}, "Kill_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Void Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Void_Player_Input_UI",
@@ -11998,7 +24987,7 @@ Callback = function(split)
     end
 end}, "Void_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Skydive Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Skydive_Player_Input_UI",
@@ -12035,7 +25024,7 @@ Callback = function(split)
     end
 end}, "Skydive_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Copy Avatar (FE)",
 Description = "Copies the target players entire avatar (FE).",
 PlaceholderText = "Username or displayname...",
@@ -12048,7 +25037,7 @@ Callback = function(split)
     g.copy_plr_avatar(Target)
 end}, "Copy_Avatar_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Copy Player Emote (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Copy_Emote_Input_UI",
@@ -12058,7 +25047,7 @@ Callback = function(split)
     g.copy_emote_plr(target_plr)
 end}, "Copy_Emote_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Check Premium",
 PlaceholderText = "Username or displayname...",
 Flag = "Check_Premium_Input_UI",
@@ -12075,7 +25064,7 @@ Callback = function(split)
     end
 end}, "Check_Premium_Input_UI")
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "WalkSpeed (FE)",
 PlaceholderText = "Enter walkspeed...",
 Flag = "Speed_Input_UI",
@@ -12087,7 +25076,7 @@ Callback = function(split)
     g.notify("Success", "Updated WalkSpeed to: " .. tostring(New_Val), 5)
 end}, "Speed_Input_UI")
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "Jump Height (FE)",
 PlaceholderText = "Enter jump height...",
 Flag = "Jump_Height_Input_UI",
@@ -12099,7 +25088,7 @@ Callback = function(split)
     g.notify("Success", "Updated JumpHeight to: " .. tostring(New_ValJP), 5)
 end}, "Jump_Height_Input_UI")
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "Gravity (FE)",
 PlaceholderText = "Enter gravity value...",
 Flag = "Gravity_Input_UI",
@@ -12110,7 +25099,7 @@ Callback = function(split)
     g.notify("Success", "Updated Gravity to: "..tostring(New_Grav), 5)
 end}, "Gravity_Input_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Noclip (FE)",
 Default = g.Noclip_Enabled or false,
 Flag = "Noclip_Toggle_UI",
@@ -12124,7 +25113,7 @@ Callback = function(state)
     end
 end}, "Noclip_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Invisible (FE)",
 Default = g.is_invisible_script_toggled or false,
 Flag = "Invisible_Toggle_UI",
@@ -12138,7 +25127,7 @@ Callback = function(state)
     end
 end}, "Invisible_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Float (FE)",
 Default = g.Float_Running_In_Flames_Hub or false,
 Flag = "Float_Toggle_UI",
@@ -12150,7 +25139,7 @@ Callback = function(state)
     end
 end}, "Float_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Spin (FE)",
 Default = g.already_spinning_localplr or false,
 Flag = "Spin_Toggle_UI",
@@ -12163,7 +25152,7 @@ Callback = function(state)
     end
 end}, "Spin_Toggle_UI")
 
-g.create_ui_element("Slider", LocalPlayer_Section, {
+g.create_ui_element("Slider", g.LocalPlayer_Section, {
 Name = "Spin Speed",
 Min = 1,
 Max = 100,
@@ -12174,13 +25163,13 @@ Callback = function(val)
     if g.already_spinning_localplr then g.change_spin_speed(val) end
 end}, "Spin_Speed_Slider_UI")
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Cover Map With Your Avatar (FE)",
 Callback = function()
     g.size_func_setter(85, 85)
 end,})
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Reset Size (FE)",
 Callback = function()
     g.size_func_setter(1, 1)
@@ -12191,7 +25180,7 @@ function Is_Number(str)
 	return false
 end
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "Height Scale (FE)",
 PlaceholderText = "Enter number...",
 Flag = "Size_Input_UI",
@@ -12204,7 +25193,7 @@ Callback = function(split)
     g.notify("Success", "Height scale set to: " .. tostring(split), 3)
 end}, "Size_Input_UI")
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "Width Scale (FE)",
 PlaceholderText = "Enter number...",
 Flag = "Width_Input_UI",
@@ -12217,14 +25206,14 @@ Callback = function(split)
     g.notify("Success", "Width scale set to: " .. tostring(split), 3)
 end}, "Width_Input_UI")
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Normal Size (FE)",
 Callback = function()
     if not g.reset_to_original_height or typeof(g.reset_to_original_height) ~= "function" then return end
     pcall(function() g.reset_to_original_height() end)
 end}, "Normal_Size_Button_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Flash Name (FE)",
 Default = g.Flashing_Name_Title or false,
 Flag = "Flash_Name_Toggle_UI",
@@ -12240,7 +25229,7 @@ Callback = function(state)
     end
 end}, "Flash_Name_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Flash Invisible (FE)",
 Default = g.Invisible_Flash or false,
 Flag = "Flash_Invis_Toggle_UI",
@@ -12267,7 +25256,7 @@ Callback = function(state)
     end
 end}, "Flash_Invis_Toggle_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "Night Vision",
 Default = g.NightVisionEnabled or false,
 Flag = "Night_Vision_Toggle_UI",
@@ -12275,7 +25264,7 @@ Callback = function(state)
     g.night_vision(state)
 end}, "Night_Vision_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Anti Fling",
 Default = g.afEnabled or false,
 Flag = "Anti_Fling_Toggle_UI",
@@ -12293,7 +25282,7 @@ Callback = function(state)
     end
 end}, "Anti_Fling_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Anti Void",
 Default = g.Anti_Void_Enabled_Bool or false,
 Flag = "Anti_Void_Toggle_UI",
@@ -12301,31 +25290,31 @@ Callback = function(state)
     g.anti_void(state)
 end}, "Anti_Void_Toggle_UI")
 
-g.create_ui_element("Button", Houses_Section, {
+g.create_ui_element("Button", g.Houses_Section, {
 Name = "Delete House (FE)",
 Callback = function()
     g.Delete_House()
 end,})
 
-g.create_ui_element("Toggle", Houses_Section, {
+g.create_ui_element("Toggle", g.Houses_Section, {
 Name = "Anti House Ban (FE)",
 Default = g.never_banned_houses or false,
 Flag = "Anti_House_Ban_Toggle_UI",
 Callback = function(state)
     if state then
         if g.never_banned_houses or g.AntiTeleport then g.notify("Error", "AntiHouseBan / AntiTeleport is already enabled.", 6); return end
-        local lib = g.FlamesLibrary
+        local lib = FlamesLibrary
         g.never_banned_houses = true
         g.AntiTeleport = true
         local LocalPlayer = g.LocalPlayer or Players.LocalPlayer
-        local Character = g.Character or LocalPlayer.Character or g.get_char(LocalPlayer, 3)
-        local HRP = g.HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or g.get_root(LocalPlayer, 3)
+        local Character = Character or LocalPlayer.Character or get_char(LocalPlayer, 3)
+        local HRP = HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer, 3)
         local safe_cframe = HRP.CFrame
         local last_position = HRP.Position
         local latch_until = 0
         local function rebind()
-            Character = g.Character or LocalPlayer.Character or g.get_char(LocalPlayer, 3)
-            HRP = g.HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or g.get_root(LocalPlayer, 3)
+            Character = Character or LocalPlayer.Character or get_char(LocalPlayer, 3)
+            HRP = HumanoidRootPart or Character and Character:FindFirstChild("HumanoidRootPart") or get_root(LocalPlayer, 3)
             if not HRP then return end
             safe_cframe = HRP.CFrame
             last_position = HRP.Position
@@ -12372,7 +25361,7 @@ Callback = function(state)
         g.notify("Success", "Flames Hub | Anti-House-Ban V2 is now enabled.", 7)
     else
         if not g.never_banned_houses and not g.AntiTeleport then g.notify("Warning", "AntiHouseBan is not enabled.", 5); return end
-        local lib = g.FlamesLibrary
+        local lib = FlamesLibrary
         lib.disconnect("AntiHouseBan_CharAdded")
         lib.disconnect("AntiHouseBan_Heartbeat")
         lib.disconnect("AntiHouseBan_PlotLoop")
@@ -12382,37 +25371,35 @@ Callback = function(state)
     end
 end}, "Anti_House_Ban_Toggle_UI")
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Set SpawnPoint",
 Callback = function()
     g.set_spawnpoint(0.1)
 end}, "Set_Spawnpoint_Button_UI")
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Clear SpawnPoint",
 Callback = function()
     g.clear_spawnpoint()
 end}, "Clear_Spawnpoint_Button_UI")
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Rejoin",
 Callback = function()
-    local PlaceID = game.PlaceId
-    local JobID = game.JobId
     local function safe_teleport()
         local success, err = pcall(function()
-            if #g.Players:GetPlayers() <= 1 then
-                g.notify("Success", "You are now going to rejoin into a different server (this server is empty).", 10)
+            if #Players:GetPlayers() <= 1 then
+                notify("Success", "You are now going to rejoin into a different server (this server is empty).", 10)
                 wait(0.25)
-                g.TeleportService:Teleport(PlaceID, g.LocalPlayer)
+                TeleportService:Teleport(PlaceID, LocalPlayer)
             else
-                g.notify("Success", "You are now being rejoined.", 5)
+                notify("Success", "You are now being rejoined.", 5)
                 wait(0.25)
-                g.TeleportService:TeleportToPlaceInstance(PlaceID, JobID, g.LocalPlayer)
+                TeleportService:TeleportToPlaceInstance(PlaceID, JobID, LocalPlayer)
             end
         end)
         if not success then
-            g.notify("Error", "Teleporting failed: " .. tostring(err) .. " | going to re-try.", 15)
+            notify("Error", "Teleporting failed: " .. tostring(err) .. " | going to re-try.", 15)
             fw(3)
             safe_teleport()
         end
@@ -12420,13 +25407,13 @@ Callback = function()
     safe_teleport()
 end}, "Rejoin_Button_UI")
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "YouTube Music Player (MIGHT CRASH/FREEZE YOU!)",
 Callback = function()
     g.load_youtube_music_player_func()
 end})
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Anti Sit",
 Default = g.Not_Ever_Sitting or false,
 Flag = "Anti_Sit_Toggle_UI",
@@ -12434,21 +25421,21 @@ Callback = function(state)
     g.anti_sit_func(state)
 end}, "Anti_Sit_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Walk Fling (FE)",
 Default = g.walkflinging or false,
 Flag = "Walk_Fling_Toggle_UI",
 Callback = function(state)
     if state then
-        local fn = g.FlamesLibrary.safe_func(g.StartWalkFling)
+        local fn = FlamesLibrary.safe_func(g.StartWalkFling)
         fn()
     else
-        local fn = g.FlamesLibrary.safe_func(g.StopWalkFling)
+        local fn = FlamesLibrary.safe_func(g.StopWalkFling)
         fn()
     end
 end}, "Walk_Fling_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Name Spam (FE, Slow!)",
 Default = g.Name_Spammer_Currently_Enabled or false,
 Flag = "Name_Spam_Toggle_UI",
@@ -12456,7 +25443,7 @@ Callback = function(state)
     g.name_changer_premium(state)
 end}, "Name_Spam_Toggle_UI")
 
-g.create_ui_element("Toggle", Phone_Section, {
+g.create_ui_element("Toggle", g.Phone_Section, {
 Name = "Block Calls (FE)",
 Default = g.Auto_Calls_Blocker_V3_Is_Enabled_Boolean_Flag or false,
 Flag = "Block_Calls_Toggle_UI",
@@ -12465,7 +25452,7 @@ Callback = function(state)
         if g.Auto_Calls_Blocker_V3_Is_Enabled_Boolean_Flag then g.notify("Warning", "You already have Calls_Blocker_V3 enabled!", 5); return end
         g.notify("Success", "Calls_Blocker_V3 has been enabled.", 5)
         g.Auto_Calls_Blocker_V3_Is_Enabled_Boolean_Flag = true
-        g.FlamesLibrary.spawn("calls_blocker", "spawn", function()
+        FlamesLibrary.spawn("calls_blocker", "spawn", function()
             local net = g.Net
             local incoming_hook
             local emergency_hook
@@ -12485,7 +25472,7 @@ Callback = function(state)
                 incoming = incoming_hook,
                 emergency = emergency_hook
             }
-            while g.FlamesLibrary.is_alive("calls_blocker") do
+            while FlamesLibrary.is_alive("calls_blocker") do
                 fw(1)
             end
         end)
@@ -12504,12 +25491,12 @@ Callback = function(state)
             g.calls_blocker_hooks = nil
         end
         g.Auto_Calls_Blocker_V3_Is_Enabled_Boolean_Flag = false
-        g.FlamesLibrary.disconnect("calls_blocker")
+        FlamesLibrary.disconnect("calls_blocker")
         g.notify("Success", "Calls_Blocker_V3 has been disabled.", 5)
     end
 end}, "Block_Calls_Toggle_UI")
 
-g.create_ui_element("Slider", LocalPlayer_Section, {
+g.create_ui_element("Slider", g.LocalPlayer_Section, {
 Name = "Fly Speed",
 Min = 1,
 Max = 200,
@@ -12519,7 +25506,7 @@ Callback = function(val)
     g.Fly_Speed_Value = val
 end}, "Fly_Speed_Slider_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Fly (FE)",
 Default = g.FlyEnabled or false,
 Flag = "Fly_Toggle_UI",
@@ -12535,7 +25522,7 @@ Callback = function(state)
     end
 end}, "Fly_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Fly 2 - Magic Carpet (FE)",
 Default = g.Enabled_Flying or false,
 Flag = "Fly2_Toggle_UI",
@@ -12551,7 +25538,7 @@ Callback = function(state)
     end
 end}, "Fly2_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Fly 3 - Adonis (FE)",
 Default = g.AdonisAdminFlyEnabled or false,
 Flag = "Fly3_Toggle_UI",
@@ -12568,7 +25555,7 @@ Callback = function(state)
     end
 end}, "Fly3_Toggle_UI")
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Car Max Speed (FE)",
 PlaceholderText = "Enter number...",
 Flag = "Car_Speed_Input_UI",
@@ -12589,7 +25576,7 @@ Callback = function(split)
     g.notify("Error", "No car or humanoid vehicle found.", 5)
 end}, "Car_Speed_Input_UI")
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Car Max Accel (FE)",
 PlaceholderText = "Enter number...",
 Flag = "Car_Accel_Input_UI",
@@ -12608,7 +25595,7 @@ Callback = function(split)
     end
 end}, "Car_Accel_Input_UI")
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Car Accel 0-60 (FE)",
 PlaceholderText = "Enter number...",
 Flag = "Car_Accel_060_Input_UI",
@@ -12627,7 +25614,7 @@ Callback = function(split)
     end
 end}, "Car_Accel_060_Input_UI")
 
-g.create_ui_element("Input", Vehicle_Section, {
+g.create_ui_element("Input", g.Vehicle_Section, {
 Name = "Car Turn Angle (FE)",
 PlaceholderText = "Enter number...",
 Flag = "Car_Turn_Angle_Input_UI",
@@ -12646,7 +25633,7 @@ Callback = function(split)
     end
 end}, "Car_Turn_Angle_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Rainbow Car (Friend, FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Rainbow_Car_Friend_Input_UI",
@@ -12656,7 +25643,7 @@ Callback = function(split)
     if not g.get_other_vehicle(Player_To_RGB_Car) then g.notify("Error", "Player does not have a Vehicle spawned!", 5); return end
     local checker = g.check_friend(Player_To_RGB_Car)
     if not checker or checker ~= true then g.notify("Error", "Player is not your friend, add them to use this!", 5); return end
-    if g.FlamesLibrary.is_alive("rainbow_car_" .. Player_To_RGB_Car.Name) then g.notify("Error", "Player already has their car rainbow!", 5); return end
+    if FlamesLibrary.is_alive("rainbow_car_" .. Player_To_RGB_Car.Name) then g.notify("Error", "Player already has their car rainbow!", 5); return end
     local colors = {
         Color3.fromRGB(255, 255, 255), Color3.fromRGB(128, 128, 128),
         Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 255),
@@ -12667,17 +25654,17 @@ Callback = function(split)
         Color3.fromRGB(128, 0, 128),
     }
     local thread_name = "rainbow_car_" .. Player_To_RGB_Car.Name
-    g.FlamesLibrary.spawn(thread_name, "spawn", function()
-        while g.FlamesLibrary.is_alive(thread_name) do
+    FlamesLibrary.spawn(thread_name, "spawn", function()
+        while FlamesLibrary.is_alive(thread_name) do
             fw(0.2)
             local current_plr = g.Players:FindFirstChild(Player_To_RGB_Car.Name)
             if not current_plr then
-                g.FlamesLibrary.disconnect(thread_name)
+                FlamesLibrary.disconnect(thread_name)
                 g.notify("Error", "Player must have left the game.", 5)
                 return
             end
             for _, color in ipairs(colors) do
-                if not g.FlamesLibrary.is_alive(thread_name) then break end
+                if not FlamesLibrary.is_alive(thread_name) then break end
                 fw(0.2)
                 g.change_vehicle_color(color, g.get_other_vehicle(current_plr))
             end
@@ -12686,7 +25673,7 @@ Callback = function(split)
     g.notify("Success", "Rainbow car enabled for: " .. Player_To_RGB_Car.Name, 5)
 end}, "Rainbow_Car_Friend_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Stop Rainbow Car (Friend, FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Stop_Rainbow_Car_Friend_Input_UI",
@@ -12697,13 +25684,13 @@ Callback = function(split)
     local checker = g.check_friend(Player_To_RGB_Car_Stop) or Player_To_RGB_Car_Stop:IsFriendsWith(g.LocalPlayer.UserId)
     if checker ~= true then g.notify("Error", "Player is not your friend, add them to use this!", 5) end
     local thread_name = "rainbow_car_" .. Player_To_RGB_Car_Stop.Name
-    if not g.FlamesLibrary.is_alive(thread_name) then g.notify("Warning", "This Player does not have Rainbow Vehicle enabled.", 6); return end
-    g.FlamesLibrary.disconnect(thread_name)
+    if not FlamesLibrary.is_alive(thread_name) then g.notify("Warning", "This Player does not have Rainbow Vehicle enabled.", 6); return end
+    FlamesLibrary.disconnect(thread_name)
     g.disable_rgb_for(Player_To_RGB_Car_Stop)
     g.notify("Success", "Disabled Rainbow Vehicle for: " .. Player_To_RGB_Car_Stop.Name, 5)
 end}, "Stop_Rainbow_Car_Friend_Input_UI")
 
-g.create_ui_element("Button", Houses_Section, {
+g.create_ui_element("Button", g.Houses_Section, {
 Name = "Lock Home (FE)",
 Callback = function()
     local is_locked = g.is_home_locked(g.LocalPlayer)
@@ -12718,7 +25705,7 @@ Callback = function()
     end
 end}, "Lock_Home_Button_UI")
 
-g.create_ui_element("Button", Houses_Section, {
+g.create_ui_element("Button", g.Houses_Section, {
 Name = "Unlock Home (FE)",
 Callback = function()
     local is_locked = g.is_home_locked(g.LocalPlayer)
@@ -12733,7 +25720,7 @@ Callback = function()
     end
 end}, "Unlock_Home_Button_UI")
 
-g.create_ui_element("Toggle", Houses_Section, {
+g.create_ui_element("Toggle", g.Houses_Section, {
 Name = "Auto Lock Home (FE)",
 Default = g.LockHomeLoop or false,
 Flag = "Auto_Lock_Home_Toggle_UI",
@@ -12741,7 +25728,7 @@ Callback = function(state)
     g.keep_home_locked(state)
 end}, "Auto_Lock_Home_Toggle_UI")
 
-g.create_ui_element("Input", Houses_Section, {
+g.create_ui_element("Input", g.Houses_Section, {
 Name = "Lock Player Home (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Lock_Player_Home_Input_UI",
@@ -12761,7 +25748,7 @@ Callback = function(split)
     end
 end}, "Lock_Player_Home_Input_UI")
 
-g.create_ui_element("Input", Houses_Section, {
+g.create_ui_element("Input", g.Houses_Section, {
 Name = "Unlock Player Home (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Unlock_Player_Home_Input_UI",
@@ -12781,7 +25768,7 @@ Callback = function(split)
     end
 end}, "Unlock_Player_Home_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Friend Player",
 PlaceholderText = "Username or displayname...",
 Flag = "Friend_Player_Input_UI",
@@ -12791,7 +25778,7 @@ Callback = function(split)
     g.friend_user_async_function(target_friend_plr)
 end}, "Friend_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Unfriend Player",
 PlaceholderText = "Username or displayname...",
 Flag = "Unfriend_Player_Input_UI",
@@ -12801,8 +25788,8 @@ Callback = function(split)
     g.unfriend_user_async(target_unfriend_plr)
 end}, "Unfriend_Player_Input_UI")
 
-if executor_contains("delta") then
-    g.create_ui_element("Toggle", Home_Section, {
+if g.executor_contains("delta") then
+    g.create_ui_element("Toggle", g.Home_Section, {
     Name = "Toggle Delta Icon",
     Default = g.Is_Deltas_Icon_Currently_Toggled or false,
     Flag = "Hide_Delta_Toggle_UI",
@@ -12811,7 +25798,7 @@ if executor_contains("delta") then
     end}, "Hide_Delta_Toggle_UI")
 end
 
-g.create_ui_element("Toggle", Phone_Section, {
+g.create_ui_element("Toggle", g.Phone_Section, {
 Name = "Anti RGB Phone",
 Default = g.HidePhoneModels or false,
 Flag = "Anti_RGB_Phone_Toggle_UI",
@@ -12827,7 +25814,7 @@ Callback = function(state)
     end
 end}, "Anti_RGB_Phone_Toggle_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "FPS Boost",
 Default = g.ultimate_lag_reducer or false,
 Flag = "FPS_Boost_Toggle_UI",
@@ -12835,7 +25822,7 @@ Callback = function(state)
     g.FlamesLagReducerFunc(state)
 end}, "FPS_Boost_Toggle_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "Always Show Titles",
 Default = g.always_show_title_above_head or false,
 Flag = "Always_Show_Titles_Toggle_UI",
@@ -12843,7 +25830,7 @@ Callback = function(state)
     g.always_show_title_of_player_regardless_of_chats(state)
 end}, "Always_Show_Titles_Toggle_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "RGB Skin (FE)",
 Default = g.rainbow_skintone_currently_enabled or false,
 Flag = "RGB_Skin_Toggle_UI",
@@ -12851,7 +25838,7 @@ Callback = function(state)
     g.rainbow_skin(state)
 end}, "RGB_Skin_Toggle_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "RGB Tool (FE)",
 Default = g.Rainbow_Tools_FE or false,
 Flag = "RGB_Tool_Toggle_UI",
@@ -12865,7 +25852,7 @@ Callback = function(state)
     end
 end}, "RGB_Tool_Toggle_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "Anti Fire",
 Default = g.firehidden or false,
 Flag = "Anti_Fire_Toggle_UI",
@@ -12882,8 +25869,8 @@ Callback = function(state)
     end
 end}, "Anti_Fire_Toggle_UI")
 
-if priv_server_is_in == true then
-    g.create_ui_element("Toggle", PrivServer_Section, {
+if g.priv_server_is_in == true then
+    g.create_ui_element("Toggle", g.PrivServer_Section, {
     Name = "Stop Time (FE)",
     Default = g.is_time_currently_stopped_priv_server or false,
     Flag = "Stop_Time_Toggle_UI",
@@ -12891,7 +25878,7 @@ if priv_server_is_in == true then
         g.stop_time_toggle(state)
     end}, "Stop_Time_Toggle_UI")
 
-    g.create_ui_element("Toggle", PrivServer_Section, {
+    g.create_ui_element("Toggle", g.PrivServer_Section, {
     Name = "Flash Time (FE)",
     Default = g.flashing_time_fe_toggle or false,
     Flag = "Flash_Time_Toggle_UI",
@@ -12899,7 +25886,7 @@ if priv_server_is_in == true then
         g.flash_time_toggle(state)
     end}, "Flash_Time_Toggle_UI")
 
-    g.create_ui_element("Toggle", PrivServer_Section, {
+    g.create_ui_element("Toggle", g.PrivServer_Section, {
     Name = "Flash Weather (FE)",
     Default = g.changing_weather_on_repeat or false,
     Flag = "Flash_Weather_Toggle_UI",
@@ -12907,7 +25894,7 @@ if priv_server_is_in == true then
         g.weather_flasher_loop(state)
     end}, "Flash_Weather_Toggle_UI")
 
-    g.create_ui_element("Toggle", PrivServer_Section, {
+    g.create_ui_element("Toggle", g.PrivServer_Section, {
     Name = "Server Lock (FE)",
     Default = g.server_lock_enabled or false,
     Flag = "Server_Lock_Toggle_UI",
@@ -12915,13 +25902,13 @@ if priv_server_is_in == true then
         g.server_lock_toggle(state)
     end}, "Server_Lock_Toggle_UI")
 
-    g.create_ui_element("Button", PrivServer_Section, {
+    g.create_ui_element("Button", g.PrivServer_Section, {
     Name = "Server Lock Manager",
     Callback = function()
         g.server_lock_whitelist_gui()
     end}, "Server_Lock_Manager_Button_UI")
 
-    g.create_ui_element("Input", PrivServer_Section, {
+    g.create_ui_element("Input", g.PrivServer_Section, {
     Name = "Kick Player (FE)",
     PlaceholderText = "Username or displayname...",
     Flag = "Kick_Player_Input_UI",
@@ -12934,7 +25921,7 @@ if priv_server_is_in == true then
         g.notify("Success", "Kicked Player: " .. tostring(target_plr), 5)
     end}, "Kick_Player_Input_UI")
 
-    g.create_ui_element("Input", PrivServer_Section, {
+    g.create_ui_element("Input", g.PrivServer_Section, {
     Name = "Ban Player (FE)",
     PlaceholderText = "Username or displayname...",
     Flag = "Ban_Player_Input_UI",
@@ -12954,7 +25941,7 @@ if priv_server_is_in == true then
         end
     end}, "Ban_Player_Input_UI")
 
-    g.create_ui_element("Input", PrivServer_Section, {
+    g.create_ui_element("Input", g.PrivServer_Section, {
     Name = "Unban Player (FE)",
     PlaceholderText = "Username or displayname...",
     Flag = "Unban_Player_Input_UI",
@@ -12975,7 +25962,7 @@ if priv_server_is_in == true then
     end}, "Unban_Player_Input_UI")
 end
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "RGB Street Lights",
 Default = g.RGB_Street_Lights_NightTime_Loop or false,
 Flag = "RGB_Street_Lights_Toggle_UI",
@@ -12983,7 +25970,7 @@ Callback = function(state)
     g.toggle_rgb_streetlights(state)
 end}, "RGB_Street_Lights_Toggle_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Admin Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Admin_Player_Input_UI",
@@ -12997,7 +25984,7 @@ Callback = function(split)
     g.notify("Success", "Added " .. tostring(Player.Name) .. " to the admin's table!", 3)
 end}, "Admin_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "UnAdmin Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Unadmin_Player_Input_UI",
@@ -13020,7 +26007,7 @@ Callback = function(split)
     end
 end}, "Unadmin_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Blacklist Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Blacklist_Player_Input_UI",
@@ -13042,7 +26029,7 @@ Callback = function(split)
     g.notify("Success", "Blacklisted: " .. tostring(Name), 5)
 end}, "Blacklist_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Unblacklist Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Unblacklist_Player_Input_UI",
@@ -13060,7 +26047,7 @@ Callback = function(split)
     end
 end}, "Unblacklist_Player_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Rainbow Time (Friend, FE)",
 PlaceholderText = "Username number (e.g. PlayerName 1)...",
 Flag = "Rainbow_Time_Input_UI",
@@ -13076,7 +26063,7 @@ Callback = function(split)
     g.notify("Success", "Set rainbow delay for " .. Player.Name .. " to " .. new_delay, 5)
 end}, "Rainbow_Time_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Walk Fling Whitelist",
 PlaceholderText = "Username or displayname...",
 Flag = "Walk_Fling_Whitelist_Input_UI",
@@ -13086,7 +26073,7 @@ Callback = function(split)
     g.AddToWalkFlingWhitelist(plr)
 end}, "Walk_Fling_Whitelist_Input_UI")
 
-g.create_ui_element("Input", Players_Section, {
+g.create_ui_element("Input", g.Players_Section, {
 Name = "Walk Fling Unwhitelist",
 PlaceholderText = "Username or displayname...",
 Flag = "Walk_Fling_Unwhitelist_Input_UI",
@@ -13096,61 +26083,61 @@ Callback = function(split)
     g.RemoveFromWalkFlingWhitelist(plr)
 end}, "Walk_Fling_Unwhitelist_Input_UI")
 
-g.create_ui_element("Button", Home_Section, {
+g.create_ui_element("Button", g.Home_Section, {
 Name = "Get Priv Server Owner",
 Callback = function()
     g.notify_priv_server_owner()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Open Config Manager",
 Callback = function()
     g.toggle_config_manager(true)
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Streamer Mode",
 Callback = function()
     g.streamer_mode_script()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Annoyer GUI",
 Callback = function()
     g.annoyance_GUI()
 end,})
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "Car Stats GUI",
 Callback = function()
     g.vehicle_stats_viewer_GUI()
 end,})
 
-g.create_ui_element("Button", Vehicle_Section, {
+g.create_ui_element("Button", g.Vehicle_Section, {
 Name = "All Cars GUI",
 Callback = function()
     g.car_listing_gui()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Free Emotes GUI",
 Callback = function()
-    loadstring(g.http_get("https://pastefy.app/9DOf2pjW/raw"))()
+    loadstring(http_get("https://pastefy.app/9DOf2pjW/raw"))()
 end,})
 
-g.create_ui_element("Button", Phone_Section, {
+g.create_ui_element("Button", g.Phone_Section, {
 Name = "Message GUI",
 Callback = function()
     g.send_msg_menu()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Workspace Editor",
 Callback = function()
     g.workspace_editor_script_GUI()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Debugger",
 Callback = function()
     if g.Flames_Debugger_Function_Tester_GUI then
@@ -13160,43 +26147,43 @@ Callback = function()
     end
 end,})
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Outfits Manager (Save outfits GUI)",
 Callback = function()
     g.save_outfits_GUI()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Chat Bypass",
 Callback = function()
     g.load_workaround_script()
 end,})
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Save Emote",
 Callback = function()
     g.save_copied_plrs_emote()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Infinite Yield",
 Callback = function()
     g.infinite_yield()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Infinite Premium",
 Callback = function()
     g.infinite_premium()
 end,})
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Nameless Admin",
 Callback = function()
     g.flames_nameless_admin_ver()
 end,})
 
-g.Toggle_Fire_Spam = g.create_ui_element("Toggle", Extras_Section, {
+g.Toggle_Fire_Spam = g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "Flames (FE)",
 Default = g.spamming_all_that_fire or false,
 Flag = "Flames_Toggle_UI",
@@ -13221,7 +26208,7 @@ Callback = function(state)
     end
 end}, "Flames_Toggle_UI")
 
-g.create_ui_element("Input", Extras_Section, {
+g.create_ui_element("Input", g.Extras_Section, {
 Name = "Spawn Fire (FE)",
 PlaceholderText = "Enter amount...",
 Flag = "Spawn_Fire_Input_UI",
@@ -13236,7 +26223,7 @@ Callback = function(split)
     for i = 1, amount do g.Send("request_fire") end
 end}, "Spawn_Fire_Input_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "Sign Spam (FE)",
 Default = g.ToolChanger_FE or false,
 Flag = "Sign_Spam_Toggle_UI",
@@ -13250,7 +26237,7 @@ Callback = function(state)
     end
 end}, "Sign_Spam_Toggle_UI")
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Collect All NBA Props (FE)",
 Callback = function()
     local attr = g.LocalPlayer:GetAttribute("NBA_HUNT_PROGRESS")
@@ -13259,7 +26246,7 @@ Callback = function()
     g.collect_all_nba_props()
 end,})
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Anti Outfit Copier (FE)",
 Default = g.anti_outfit_stealer or false,
 Flag = "Anti_Outfit_Copier_Toggle_UI",
@@ -13267,7 +26254,7 @@ Callback = function(state)
     g.anti_outfit_copier(state)
 end}, "Anti_Outfit_Copier_Toggle_UI")
 
-g.create_ui_element("Toggle", Extras_Section, {
+g.create_ui_element("Toggle", g.Extras_Section, {
 Name = "Mute Tools",
 Default = g.autosilence or false,
 Flag = "Mute_Tools_Toggle_UI",
@@ -13275,7 +26262,7 @@ Callback = function(state)
     g.mute_all_tools(state)
 end}, "Mute_Tools_Toggle_UI")
 
-g.create_ui_element("Dropdown", LocalPlayer_Section, {
+g.create_ui_element("Dropdown", g.LocalPlayer_Section, {
 Name = "Emotes",
 Options = {
 	"Needy",
@@ -13339,13 +26326,13 @@ Callback = function(selected)
 	g.do_emote(emote)
 end}, "Emotes_Dropdown_UI")
 
-g.create_ui_element("Button", LocalPlayer_Section, {
+g.create_ui_element("Button", g.LocalPlayer_Section, {
 Name = "Stop Emoting",
 Callback = function()
-    g.disable_emoting_script()
+    g.disable_emoting()
 end}, "No_Emote_Button_UI")
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "RP Name (FE)",
 PlaceholderText = "Enter new RP name...",
 Flag = "RP_Name_Input_UI",
@@ -13358,7 +26345,7 @@ Callback = function(text)
     g.change_RP_Name(text)
 end}, "RP_Name_Input_UI")
 
-g.create_ui_element("Input", LocalPlayer_Section, {
+g.create_ui_element("Input", g.LocalPlayer_Section, {
 Name = "RP Bio (FE)",
 PlaceholderText = "Enter new RP bio...",
 Flag = "RP_Bio_Input_UI",
@@ -13371,13 +26358,13 @@ Callback = function(text)
     g.change_bio(text)
 end}, "RP_Bio_Input_UI")
 
-g.create_ui_element("Button", Extras_Section, {
+g.create_ui_element("Button", g.Extras_Section, {
 Name = "Performance GUI",
 Callback = function()
     g.LoadPerformanceStatsGUI()
 end}, "Stats_GUI_Button_UI")
 
-g.create_ui_element("Toggle", LocalPlayer_Section, {
+g.create_ui_element("Toggle", g.LocalPlayer_Section, {
 Name = "Two Tone Skin (FE)",
 Default = g.Two_Tone_Skin_Tone_Loop_Toggled or false,
 Flag = "Two_Tone_Skin_Toggle_UI",
@@ -13385,7 +26372,7 @@ Callback = function(state)
     g.two_tone_skin(state)
 end}, "Two_Tone_Skin_Toggle_UI")
 
-g.create_ui_element("ColorPicker", Vehicle_Section, {
+g.create_ui_element("ColorPicker", g.Vehicle_Section, {
 Name = "Car Color (FE)",
 Default = Color3.fromRGB(255, 0, 0),
 Flag = "Car_Color_Picker_UI",
@@ -13395,7 +26382,7 @@ Callback = function(color)
     g.change_vehicle_color(color, vehicle)
 end}, "Car_Color_Picker_UI")
 
-g.create_ui_element("Toggle", Players_Section, {
+g.create_ui_element("Toggle", g.Players_Section, {
 Name = "Player ESP",
 Default = g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled or false,
 Flag = "Player_ESP_Toggle_UI",
@@ -13407,7 +26394,7 @@ Callback = function(state)
     end
 end}, "Player_ESP_Toggle_UI")
 
-g.create_ui_element("Toggle", Players_Section, {
+g.create_ui_element("Toggle", g.Players_Section, {
 Name = "Tracer ESP",
 Default = g.tracer_esp_currently_running_flag_Flames_Hub or false,
 Flag = "Tracer_ESP_Toggle_UI",
@@ -13427,15 +26414,15 @@ g.print_bytes = function(label, s)
     end
     print(label .. ": " .. table.concat(bytes, ","))
 end
-local function clean(s) return s:gsub("[%c%z%s]", ""):gsub("[^\32-\126]", "") end
-local script_url = "https://gitlab.com/flames2431233/Starter/-/raw/main/Experiences/13967668166.lua?ref_type=heads"
-local version_url = "https://gitlab.com/flames2431233/Starter/-/raw/main/Assets/Script_Versions_JSON.json?ref_type=heads"
-local function ws_get_version()
+g.lt_clean = function(s) return s:gsub("[%c%z%s]", ""):gsub("[^\32-\126]", "") end
+g.lt_script_url = "https://gitlab.com/flames2431233/Starter/-/raw/main/Experiences/13967668166.lua?ref_type=heads"
+g.lt_version_url = "https://gitlab.com/flames2431233/Starter/-/raw/main/Assets/Script_Versions_JSON.json?ref_type=heads"
+g.ws_get_version = function()
     local http_req = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
     if not http_req then return nil end
     local ok, result = pcall(function()
         return http_req({
-            Url = version_url .. "?cache=" .. tostring(os.clock()),
+            Url = g.lt_version_url .. "?cache=" .. tostring(os.clock()),
             Method = "GET",
             Headers = { ["Content-Type"] = "application/json" }
         })
@@ -13449,7 +26436,7 @@ local function ws_get_version()
     return tostring(version):gsub("%s+", "")
 end
 
-local function Notify(msg, dur)
+g.lt_notify_update = function(msg, dur)
     dur = dur or 5
     local gui = Instance.new("ScreenGui")
     gui.Name = "CustomNotifyGui"
@@ -13487,10 +26474,9 @@ local function Notify(msg, dur)
     label.Parent = frame
 
     Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
-    g.TweenService:Create(frame, TweenInfo.new(0.3), { BackgroundTransparency = 0.3 }):Play()
-    g.TweenService:Create(icon, TweenInfo.new(0.3), { ImageTransparency = 0 }):Play()
-    g.TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
-
+    TweenService:Create(frame, TweenInfo.new(0.3), { BackgroundTransparency = 0.3 }):Play()
+    TweenService:Create(icon, TweenInfo.new(0.3), { ImageTransparency = 0 }):Play()
+    TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
     task.delay(dur, function()
         if not frame.Parent then return end
         g.TweenService:Create(frame, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
@@ -13503,25 +26489,25 @@ end
 
 g.lta_updater_running = g.lta_updater_running or false
 g.lta_updater_thread_id = (g.lta_updater_thread_id or 0) + 1
-local thread_id = g.lta_updater_thread_id
+g.lt_thread_id = g.lta_updater_thread_id
 if not g.lta_updater_running then
     g.lta_updater_running = true
     task.spawn(function()
-        while g.lta_updater_running and thread_id == g.lta_updater_thread_id do
+        while g.lta_updater_running and g.lt_thread_id == g.lta_updater_thread_id do
             task.wait(20)
-            local local_version = clean(tostring(g.Script_Version))
+            local local_version = g.lt_clean(tostring(g.Script_Version))
             if local_version == "" then continue end
-            local remote_version = ws_get_version()
+            local remote_version = g.ws_get_version()
             if not remote_version or remote_version == "" then continue end
             if remote_version ~= local_version then
                 g.lta_updater_running = false
-                Notify("[UPDATE DETECTED]:\nLocal: " .. local_version .. "\nServer: " .. remote_version .. "\nReloading...", 6)
+                g.lt_notify_update("[UPDATE DETECTED]:\nLocal: " .. local_version .. "\nServer: " .. remote_version .. "\nReloading...", 6)
                 task.wait(0.6)
                 g.LifeTogether_Actual_Flames_Hub_Running_Functioning_Currently_On_Client = false
                 g.Script_Version = nil
                 g.LifeTogetherRP_Admin = false
                 pcall(function()
-                    loadstring(g.http_get(script_url .. "?cache=" .. tostring(os.clock())))()
+                    loadstring(http_get(g.lt_script_url .. "?cache=" .. tostring(os.clock())))()
                 end)
                 break
             end
