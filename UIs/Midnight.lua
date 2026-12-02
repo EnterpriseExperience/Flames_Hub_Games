@@ -986,19 +986,36 @@ local Library do
             return Button, Items
         end
 
+        local g = {}
+        g.slider_debug_log = {}
+        local function log(...)
+            local args = {...}
+            local str = ""
+            for i, v in ipairs(args) do
+                str = str .. tostring(v) .. " "
+            end
+            table.insert(g.slider_debug_log, str)
+        end
+
         Components.Slider = function(self, Data)
+            log("=== SLIDER CREATED ===")
+            log("Name:", Data.Name, "Flag:", Data.Flag, "Min:", Data.Min, "Max:", Data.Max, "Default:", Data.Default)
             local Slider = {
                 Flag = Data.Flag,
                 Value = 0,
                 Sliding = false
             }
 
-            local TargetParent = Data.Parent
-            if type(TargetParent) == "table" and TargetParent.Instance then TargetParent = TargetParent.Instance end
-            if typeof(TargetParent) ~= "Instance" then TargetParent = Library.Holder.Instance end
+            local target_parent = Data.Parent
+            if type(target_parent) == "table" and target_parent.Instance then target_parent = target_parent.Instance end
+            if typeof(target_parent) ~= "Instance" then
+                log("WARN: Parent not Instance, falling back to Holder")
+                target_parent = Library.Holder.Instance
+            end
+
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
-                    Parent = TargetParent,
+                    Parent = target_parent,
                     Name = "\0",
                     BackgroundTransparency = 1,
                     BorderColor3 = FromRGB(0, 0, 0),
@@ -1023,8 +1040,8 @@ local Library do
                     TextSize = 16,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-
                 Items["Text"]:AddToTheme({TextColor3 = "Text"})
+
                 Items["RealSlider"] = Instances:Create("TextButton", {
                     Parent = Items["Slider"].Instance,
                     Text = "",
@@ -1034,7 +1051,7 @@ local Library do
                     Position = UDim2New(0, 0, 1, 0),
                     BorderColor3 = FromRGB(0, 0, 0),
                     Size = UDim2New(1, 0, 0, 12),
-                                        ZIndex = 2,
+                    ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49),
                     ClipsDescendants = true,
@@ -1060,9 +1077,9 @@ local Library do
                     Parent = Items["RealSlider"].Instance,
                     Name = "\0",
                     BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(0.30000001192092896, 0, 1, 0),
+                    Size = UDim2New(0.3, 0, 1, 0),
                     BorderSizePixel = 0,
-                                        ZIndex = 2,
+                    ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
                 })
 
@@ -1123,27 +1140,34 @@ local Library do
 
             function Slider:Get() return self.Value end
             function Slider:Set(Value)
+                log("Set called ->", tostring(Value), typeof(Value))
                 self.Value = MathClamp(Library:Round(Value, Data.Decimals), Data.Min, Data.Max)
                 Library.Flags[self.Flag] = self.Value
-                Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New((self.Value - Data.Min) / (Data.Max - Data.Min), 0, 1, 0)})
+                local target_size = UDim2New((self.Value - Data.Min) / (Data.Max - Data.Min), 0, 1, 0)
+                Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = target_size})
                 Items["Value"].Instance.Text = StringFormat("%s%s", tostring(self.Value), Data.Suffix)
+                log("Set -> clamped to", tostring(self.Value), "accent target", tostring(target_size))
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
 
             function Slider:SetVisibility(Bool) Items["Slider"].Instance.Visible = Bool end
-            local InputChanged
+            local input_changed
             Items["RealSlider"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                     Slider.Sliding = true
-                    local SizeX = (Input.Position.X - Items["RealSlider"].Instance.AbsolutePosition.X) / Items["RealSlider"].Instance.AbsoluteSize.X
-                    local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
+                    local abs_x = Items["RealSlider"].Instance.AbsolutePosition.X
+                    local abs_w = Items["RealSlider"].Instance.AbsoluteSize.X
+                    local size_x = (Input.Position.X - abs_x) / abs_w
+                    local Value = ((Data.Max - Data.Min) * size_x) + Data.Min
+                    log("InputBegan ->", tostring(Input.Position.X), "absX", abs_x, "absW", abs_w, "SizeX", size_x, "Value", Value)
                     Slider:Set(Value)
-                    if InputChanged then return end
-                    InputChanged = Input.Changed:Connect(function()
+                    if input_changed then return end
+                    input_changed = Input.Changed:Connect(function()
                         if Input.UserInputState == Enum.UserInputState.End then
                             Slider.Sliding = false
-                            InputChanged:Disconnect()
-                            InputChanged = nil
+                            log("Input ended for", Data.Name)
+                            input_changed:Disconnect()
+                            input_changed = nil
                         end
                     end)
                 end
@@ -1152,15 +1176,25 @@ local Library do
             Library:Connect(UserInputService.InputChanged, function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
                     if Slider.Sliding then
-                        local SizeX = (Input.Position.X - Items["RealSlider"].Instance.AbsolutePosition.X) / Items["RealSlider"].Instance.AbsoluteSize.X
-                        local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
+                        local abs_x = Items["RealSlider"].Instance.AbsolutePosition.X
+                        local abs_w = Items["RealSlider"].Instance.AbsoluteSize.X
+                        local size_x = (Input.Position.X - abs_x) / abs_w
+                        local Value = ((Data.Max - Data.Min) * size_x) + Data.Min
+                        log("InputChanged drag ->", tostring(Input.Position.X), "SizeX", size_x, "Value", Value)
                         Slider:Set(Value)
                     end
                 end
             end)
 
             if Data.Default then Slider:Set(Data.Default) end
-            Library.SetFlags[Slider.Flag] = function(Value) Slider:Set(Value) end
+            Library.SetFlags[Slider.Flag] = function(Value)
+                log("SetFlags invokation for", Data.Flag, "->", tostring(Value))
+                Slider:Set(Value)
+            end
+
+            setclipboard(table.concat(g.slider_debug_log, "\n"))
+            log("=== LOAD COMPLETE, LOG DUMPED TO CLIPBOARD ===")
+            setclipboard(table.concat(g.slider_debug_log, "\n"))
             return Slider, Items
         end
 
