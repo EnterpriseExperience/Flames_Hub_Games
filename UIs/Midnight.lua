@@ -995,7 +995,7 @@ local Library do
 
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
-                    Parent = Data.Parent.Instance,
+                    Parent = Data.Parent,
                     Name = "\0",
                     BackgroundTransparency = 1,
                     BorderColor3 = FromRGB(0, 0, 0),
@@ -1020,7 +1020,7 @@ local Library do
                     TextSize = 16,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-                
+
                 Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["RealSlider"] = Instances:Create("TextButton", {
                     Parent = Items["Slider"].Instance,
@@ -1053,6 +1053,7 @@ local Library do
                     ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
                 })
+
                 Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
                 Instances:Create("UICorner", {
                     Parent = Items["Accent"].Instance,
@@ -1119,7 +1120,11 @@ local Library do
             local sliding = false
             local last_mouse_x = UserInputService:GetMouseLocation().X
             local lerp_speed = 0.45
-            Items["RealSlider"]:Connect("MouseButton1Down", function() sliding = true end)
+            Items["RealSlider"].Instance.MouseButton1Down:Connect(function()
+                sliding = true
+                last_mouse_x = UserInputService:GetMouseLocation().X
+            end)
+
             Library:Connect(RunService.RenderStepped, function(dt)
                 if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then sliding = false end
                 local mouse_x = UserInputService:GetMouseLocation().X
@@ -1127,13 +1132,17 @@ local Library do
                 if sliding then
                     local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
                     local AbsWidth = Items["RealSlider"].Instance.AbsoluteSize.X
-                    local percent = math.clamp((final_x - AbsX) / AbsWidth, 0, 1)
-                    local new_value = Data.Min + ((Data.Max - Data.Min) * percent)
-                    Slider:Set(new_value)
+                    if AbsWidth > 0 then
+                        local percent = math.clamp((final_x - AbsX) / AbsWidth, 0, 1)
+                        local new_value = Data.Min + ((Data.Max - Data.Min) * percent)
+                        Slider:Set(new_value)
+                    end
                 end
+
                 last_mouse_x = final_x
             end)
-            Slider:Set(Data.Default or Data.Min)
+
+            if Data.Default then Slider:Set(Data.Default) else Slider:Set(Data.Min) end
             Library.SetFlags[Slider.Flag] = function(Value) Slider:Set(Value) end
             return Slider, Items
         end
@@ -4570,12 +4579,10 @@ local Library do
 
         Library.Sections.Slider = function(self, Data)
             Data = Data or { }
-
             local Slider = {
                 Window = self.Window,
                 Page = self.Page,
                 Section = self,
-
                 Name = Data.Name or Data.name or "Slider",
                 Flag = Data.Flag or Data.flag or Library:NextFlag(),
                 Default = Data.Default or Data.default or 0,
@@ -4586,9 +4593,9 @@ local Library do
                 Suffix = Data.Suffix or Data.suffix or "",
             }
 
-            local NewSlider, SliderItems = Components:Slider({
+            local NewSlider = Components:Slider({
                 Name = Slider.Name,
-                Parent = Slider.Section.Items["Content"],
+                Parent = Slider.Section.Items["Content"].Instance,
                 Flag = Slider.Flag,
                 Default = Slider.Default,
                 Min = Slider.Min,
