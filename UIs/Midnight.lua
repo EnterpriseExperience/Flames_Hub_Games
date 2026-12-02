@@ -989,7 +989,7 @@ local Library do
         Components.Slider = function(self, Data)
             local Slider = {
                 Flag = Data.Flag,
-                Value = 0,
+                Value = Data.Default or Data.Min or 0,
                 Sliding = false
             }
 
@@ -1020,7 +1020,7 @@ local Library do
                     TextSize = 16,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-
+                
                 Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["RealSlider"] = Instances:Create("TextButton", {
                     Parent = Items["Slider"].Instance,
@@ -1044,15 +1044,6 @@ local Library do
                     CornerRadius = UDimNew(0, 5)
                 })
 
-                Instances:Create("UIGradient", {
-                    Parent = Items["RealSlider"].Instance,
-                    Name = "\0",
-                    Rotation = 90,
-                    Color = RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, FromRGB(211, 211, 211))}
-                }):AddToTheme({Color = function()
-                    return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
-                end})
-
                 Items["Accent"] = Instances:Create("Frame", {
                     Parent = Items["RealSlider"].Instance,
                     Name = "\0",
@@ -1062,7 +1053,6 @@ local Library do
                     ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
                 })
-
                 Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
                 Instances:Create("UICorner", {
                     Parent = Items["Accent"].Instance,
@@ -1074,9 +1064,9 @@ local Library do
                     Parent = Items["Accent"].Instance,
                     Name = "\0",
                     AnchorPoint = Vector2New(1, 0.5),
-                    Position = UDim2New(1, -3, 0.5, 0),
+                    Position = UDim2New(1, -4, 0.5, 0),
                     BorderColor3 = FromRGB(0, 0, 0),
-                    ZIndex = 2,
+                    ZIndex = 3,
                     Size = UDim2New(0, 8, 0, 8),
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49)
@@ -1088,15 +1078,6 @@ local Library do
                     Name = "\0",
                     CornerRadius = UDimNew(1, 0)
                 })
-
-                Instances:Create("UIGradient", {
-                    Parent = Items["Accent"].Instance,
-                    Name = "\0",
-                    Rotation = 90,
-                    Color = RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, FromRGB(211, 211, 211))}
-                }):AddToTheme({Color = function()
-                    return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
-                end})
 
                 Items["Value"] = Instances:Create("TextLabel", {
                     Parent = Items["Slider"].Instance,
@@ -1129,39 +1110,30 @@ local Library do
                 local Percent = 0
                 if Range > 0 then Percent = (self.Value - Data.Min) / Range end
                 if Percent ~= Percent then Percent = 0 end
-                Items["Accent"]:Tween(TweenInfo.new(0.1, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New(Percent, 0, 1, 0)})
+                Items["Accent"].Instance.Size = UDim2New(Percent, 0, 1, 0)
                 Items["Value"].Instance.Text = StringFormat("%s%s", tostring(self.Value), Data.Suffix)
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
 
             function Slider:SetVisibility(Bool) Items["Slider"].Instance.Visible = Bool end
-            Items["RealSlider"]:Connect("InputBegan", function(Input)
-                if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-                    Slider.Sliding = true
+            local sliding = false
+            local last_mouse_x = UserInputService:GetMouseLocation().X
+            local lerp_speed = 0.45
+            Items["RealSlider"]:Connect("MouseButton1Down", function() sliding = true end)
+            Library:Connect(RunService.RenderStepped, function(dt)
+                if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then sliding = false end
+                local mouse_x = UserInputService:GetMouseLocation().X
+                local final_x = last_mouse_x + (mouse_x - last_mouse_x) * math.clamp(lerp_speed * (dt * 60), 0, 1)
+                if sliding then
+                    local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
+                    local AbsWidth = Items["RealSlider"].Instance.AbsoluteSize.X
+                    local percent = math.clamp((final_x - AbsX) / AbsWidth, 0, 1)
+                    local new_value = Data.Min + ((Data.Max - Data.Min) * percent)
+                    Slider:Set(new_value)
                 end
+                last_mouse_x = final_x
             end)
-
-            Library:Connect(UserInputService.InputChanged, function(Input)
-                if Slider.Sliding then
-                    if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
-                        local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
-                        local AbsSize = Items["RealSlider"].Instance.AbsoluteSize.X
-                        if AbsSize > 0 then
-                            local SizeX = math.clamp((Input.Position.X - AbsX) / AbsSize, 0, 1)
-                            local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
-                            Slider:Set(Value)
-                        end
-                    end
-                end
-            end)
-
-            Library:Connect(UserInputService.InputEnded, function(Input)
-                if Slider.Sliding and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch) then
-                    Slider.Sliding = false
-                end
-            end)
-
-            if Data.Default then Slider:Set(Data.Default) else Slider:Set(Data.Min) end
+            Slider:Set(Data.Default or Data.Min)
             Library.SetFlags[Slider.Flag] = function(Value) Slider:Set(Value) end
             return Slider, Items
         end
