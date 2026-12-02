@@ -986,21 +986,7 @@ local Library do
             return Button, Items
         end
 
-        local g = {}
-        g.slider_debug_log = {}
-        local function log(...)
-            local args = {...}
-            local str = ""
-            for i, v in ipairs(args) do
-                str = str .. tostring(v) .. " "
-            end
-            table.insert(g.slider_debug_log, str)
-        end
-
         Components.Slider = function(self, Data)
-            log("=== SLIDER CREATED ===")
-            log("Name:", Data.Name, "Flag:", Data.Flag, "Min:", Data.Min, "Max:", Data.Max, "Default:", Data.Default)
-
             local Slider = {
                 Flag = Data.Flag,
                 Value = 0,
@@ -1009,11 +995,7 @@ local Library do
 
             local target_parent = Data.Parent
             if type(target_parent) == "table" and target_parent.Instance then target_parent = target_parent.Instance end
-            if typeof(target_parent) ~= "Instance" then
-                log("WARN: Parent not Instance, falling back to Holder")
-                target_parent = Library.Holder.Instance
-            end
-
+            if typeof(target_parent) ~= "Instance" then target_parent = Library.Holder.Instance end
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
                     Parent = target_parent,
@@ -1041,8 +1023,8 @@ local Library do
                     TextSize = 16,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-                Items["Text"]:AddToTheme({TextColor3 = "Text"})
 
+                Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["RealSlider"] = Instances:Create("TextButton", {
                     Parent = Items["Slider"].Instance,
                     Text = "",
@@ -1057,8 +1039,8 @@ local Library do
                     BackgroundColor3 = FromRGB(40, 38, 49),
                     ClipsDescendants = true,
                 })
-                Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
 
+                Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", {
                     Parent = Items["RealSlider"].Instance,
                     Name = "\0",
@@ -1083,8 +1065,8 @@ local Library do
                     ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
                 })
-                Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
 
+                Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
                 Instances:Create("UICorner", {
                     Parent = Items["Accent"].Instance,
                     Name = "\0",
@@ -1102,8 +1084,8 @@ local Library do
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49)
                 })
-                Items["Circle"]:AddToTheme({BackgroundColor3 = "Element"})
 
+                Items["Circle"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", {
                     Parent = Items["Circle"].Instance,
                     Name = "\0",
@@ -1141,18 +1123,14 @@ local Library do
 
             function Slider:Get() return self.Value end
             function Slider:Set(Value)
-                log("Set called ->", tostring(Value), typeof(Value))
-                
                 local decimals = Data.Decimals or 0
                 local mult = 10 ^ decimals
                 local rounded = math.floor(tonumber(Value) * mult + 0.5) / mult
                 self.Value = math.clamp(rounded, Data.Min, Data.Max)
-                
                 Library.Flags[self.Flag] = self.Value
                 local target_size = UDim2New((self.Value - Data.Min) / (Data.Max - Data.Min), 0, 1, 0)
                 Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = target_size})
                 Items["Value"].Instance.Text = StringFormat("%s%s", tostring(self.Value), Data.Suffix)
-                log("Set -> clamped to", tostring(self.Value), "accent target", tostring(target_size))
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
 
@@ -1189,15 +1167,7 @@ local Library do
             end)
 
             if Data.Default then Slider:Set(Data.Default) end
-            Library.SetFlags[Slider.Flag] = function(Value)
-                log("SetFlags invokation for", Data.Flag, "->", tostring(Value))
-                Slider:Set(Value)
-            end
-
-            setclipboard(table.concat(g.slider_debug_log, "\n"))
-            log("=== LOAD COMPLETE, LOG DUMPED TO CLIPBOARD ===")
-            setclipboard(table.concat(g.slider_debug_log, "\n"))
-
+            Library.SetFlags[Slider.Flag] = function(Value) Slider:Set(Value) end
             return Slider, Items
         end
 
