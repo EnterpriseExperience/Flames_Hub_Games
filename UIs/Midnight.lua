@@ -1000,6 +1000,7 @@ local Library do
         Components.Slider = function(self, Data)
             log("=== SLIDER CREATED ===")
             log("Name:", Data.Name, "Flag:", Data.Flag, "Min:", Data.Min, "Max:", Data.Max, "Default:", Data.Default)
+
             local Slider = {
                 Flag = Data.Flag,
                 Value = 0,
@@ -1056,8 +1057,8 @@ local Library do
                     BackgroundColor3 = FromRGB(40, 38, 49),
                     ClipsDescendants = true,
                 })
-
                 Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
+
                 Instances:Create("UICorner", {
                     Parent = Items["RealSlider"].Instance,
                     Name = "\0",
@@ -1082,8 +1083,8 @@ local Library do
                     ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
                 })
-
                 Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
+
                 Instances:Create("UICorner", {
                     Parent = Items["Accent"].Instance,
                     Name = "\0",
@@ -1101,8 +1102,8 @@ local Library do
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49)
                 })
-
                 Items["Circle"]:AddToTheme({BackgroundColor3 = "Element"})
+
                 Instances:Create("UICorner", {
                     Parent = Items["Circle"].Instance,
                     Name = "\0",
@@ -1141,7 +1142,12 @@ local Library do
             function Slider:Get() return self.Value end
             function Slider:Set(Value)
                 log("Set called ->", tostring(Value), typeof(Value))
-                self.Value = MathClamp(Library:Round(Value, Data.Decimals), Data.Min, Data.Max)
+                
+                local decimals = Data.Decimals or 0
+                local mult = 10 ^ decimals
+                local rounded = math.floor(tonumber(Value) * mult + 0.5) / mult
+                self.Value = math.clamp(rounded, Data.Min, Data.Max)
+                
                 Library.Flags[self.Flag] = self.Value
                 local target_size = UDim2New((self.Value - Data.Min) / (Data.Max - Data.Min), 0, 1, 0)
                 Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = target_size})
@@ -1151,23 +1157,24 @@ local Library do
             end
 
             function Slider:SetVisibility(Bool) Items["Slider"].Instance.Visible = Bool end
-            local input_changed
+            local function update_from_input(input_pos)
+                local abs_x = Items["RealSlider"].Instance.AbsolutePosition.X
+                local abs_w = Items["RealSlider"].Instance.AbsoluteSize.X
+                if abs_w <= 0 then return end
+                local size_x = math.clamp((input_pos.X - abs_x) / abs_w, 0, 1)
+                local Value = ((Data.Max - Data.Min) * size_x) + Data.Min
+                Slider:Set(Value)
+            end
+
             Items["RealSlider"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                     Slider.Sliding = true
-                    local abs_x = Items["RealSlider"].Instance.AbsolutePosition.X
-                    local abs_w = Items["RealSlider"].Instance.AbsoluteSize.X
-                    local size_x = (Input.Position.X - abs_x) / abs_w
-                    local Value = ((Data.Max - Data.Min) * size_x) + Data.Min
-                    log("InputBegan ->", tostring(Input.Position.X), "absX", abs_x, "absW", abs_w, "SizeX", size_x, "Value", Value)
-                    Slider:Set(Value)
-                    if input_changed then return end
+                    update_from_input(Input.Position)
+                    local input_changed
                     input_changed = Input.Changed:Connect(function()
                         if Input.UserInputState == Enum.UserInputState.End then
                             Slider.Sliding = false
-                            log("Input ended for", Data.Name)
                             input_changed:Disconnect()
-                            input_changed = nil
                         end
                     end)
                 end
@@ -1176,12 +1183,7 @@ local Library do
             Library:Connect(UserInputService.InputChanged, function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
                     if Slider.Sliding then
-                        local abs_x = Items["RealSlider"].Instance.AbsolutePosition.X
-                        local abs_w = Items["RealSlider"].Instance.AbsoluteSize.X
-                        local size_x = (Input.Position.X - abs_x) / abs_w
-                        local Value = ((Data.Max - Data.Min) * size_x) + Data.Min
-                        log("InputChanged drag ->", tostring(Input.Position.X), "SizeX", size_x, "Value", Value)
-                        Slider:Set(Value)
+                        update_from_input(Input.Position)
                     end
                 end
             end)
@@ -1195,6 +1197,7 @@ local Library do
             setclipboard(table.concat(g.slider_debug_log, "\n"))
             log("=== LOAD COMPLETE, LOG DUMPED TO CLIPBOARD ===")
             setclipboard(table.concat(g.slider_debug_log, "\n"))
+
             return Slider, Items
         end
 
