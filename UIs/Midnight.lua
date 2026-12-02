@@ -1034,7 +1034,7 @@ local Library do
                     ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49),
-                    ClipsDescendants = true,
+                    ClipsDescendants = false,
                 })
 
                 Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
@@ -1057,7 +1057,7 @@ local Library do
                     Parent = Items["RealSlider"].Instance,
                     Name = "\0",
                     BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(0.30000001192092896, 0, 1, 0),
+                    Size = UDim2New(0, 0, 1, 0),
                     BorderSizePixel = 0,
                     ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
@@ -1105,7 +1105,7 @@ local Library do
                     TextColor3 = FromRGB(255, 255, 255),
                     ZIndex = 2,
                     BorderColor3 = FromRGB(0, 0, 0),
-                    Text = "20s",
+                    Text = "0",
                     AnchorPoint = Vector2New(1, 0),
                     Size = UDim2New(0, 0, 0, 15),
                     BackgroundTransparency = 1,
@@ -1121,15 +1121,15 @@ local Library do
             function Slider:Get() return self.Value end
             function Slider:Set(Value)
                 if type(Value) ~= "number" or Value ~= Value then Value = Data.Default or Data.Min or 0 end
-                local RoundedValue = Library:Round(Value, Data.Decimals)
-                if type(RoundedValue) ~= "number" or RoundedValue ~= RoundedValue then RoundedValue = Data.Default or Data.Min or 0 end
-                self.Value = MathClamp(RoundedValue, Data.Min, Data.Max)
+                local Rounded = Library:Round(Value, Data.Decimals)
+                if type(Rounded) ~= "number" or Rounded ~= Rounded then Rounded = Data.Default or Data.Min or 0 end
+                self.Value = MathClamp(Rounded, Data.Min, Data.Max)
                 Library.Flags[self.Flag] = self.Value
                 local Range = Data.Max - Data.Min
-                local Percentage = 0
-                if Range > 0 then Percentage = (self.Value - Data.Min) / Range end
-                if Percentage ~= Percentage then Percentage = 0 end
-                Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New(Percentage, 0, 1, 0)})
+                local Percent = 0
+                if Range > 0 then Percent = (self.Value - Data.Min) / Range end
+                if Percent ~= Percent then Percent = 0 end
+                Items["Accent"]:Tween(TweenInfo.new(0.1, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New(Percent, 0, 1, 0)})
                 Items["Value"].Instance.Text = StringFormat("%s%s", tostring(self.Value), Data.Suffix)
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
@@ -1139,15 +1139,19 @@ local Library do
             Items["RealSlider"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                     Slider.Sliding = true
-                    local SizeX = (Input.Position.X - Items["RealSlider"].Instance.AbsolutePosition.X) / Items["RealSlider"].Instance.AbsoluteSize.X
+                    local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
+                    local AbsSize = Items["RealSlider"].Instance.AbsoluteSize.X
+                    local SizeX = (Input.Position.X - AbsX) / AbsSize
                     local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
                     Slider:Set(Value)
-                    if InputChanged then return end
+                    if InputChanged then InputChanged:Disconnect() end
                     InputChanged = Input.Changed:Connect(function()
                         if Input.UserInputState == Enum.UserInputState.End then
                             Slider.Sliding = false
-                            InputChanged:Disconnect()
-                            InputChanged = nil
+                            if InputChanged then
+                                InputChanged:Disconnect()
+                                InputChanged = nil
+                            end
                         end
                     end)
                 end
@@ -1156,14 +1160,16 @@ local Library do
             Library:Connect(UserInputService.InputChanged, function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
                     if Slider.Sliding then
-                        local SizeX = (Input.Position.X - Items["RealSlider"].Instance.AbsolutePosition.X) / Items["RealSlider"].Instance.AbsoluteSize.X
+                        local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
+                        local AbsSize = Items["RealSlider"].Instance.AbsoluteSize.X
+                        local SizeX = (Input.Position.X - AbsX) / AbsSize
                         local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
                         Slider:Set(Value)
                     end
                 end
             end)
 
-            if Data.Default then Slider:Set(Data.Default) end
+            if Data.Default then Slider:Set(Data.Default) else Slider:Set(Data.Min) end
             Library.SetFlags[Slider.Flag] = function(Value) Slider:Set(Value) end
             return Slider, Items
         end
