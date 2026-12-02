@@ -1120,9 +1120,16 @@ local Library do
 
             function Slider:Get() return self.Value end
             function Slider:Set(Value)
-                self.Value = MathClamp(Library:Round(Value, Data.Decimals), Data.Min, Data.Max)
+                if type(Value) ~= "number" or Value ~= Value then Value = Data.Default or Data.Min or 0 end
+                local RoundedValue = Library:Round(Value, Data.Decimals)
+                if type(RoundedValue) ~= "number" or RoundedValue ~= RoundedValue then RoundedValue = Data.Default or Data.Min or 0 end
+                self.Value = MathClamp(RoundedValue, Data.Min, Data.Max)
                 Library.Flags[self.Flag] = self.Value
-                Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New((self.Value - Data.Min) / (Data.Max - Data.Min), 0, 1, 0)})
+                local Range = Data.Max - Data.Min
+                local Percentage = 0
+                if Range > 0 then Percentage = (self.Value - Data.Min) / Range end
+                if Percentage ~= Percentage then Percentage = 0 end
+                Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New(Percentage, 0, 1, 0)})
                 Items["Value"].Instance.Text = StringFormat("%s%s", tostring(self.Value), Data.Suffix)
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
