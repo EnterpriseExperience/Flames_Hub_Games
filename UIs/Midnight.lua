@@ -995,12 +995,12 @@ local Library do
 
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
-                    Parent = Data.Parent.Instance,
+                    typeof(Data.Parent) == "Instance" and Data.Parent or Data.Parent.Instance,
                     Name = "\0",
                     BackgroundTransparency = 1,
                     BorderColor3 = FromRGB(0, 0, 0),
                     Size = UDim2New(1, 0, 0, 33),
-                                        ZIndex = 2,
+                    ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })
@@ -1012,15 +1012,16 @@ local Library do
                     TextColor3 = FromRGB(255, 255, 255),
                     BorderColor3 = FromRGB(0, 0, 0),
                     Text = Data.Name,
-                                        ZIndex = 2,
+                    ZIndex = 2,
                     BackgroundTransparency = 1,
                     Size = UDim2New(0, 0, 0, 15),
                     BorderSizePixel = 0,
                     AutomaticSize = Enum.AutomaticSize.X,
                     TextSize = 16,
                     BackgroundColor3 = FromRGB(255, 255, 255)
-                })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
+                })
 
+                Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["RealSlider"] = Instances:Create("TextButton", {
                     Parent = Items["Slider"].Instance,
                     Text = "",
@@ -1034,8 +1035,9 @@ local Library do
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49),
                     ClipsDescendants = true,
-                })  Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
+                })
 
+                Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", {
                     Parent = Items["RealSlider"].Instance,
                     Name = "\0",
@@ -1059,8 +1061,9 @@ local Library do
                     BorderSizePixel = 0,
                                         ZIndex = 2,
                     BackgroundColor3 = FromRGB(0, 178, 255)
-                })  Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
+                })
 
+                Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
                 Instances:Create("UICorner", {
                     Parent = Items["Accent"].Instance,
                     Name = "\0",
@@ -1073,12 +1076,13 @@ local Library do
                     AnchorPoint = Vector2New(1, 0.5),
                     Position = UDim2New(1, -3, 0.5, 0),
                     BorderColor3 = FromRGB(0, 0, 0),
-                                        ZIndex = 2,
+                    ZIndex = 2,
                     Size = UDim2New(0, 8, 0, 8),
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(40, 38, 49)
-                })  Items["Circle"]:AddToTheme({BackgroundColor3 = "Element"})
+                })
 
+                Items["Circle"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", {
                     Parent = Items["Circle"].Instance,
                     Name = "\0",
@@ -1099,7 +1103,7 @@ local Library do
                     Name = "\0",
                     FontFace = Library.Font,
                     TextColor3 = FromRGB(255, 255, 255),
-                                        ZIndex = 2,
+                    ZIndex = 2,
                     BorderColor3 = FromRGB(0, 0, 0),
                     Text = "20s",
                     AnchorPoint = Vector2New(1, 0),
@@ -1114,45 +1118,27 @@ local Library do
                 Items["Value"]:AddToTheme({TextColor3 = "Text"})
             end
 
-            function Slider:Get()
-                return self.Value
-            end
-
+            function Slider:Get() return self.Value end
             function Slider:Set(Value)
                 self.Value = MathClamp(Library:Round(Value, Data.Decimals), Data.Min, Data.Max)
                 Library.Flags[self.Flag] = self.Value
-
                 Items["Accent"]:Tween(TweenInfo.new(0.21, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New((self.Value - Data.Min) / (Data.Max - Data.Min), 0, 1, 0)})
                 Items["Value"].Instance.Text = StringFormat("%s%s", tostring(self.Value), Data.Suffix)
-
-                if Data.Callback then
-                    Library:SafeCall(Data.Callback, self.Value)
-                end
+                if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
 
-            function Slider:SetVisibility(Bool)
-                Items["Slider"].Instance.Visible = Bool
-            end
-
+            function Slider:SetVisibility(Bool) Items["Slider"].Instance.Visible = Bool end
             local InputChanged
-
             Items["RealSlider"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                     Slider.Sliding = true
-
                     local SizeX = (Input.Position.X - Items["RealSlider"].Instance.AbsolutePosition.X) / Items["RealSlider"].Instance.AbsoluteSize.X
                     local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
-
                     Slider:Set(Value)
-
-                    if InputChanged then
-                        return
-                    end
-
+                    if InputChanged then return end
                     InputChanged = Input.Changed:Connect(function()
                         if Input.UserInputState == Enum.UserInputState.End then
                             Slider.Sliding = false
-
                             InputChanged:Disconnect()
                             InputChanged = nil
                         end
@@ -1165,20 +1151,13 @@ local Library do
                     if Slider.Sliding then
                         local SizeX = (Input.Position.X - Items["RealSlider"].Instance.AbsolutePosition.X) / Items["RealSlider"].Instance.AbsoluteSize.X
                         local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
-
                         Slider:Set(Value)
                     end
                 end
             end)
 
-            if Data.Default then
-                Slider:Set(Data.Default)
-            end
-
-            Library.SetFlags[Slider.Flag] = function(Value)
-                Slider:Set(Value)
-            end
-
+            if Data.Default then Slider:Set(Data.Default) end
+            Library.SetFlags[Slider.Flag] = function(Value) Slider:Set(Value) end
             return Slider, Items
         end
 
