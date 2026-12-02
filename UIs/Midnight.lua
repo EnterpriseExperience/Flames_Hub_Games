@@ -995,7 +995,7 @@ local Library do
 
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
-                    Parent = Data.Parent,
+                    Parent = Data.Parent.Instance or Data.Parent,
                     Name = "\0",
                     BackgroundTransparency = 1,
                     BorderColor3 = FromRGB(0, 0, 0),
