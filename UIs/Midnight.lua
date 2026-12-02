@@ -16,11 +16,11 @@ local Library do
     local RunService = cloneref and cloneref(game:GetService("RunService")) or game:GetService("RunService")
     local CoreGui = cloneref and cloneref(game:GetService("CoreGui")) or game:GetService("CoreGui")
     local TweenService = cloneref and cloneref(game:GetService("TweenService")) or game:GetService("TweenService")
-    local gethui = gethui or function() return CoreGui end
+    local gethui = gethui or get_hidden_gui or function() return CoreGui end
     -- Variables
     local LocalPlayer = Players.LocalPlayer
     local Camera = Workspace.CurrentCamera
-    local Mouse = cloneref and cloneref(LocalPlayer:GetMouse()) or LocalPlayer:GetMouse()
+    local Mouse = LocalPlayer:GetMouse()
     local FromRGB = Color3.fromRGB
     local FromHSV = Color3.fromHSV
     local FromHex = Color3.fromHex
@@ -2020,7 +2020,6 @@ local Library do
 
             local OldColor = Colorpicker.Color
             local OldAlpha = Colorpicker.Alpha
-
             do
                 AnimationSpeed, AnimationSpeedItems = Components:Slider({
                     Name = "Speed",
@@ -2034,9 +2033,13 @@ local Library do
                     Callback = function(Value) end
                 })
 
-                AnimationSpeedItems["Slider"].Instance.AnchorPoint = Vector2New(0, 1)
-                AnimationSpeedItems["Slider"].Instance.Position = UDim2New(0, 8, 1, -8)
-                AnimationSpeedItems["Slider"].Instance.Size = UDim2New(1, -16, 0, 33)
+                local slider_obj = (AnimationSpeedItems and AnimationSpeedItems["Slider"]) or AnimationSpeed
+                if slider_obj and slider_obj.Instance then
+                    slider_obj.Instance.AnchorPoint = Vector2New(0, 1)
+                    slider_obj.Instance.Position = UDim2New(0, 8, 1, -8)
+                    slider_obj.Instance.Size = UDim2New(1, -16, 0, 33)
+                end
+
                 AnimationDropdonItems = Components:Dropdown({
                     Name = "Animation",
                     Parent = Items["ColorpickerWindow"],
@@ -2090,11 +2093,15 @@ local Library do
                                 end
                             end)
                         end
-                    end})
+                    end
+                })
 
-                AnimationDropdonItems["Dropdown"].Instance.AnchorPoint = Vector2New(0, 1)
-                AnimationDropdonItems["Dropdown"].Instance.Position = UDim2New(0, 8, 1, -47)
-                AnimationDropdonItems["Dropdown"].Instance.Size = UDim2New(1, -16, 0, 47)
+                local dropdown_obj = (AnimationDropdonItems and AnimationDropdonItems["Dropdown"]) or AnimationDropdonItems
+                if dropdown_obj and dropdown_obj.Instance then
+                    dropdown_obj.Instance.AnchorPoint = Vector2New(0, 1)
+                    dropdown_obj.Instance.Position = UDim2New(0, 8, 1, -47)
+                    dropdown_obj.Instance.Size = UDim2New(1, -16, 0, 47)
+                end
             end
 
             local IsOpen2
@@ -2148,16 +2155,12 @@ local Library do
             end)
 
             local Debounce = false
-
             local SlidingPalette = false
             local PaletteChanged
-
             local SlidingHue = false
             local HueChanged
-
             local SlidingAlpha = false
             local AlphaChanged
-
             UpdateSync = function(Bool)
                 if IsSyncToggled and Bool then
                     for Index, Value in Library.Colorpickers do
@@ -2169,19 +2172,13 @@ local Library do
             end
 
             function Colorpicker:SetOpen(Bool)
-                if Debounce then
-                    return
-                end
-
+                if Debounce then return end
                 self.IsOpen = Bool
                 Debounce = true
-
                 Items["ColorpickerWindow"].Instance.Parent = Bool and Library.Holder.Instance or Library.UnusedHolder.Instance
                 Items["ColorpickerWindow"].Instance.Visible = Bool
-
                 if self.IsOpen then
                     Items["ColorpickerWindow"].Instance.Position = UDim2New(0, Items["ColorpickerButton"].Instance.AbsolutePosition.X, 0, Items["ColorpickerButton"].Instance.AbsolutePosition.Y + 25)
-
                     for Index, Value in Library.OpenFrames do
                         if Value ~= self then
                             Value:SetOpen(false)
@@ -2190,46 +2187,30 @@ local Library do
 
                     Library.OpenFrames[self] = self
                 else
-                    if Library.OpenFrames[self] then
-                        Library.OpenFrames[self] = nil
-                    end
+                    if Library.OpenFrames[self] then Library.OpenFrames[self] = nil end
                 end
 
                 local Descendants = Items["ColorpickerWindow"].Instance:GetDescendants()
                 TableInsert(Descendants, Items["ColorpickerWindow"].Instance)
-
                 local NewTween
-
                 for Index, Value in Descendants do
                     local TransparencyProperty = Tween:GetProperty(Value)
-
-                    if not TransparencyProperty then
-                        continue
-                    end
-
-                    if not StringFind(Value.ClassName, "UI") then
-                        Value.ZIndex = Bool and 100003 or 0
-                    end
-
+                    if not TransparencyProperty then continue end
+                    if not StringFind(Value.ClassName, "UI") then Value.ZIndex = Bool and 100003 or 0 end
                     if type(TransparencyProperty) == "table" then
-                        for _, Property in TransparencyProperty do
-                            NewTween = Tween:FadeItem(Value, Property, Bool, Library.FadeSpeed)
-                        end
+                        for _, Property in TransparencyProperty do NewTween = Tween:FadeItem(Value, Property, Bool, Library.FadeSpeed) end
                     else
                         NewTween = Tween:FadeItem(Value, TransparencyProperty, Bool, Library.FadeSpeed)
                     end
                 end
 
-                Library:Connect(NewTween.Tween.Completed, function()
-                    Debounce = false
-                end)
+                Library:Connect(NewTween.Tween.Completed, function() Debounce = false end)
             end
 
             function Colorpicker:Update(IsFromAlpha, UpdateSyncc)
                 local Hue, Saturation, Value = self.Hue, self.Saturation, self.Value
                 self.Color = FromHSV(Hue, Saturation, Value)
                 self.HexValue = Colorpicker.Color:ToHex()
-
                 Library.Flags[self.Flag] = {
                     Color = self.HexValue,
                     Alpha = self.Alpha
@@ -2237,16 +2218,9 @@ local Library do
 
                 Items["ColorpickerButton"]:Tween(nil, {BackgroundColor3 = self.Color})
                 Items["Palette"]:Tween(nil, {BackgroundColor3 = FromHSV(Hue, 1, 1)})
-
                 UpdateSync(UpdateSyncc)
-
-                if not IsFromAlpha then
-                    Items["Alpha"]:Tween(nil, {BackgroundColor3 = self.Color})
-                end
-
-                if Data.Callback then
-                    Library:SafeCall(Data.Callback, self.Color, self.Alpha)
-                end
+                if not IsFromAlpha then Items["Alpha"]:Tween(nil, {BackgroundColor3 = self.Color}) end
+                if Data.Callback then Library:SafeCall(Data.Callback, self.Color, self.Alpha) end
             end
 
             function Colorpicker:SlidePalette(Input)
