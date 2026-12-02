@@ -993,9 +993,12 @@ local Library do
                 Sliding = false
             }
 
+            local TargetParent = Data.Parent
+            if type(TargetParent) == "table" and TargetParent.Instance then TargetParent = TargetParent.Instance end
+            if typeof(TargetParent) ~= "Instance" then TargetParent = Library.Holder.Instance end
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
-                    typeof(Data.Parent) == "Instance" and Data.Parent or Data.Parent.Instance,
+                    Parent = TargetParent,
                     Name = "\0",
                     BackgroundTransparency = 1,
                     BorderColor3 = FromRGB(0, 0, 0),
@@ -4607,9 +4610,11 @@ local Library do
                 Suffix = Data.Suffix or Data.suffix or "",
             }
 
+            local Content = Slider.Section.Items["Content"]
+            if type(Content) == "table" and Content.Instance then Content = Content.Instance end
             local NewSlider = Components:Slider({
                 Name = Slider.Name,
-                Parent = Slider.Section.Items["Content"],
+                Parent = Content, -- Guaranteed to be an Instance now
                 Flag = Slider.Flag,
                 Default = Slider.Default,
                 Min = Slider.Min,
@@ -4641,7 +4646,7 @@ local Library do
                 MaxSize = Data.MaxSize or Data.maxsize or 145,
             }
 
-            local NewDropdown, Items = Components:Dropdown({
+            local NewDropdown = Components:Dropdown({
                 Name = Dropdown.Name,
                 Parent = Dropdown.Section.Items["Content"],
                 Flag = Dropdown.Flag,
