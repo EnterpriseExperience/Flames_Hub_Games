@@ -4609,7 +4609,7 @@ local Library do
 
             local NewSlider = Components:Slider({
                 Name = Slider.Name,
-                Parent = Slider.Section.Items["Content"].Instance,
+                Parent = Slider.Section.Items["Content"],
                 Flag = Slider.Flag,
                 Default = Slider.Default,
                 Min = Slider.Min,
