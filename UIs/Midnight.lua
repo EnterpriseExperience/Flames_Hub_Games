@@ -1135,37 +1135,29 @@ local Library do
             end
 
             function Slider:SetVisibility(Bool) Items["Slider"].Instance.Visible = Bool end
-            local InputChanged
             Items["RealSlider"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                     Slider.Sliding = true
-                    local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
-                    local AbsSize = Items["RealSlider"].Instance.AbsoluteSize.X
-                    local SizeX = (Input.Position.X - AbsX) / AbsSize
-                    local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
-                    Slider:Set(Value)
-                    if InputChanged then InputChanged:Disconnect() end
-                    InputChanged = Input.Changed:Connect(function()
-                        if Input.UserInputState == Enum.UserInputState.End then
-                            Slider.Sliding = false
-                            if InputChanged then
-                                InputChanged:Disconnect()
-                                InputChanged = nil
-                            end
-                        end
-                    end)
                 end
             end)
 
             Library:Connect(UserInputService.InputChanged, function(Input)
-                if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
-                    if Slider.Sliding then
+                if Slider.Sliding then
+                    if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
                         local AbsX = Items["RealSlider"].Instance.AbsolutePosition.X
                         local AbsSize = Items["RealSlider"].Instance.AbsoluteSize.X
-                        local SizeX = (Input.Position.X - AbsX) / AbsSize
-                        local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
-                        Slider:Set(Value)
+                        if AbsSize > 0 then
+                            local SizeX = math.clamp((Input.Position.X - AbsX) / AbsSize, 0, 1)
+                            local Value = ((Data.Max - Data.Min) * SizeX) + Data.Min
+                            Slider:Set(Value)
+                        end
                     end
+                end
+            end)
+
+            Library:Connect(UserInputService.InputEnded, function(Input)
+                if Slider.Sliding and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch) then
+                    Slider.Sliding = false
                 end
             end)
 
