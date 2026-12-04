@@ -2348,7 +2348,7 @@ Callback = function(value)
 end,})
 
 MainSection:Toggle({
-Name = "Mod FirRate",
+Name = "Mod FireRate",
 Flag = "ModFirRate_Toggle_UI",
 Default = false,
 Callback = function(value)
