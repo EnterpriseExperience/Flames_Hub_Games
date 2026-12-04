@@ -2556,13 +2556,6 @@ LPEffectsSection:Toggle({
     Callback = function(value) g.toggle_jump_rocks(value) end,
 })
 
-LPEffectsSection:Toggle({
-    Name = "Blue Muzzle Fire",
-    Flag = "BlueMuzzle",
-    Default = false,
-    Callback = function(value) g.muzzle_fire_set(value) end,
-})
-
 local muzzle_toggle = LPEffectsSection:Toggle({
     Name = "Blue Muzzle Fire",
     Flag = "BlueMuzzle",
