@@ -238,10 +238,100 @@ local Library do
             ["Accent"] = FromRGB(60, 220, 180),
             ["Image"] = FromRGB(255, 255, 255),
             ["Gradient"] = FromRGB(200, 225, 215)
+        },
+        ["Halloween"] = {
+            ["Background"] = FromRGB(14, 10, 6),
+            ["Inline"] = FromRGB(26, 16, 8),
+            ["Text"] = FromRGB(255, 235, 210),
+            ["Element"] = FromRGB(38, 22, 10),
+            ["Accent"] = FromRGB(255, 130, 20),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(220, 190, 150)
+        },
+        ["Winter"] = {
+            ["Background"] = FromRGB(12, 16, 20),
+            ["Inline"] = FromRGB(20, 28, 34),
+            ["Text"] = FromRGB(240, 248, 255),
+            ["Element"] = FromRGB(28, 38, 46),
+            ["Accent"] = FromRGB(140, 210, 255),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(210, 230, 240)
+        },
+        ["Cherry Blossom"] = {
+            ["Background"] = FromRGB(20, 14, 16),
+            ["Inline"] = FromRGB(34, 22, 26),
+            ["Text"] = FromRGB(255, 240, 244),
+            ["Element"] = FromRGB(46, 30, 36),
+            ["Accent"] = FromRGB(255, 160, 190),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(230, 205, 212)
+        },
+        ["Deep Space"] = {
+            ["Background"] = FromRGB(6, 6, 12),
+            ["Inline"] = FromRGB(12, 12, 22),
+            ["Text"] = FromRGB(225, 225, 245),
+            ["Element"] = FromRGB(18, 18, 32),
+            ["Accent"] = FromRGB(130, 90, 255),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(180, 180, 215)
+        },
+        ["Desert"] = {
+            ["Background"] = FromRGB(22, 18, 12),
+            ["Inline"] = FromRGB(38, 30, 20),
+            ["Text"] = FromRGB(255, 248, 232),
+            ["Element"] = FromRGB(52, 42, 28),
+            ["Accent"] = FromRGB(220, 160, 70),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(225, 205, 175)
+        },
+        ["Toxic"] = {
+            ["Background"] = FromRGB(10, 14, 8),
+            ["Inline"] = FromRGB(18, 26, 12),
+            ["Text"] = FromRGB(235, 250, 210),
+            ["Element"] = FromRGB(26, 38, 16),
+            ["Accent"] = FromRGB(170, 255, 40),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(195, 225, 155)
+        },
+        ["Coffee"] = {
+            ["Background"] = FromRGB(18, 14, 11),
+            ["Inline"] = FromRGB(32, 24, 18),
+            ["Text"] = FromRGB(245, 235, 225),
+            ["Element"] = FromRGB(44, 33, 24),
+            ["Accent"] = FromRGB(185, 120, 70),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(215, 195, 175)
+        },
+        ["Ice"] = {
+            ["Background"] = FromRGB(14, 20, 24),
+            ["Inline"] = FromRGB(22, 32, 38),
+            ["Text"] = FromRGB(235, 248, 255),
+            ["Element"] = FromRGB(30, 44, 50),
+            ["Accent"] = FromRGB(100, 220, 255),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(200, 230, 240)
+        },
+        ["Blood Moon"] = {
+            ["Background"] = FromRGB(14, 6, 6),
+            ["Inline"] = FromRGB(26, 10, 10),
+            ["Text"] = FromRGB(255, 225, 225),
+            ["Element"] = FromRGB(36, 14, 14),
+            ["Accent"] = FromRGB(200, 20, 20),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(215, 170, 170)
+        },
+        ["Lavender"] = {
+            ["Background"] = FromRGB(18, 16, 22),
+            ["Inline"] = FromRGB(30, 26, 38),
+            ["Text"] = FromRGB(245, 240, 250),
+            ["Element"] = FromRGB(42, 36, 52),
+            ["Accent"] = FromRGB(180, 150, 230),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(220, 210, 235)
         }
     }
 
-    Library.Theme = TableClone(Themes["Default"])
+    Library.Theme = TableClone(Themes["Winter"])
     local Keys = {
         ["Unknown"]           = "Unknown",
         ["Backspace"]         = "Back",
