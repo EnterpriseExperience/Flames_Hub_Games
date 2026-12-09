@@ -1410,7 +1410,7 @@ end)
 local Main_Color_Label = UISection:Label("Main UI Color")
 Main_Color_Label:Colorpicker({
 Flag = "MainUIColor",
-Default = Color3.fromRGB(15, 168, 7),
+Default = Color3.fromRGB(30, 30, 30),
 Callback = function(Color)
 	Window:SetMainColor(Color)
 end,})
