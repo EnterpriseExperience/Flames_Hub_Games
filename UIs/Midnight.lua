@@ -3396,11 +3396,9 @@ local Library do
             end
 
             local SearchStepped
-
             Items["Input"]:Connect("Focused", function()
                 Items["SearchIcon"]:ChangeItemTheme({ImageColor3 = "Accent"})
                 Items["SearchIcon"]:Tween(nil, {ImageColor3 = Library.Theme.Accent, ImageTransparency = 0})
-
                 SearchStepped = RunService.RenderStepped:Connect(function()
                     for Index, Value in Dropdown.Options do
                         if Items["Input"].Instance.Text ~= "" then
