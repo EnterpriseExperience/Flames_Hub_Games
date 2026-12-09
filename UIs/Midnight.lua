@@ -878,12 +878,13 @@ local Library do
 
     Library.RemoveFromTheme = function(self, Item)
         Item = Item.Instance or Item
-
-        if not self.ThemeMap[Item] then
-            return
+        if not self.ThemeMap[Item] then return end
+        for Index, Value in self.ThemeItems do
+            if Value.Item == Item then
+                TableRemove(self.ThemeItems, Index)
+                break
+            end
         end
-
-        self.ThemeMap[Item].Properties = nil
         self.ThemeMap[Item] = nil
     end
 
@@ -897,6 +898,7 @@ local Library do
     Library.ChangeTheme = function(self, Theme, Color)
         self.Theme[Theme] = Color
         for _, Item in self.ThemeItems do
+            if not Item.Properties then continue end
             for Property, Value in Item.Properties do
                 if type(Value) == "string" and Value == Theme then
                     Item.Item[Property] = Color
