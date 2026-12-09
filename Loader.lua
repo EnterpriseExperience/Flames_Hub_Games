@@ -18,7 +18,7 @@ local parent_gui = get_hidden_gui and get_hidden_gui() or gethui and gethui() or
 local ClipboardF = setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set) or blank_F
 local Place_ID = game.PlaceId
 local Job_ID = game.JobId
-local Raw_Version = "V2.5.3"
+local Raw_Version = "V2.5.4"
 local Script_Version = tostring(Raw_Version).."-FlamesHub"
 if getgenv().Flames_Hub_Base_Loader_Currently_Shown then return end
 getgenv().Flames_Hub_Base_Loader_Currently_Shown = true
@@ -39,9 +39,7 @@ local function wait_for_datamodel(inst)
     local start_time = os.clock()
     local timeout = Players.RespawnTime + 0.75
     while os.clock() - start_time < timeout do
-        local ok, result = pcall(function()
-            return inst.Parent and inst:IsDescendantOf(workspace) and inst:IsDescendantOf(game)
-        end)
+        local ok, result = pcall(function() return inst.Parent and inst:IsDescendantOf(workspace) and inst:IsDescendantOf(game) end)
         if ok and result then return true end
         hb()
     end
@@ -934,11 +932,6 @@ function Destroy_UI()
 	getgenv().Flames_Hub_Base_Loader_Currently_Shown = false
 	pcall(function() Midnight:Unload() end)
 	pcall(function() Window:Destroy() end)
-	for _, v in ipairs(parent_gui:GetChildren()) do
-		if v:IsA("ScreenGui") and (v.Name == "" or v.Name == " ") then
-			pcall(function() v:Destroy() end)
-		end
-	end
 end
 
 ExtrasSection:Button():Add("Infinite Premium", function()
@@ -1400,11 +1393,6 @@ UISection:Button():Add("Destroy UI", function()
 	getgenv().Flames_Hub_Base_Loader_Currently_Shown = false
 	pcall(function() Midnight:Unload() end)
 	pcall(function() Window:Destroy() end)
-	for _, v in ipairs(parent_gui:GetChildren()) do
-		if v:IsA("ScreenGui") and (v.Name == "" or v.Name == " ") then
-			pcall(function() v:Destroy() end)
-		end
-	end
 end)
 
 local Main_Color_Label = UISection:Label("Main UI Color")
