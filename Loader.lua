@@ -1,5 +1,5 @@
 if not game:IsLoaded() then game.Loaded:Wait() end
-local LIB_URL = "https://raw.githubusercontent.com/Xyraniz/VaultUI/main/Libraries/Midnight/source.lua"
+local LIB_URL = "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Midnight.lua?ref_type=heads"
 local blank_F = function(...) return ... end
 local cloneref = typeof(cloneref) == "function" and cloneref or function(instance) return instance end
 local Players = cloneref and cloneref(game:GetService("Players")) or game:GetService("Players")
@@ -18,7 +18,7 @@ local parent_gui = get_hidden_gui and get_hidden_gui() or gethui and gethui() or
 local ClipboardF = setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set) or blank_F
 local Place_ID = game.PlaceId
 local Job_ID = game.JobId
-local Raw_Version = "V2.4.8"
+local Raw_Version = "V2.5.3"
 local Script_Version = tostring(Raw_Version).."-FlamesHub"
 if getgenv().Flames_Hub_Base_Loader_Currently_Shown then return end
 getgenv().Flames_Hub_Base_Loader_Currently_Shown = true
@@ -1406,3 +1406,35 @@ UISection:Button():Add("Destroy UI", function()
 		end
 	end
 end)
+
+local Main_Color_Label = UISection:Label("Main UI Color")
+Main_Color_Label:Colorpicker({
+Flag = "MainUIColor",
+Default = Color3.fromRGB(15, 168, 7),
+Callback = function(Color)
+	Window:SetMainColor(Color)
+end,})
+
+UISection:Label("Menu Keybind"):Keybind({
+Flag = "MenuKeybindUI",
+Default = Enum.KeyCode.RightShift,
+Mode = "Toggle",
+Callback = function()
+	Midnight:SetMenuKeybind(Midnight.Flags["MenuKeybindUI"].Key)
+end,})
+
+local Theme_Names = {}
+for Name in Midnight.Themes do table.insert(Theme_Names, Name) end
+table.sort(Theme_Names)
+UISection:Dropdown({
+Name = "Theme",
+Flag = "ThemeDropdownUI",
+Items = Theme_Names,
+Default = "Default",
+Callback = function(Value)
+	local Theme = Midnight.Themes[Value]
+	if not Theme then return end
+	for Key, Color in Theme do
+		Midnight:ChangeTheme(Key, Color)
+	end
+end,})
