@@ -3712,6 +3712,27 @@ local Library do
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })
 
+                Items["Pages"] = Instances:Create("ScrollingFrame", {
+                    Parent = Items["MainFrame"].Instance,
+                    Name = "\0",
+                    Active = true,
+                    BackgroundTransparency = 1,
+                    Position = UDim2New(0, 8, 0, 48),
+                    ZIndex = 2,
+                    BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(0, 185, 1, -56),
+                    BorderSizePixel = 0,
+                    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                    CanvasSize = UDim2New(0, 0, 0, 0),
+                    ScrollBarThickness = 2,
+                    ScrollBarImageColor3 = FromRGB(0, 178, 255),
+                    MidImage = "rbxassetid://123813291349824",
+                    BottomImage = "rbxassetid://123813291349824",
+                    TopImage = "rbxassetid://123813291349824",
+                    BackgroundColor3 = FromRGB(255, 255, 255)
+                })
+
+                Items["Pages"]:AddToTheme({ScrollBarImageColor3 = "Accent"})
                 Instances:Create("UIListLayout", {
                     Parent = Items["Pages"].Instance,
                     Name = "\0",
