@@ -103,6 +103,141 @@ local Library do
             ["Accent"] = FromRGB(0, 255, 255),
             ["Image"] = FromRGB(255, 255, 255),
             ["Gradient"] = FromRGB(211, 211, 211)
+        },
+        ["Midnight Blue"] = {
+            ["Background"] = FromRGB(10, 14, 22),
+            ["Inline"] = FromRGB(18, 24, 36),
+            ["Text"] = FromRGB(235, 240, 255),
+            ["Element"] = FromRGB(28, 36, 52),
+            ["Accent"] = FromRGB(70, 130, 255),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(200, 210, 230)
+        },
+        ["Crimson"] = {
+            ["Background"] = FromRGB(18, 10, 12),
+            ["Inline"] = FromRGB(32, 18, 20),
+            ["Text"] = FromRGB(255, 240, 240),
+            ["Element"] = FromRGB(46, 26, 28),
+            ["Accent"] = FromRGB(220, 40, 60),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(220, 200, 200)
+        },
+        ["Forest"] = {
+            ["Background"] = FromRGB(12, 18, 14),
+            ["Inline"] = FromRGB(20, 30, 22),
+            ["Text"] = FromRGB(235, 245, 235),
+            ["Element"] = FromRGB(30, 44, 32),
+            ["Accent"] = FromRGB(80, 200, 110),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(205, 220, 205)
+        },
+        ["Sunset"] = {
+            ["Background"] = FromRGB(22, 14, 12),
+            ["Inline"] = FromRGB(38, 24, 20),
+            ["Text"] = FromRGB(255, 245, 235),
+            ["Element"] = FromRGB(52, 32, 26),
+            ["Accent"] = FromRGB(255, 130, 60),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(230, 205, 190)
+        },
+        ["Royal Purple"] = {
+            ["Background"] = FromRGB(16, 12, 22),
+            ["Inline"] = FromRGB(28, 20, 38),
+            ["Text"] = FromRGB(240, 235, 250),
+            ["Element"] = FromRGB(40, 30, 54),
+            ["Accent"] = FromRGB(160, 90, 230),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(215, 205, 230)
+        },
+        ["Mono"] = {
+            ["Background"] = FromRGB(12, 12, 12),
+            ["Inline"] = FromRGB(22, 22, 22),
+            ["Text"] = FromRGB(255, 255, 255),
+            ["Element"] = FromRGB(34, 34, 34),
+            ["Accent"] = FromRGB(220, 220, 220),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(200, 200, 200)
+        },
+        ["Light"] = {
+            ["Background"] = FromRGB(240, 240, 242),
+            ["Inline"] = FromRGB(224, 224, 228),
+            ["Text"] = FromRGB(20, 20, 24),
+            ["Element"] = FromRGB(210, 210, 215),
+            ["Accent"] = FromRGB(40, 110, 230),
+            ["Image"] = FromRGB(20, 20, 24),
+            ["Gradient"] = FromRGB(255, 255, 255)
+        },
+        ["Hacker"] = {
+            ["Background"] = FromRGB(6, 10, 6),
+            ["Inline"] = FromRGB(12, 20, 12),
+            ["Text"] = FromRGB(130, 255, 130),
+            ["Element"] = FromRGB(16, 28, 16),
+            ["Accent"] = FromRGB(0, 255, 90),
+            ["Image"] = FromRGB(130, 255, 130),
+            ["Gradient"] = FromRGB(60, 120, 60)
+        },
+        ["Gold"] = {
+            ["Background"] = FromRGB(20, 17, 10),
+            ["Inline"] = FromRGB(34, 28, 16),
+            ["Text"] = FromRGB(255, 250, 235),
+            ["Element"] = FromRGB(48, 40, 22),
+            ["Accent"] = FromRGB(230, 180, 60),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(225, 210, 175)
+        },
+        ["Ocean"] = {
+            ["Background"] = FromRGB(8, 16, 20),
+            ["Inline"] = FromRGB(14, 28, 34),
+            ["Text"] = FromRGB(230, 248, 250),
+            ["Element"] = FromRGB(20, 40, 48),
+            ["Accent"] = FromRGB(40, 190, 215),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(195, 220, 225)
+        },
+        ["Rose"] = {
+            ["Background"] = FromRGB(22, 14, 18),
+            ["Inline"] = FromRGB(38, 24, 30),
+            ["Text"] = FromRGB(255, 240, 245),
+            ["Element"] = FromRGB(52, 32, 40),
+            ["Accent"] = FromRGB(240, 110, 160),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(230, 205, 215)
+        },
+        ["Slate"] = {
+            ["Background"] = FromRGB(16, 18, 20),
+            ["Inline"] = FromRGB(26, 29, 32),
+            ["Text"] = FromRGB(235, 238, 240),
+            ["Element"] = FromRGB(38, 42, 46),
+            ["Accent"] = FromRGB(120, 150, 170),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(200, 210, 215)
+        },
+        ["Vaporwave"] = {
+            ["Background"] = FromRGB(20, 10, 28),
+            ["Inline"] = FromRGB(34, 18, 46),
+            ["Text"] = FromRGB(250, 235, 255),
+            ["Element"] = FromRGB(48, 26, 62),
+            ["Accent"] = FromRGB(255, 90, 210),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(225, 195, 235)
+        },
+        ["Autumn"] = {
+            ["Background"] = FromRGB(20, 14, 10),
+            ["Inline"] = FromRGB(36, 24, 16),
+            ["Text"] = FromRGB(255, 245, 235),
+            ["Element"] = FromRGB(50, 34, 22),
+            ["Accent"] = FromRGB(220, 120, 40),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(225, 200, 175)
+        },
+        ["Mint"] = {
+            ["Background"] = FromRGB(10, 18, 16),
+            ["Inline"] = FromRGB(18, 32, 28),
+            ["Text"] = FromRGB(235, 250, 245),
+            ["Element"] = FromRGB(26, 46, 40),
+            ["Accent"] = FromRGB(60, 220, 180),
+            ["Image"] = FromRGB(255, 255, 255),
+            ["Gradient"] = FromRGB(200, 225, 215)
         }
     }
 
@@ -241,6 +376,11 @@ local Library do
                 end
             end)
             return NewTween
+        end
+
+        function Library:SetMenuKeybind(Key)
+            if IsMobile then return end
+            self.MenuKeybind = tostring(Key)
         end
 
         Tween.Get = function(self)
@@ -662,18 +802,13 @@ local Library do
 
     Library.ChangeItemTheme = function(self, Item, Properties)
         Item = Item.Instance or Item
-
-        if not self.ThemeMap[Item] then
-            return
-        end
-
+        if not self.ThemeMap[Item] then return end
         self.ThemeMap[Item].Properties = Properties
         self.ThemeMap[Item] = self.ThemeMap[Item]
     end
 
     Library.ChangeTheme = function(self, Theme, Color)
         self.Theme[Theme] = Color
-
         for _, Item in self.ThemeItems do
             for Property, Value in Item.Properties do
                 if type(Value) == "string" and Value == Theme then
@@ -2540,10 +2675,7 @@ local Library do
                 KeyListItem:SetStatus(Keybind.IsToggled)
             end
 
-            function Keybind:Get()
-                return self.Toggled, self.Key, self.Mode
-            end
-
+            function Keybind:Get() return self.Toggled, self.Key, self.Mode end
             function Keybind:SetMode(Mode)
                 for Index, Value in Modes do
                     if Index == Mode then
@@ -3914,33 +4046,21 @@ local Library do
             function Window:SetBackgroundImage(Image) Items["BackgroundImage"].Instance.Image = Image end
             function Window:Minimize(Bool)
                 IsMinimized = Bool
-
                 if IsMinimized then
                     OldSize = Items["MainFrame"].Instance.AbsoluteSize
-
                     Items["MainFrame"]:Tween(nil, {Size = UDim2New(0, Items["Title"].Instance.TextBounds.X + 110, 0, 40)})
-
                     ResizeButton:Tween(nil, {ImageTransparency = 1})
                     ResizeButton.Instance.Interactable = false
-
                     Items["UserInfo"].Instance.Visible = false
                     Items["Content"].Instance.Visible = false
-
-                    for Index, Value in Window.Pages do
-                        Value:SetVisibility(false)
-                    end
+                    for Index, Value in Window.Pages do Value:SetVisibility(false) end
                 else
                     Items["MainFrame"]:Tween(nil, {Size = UDim2New(0, OldSize.X, 0, OldSize.Y)})
-
                     ResizeButton:Tween(nil, {ImageTransparency = 0})
                     ResizeButton.Instance.Interactable = true
-
                     Items["UserInfo"].Instance.Visible = true
                     Items["Content"].Instance.Visible = true
-
-                    for Index, Value in Window.Pages do
-                        Value:SetVisibility(true)
-                    end
+                    for Index, Value in Window.Pages do Value:SetVisibility(true) end
                 end
             end
 
@@ -3957,12 +4077,8 @@ local Library do
             local IsFullScreen = false
             Items["FullscreenButton"]:Connect("MouseButton1Down", function()
                 IsFullScreen = not IsFullScreen
-
                 if IsFullScreen then
-                    if IsMinimized then
-                        Window:Minimize(false)
-                    end
-
+                    if IsMinimized then Window:Minimize(false) end
                     Items["MainFrame"]:Tween(nil, {Size = UDim2New(1, 0, 1, 0)})
                     Items["MainFrame"]:Tween(nil, {Position = UDim2New(0, 0, 0, 0)})
                 else
@@ -3971,10 +4087,13 @@ local Library do
                 end
             end)
 
-            Items["CloseButton"]:Connect("MouseButton1Down", function()
-                Window:SetOpen(false)
-            end)
+            function Window:SetMainColor(Color)
+                Library:RemoveFromTheme(Items["MainFrame"])
+                Items["MainFrame"].Instance.BackgroundColor3 = Color
+                Items["MainFrame"]:Tween(nil, {BackgroundColor3 = Color})
+            end
 
+            Items["CloseButton"]:Connect("MouseButton1Down", function() Window:SetOpen(false) end)
             Window:SetOpen(true)
             return setmetatable(Window, self)
         end
