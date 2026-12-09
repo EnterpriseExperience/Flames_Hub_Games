@@ -1198,7 +1198,9 @@ local Library do
                     SubItems["NewButton"].Instance.BackgroundColor3 = Library.Theme.Accent
                     SubItems["NewButton"]:Tween(nil, {BackgroundColor3 = Library.Theme.Accent})
                     Library:SafeCall(Callback)
+                    if not Library then return end
                     task.wait(0.1)
+                    if not Library then return end
                     SubItems["NewButton"].Instance.BackgroundColor3 = Library.Theme.Element
                     SubItems["NewButton"]:Tween(nil, {BackgroundColor3 = Library.Theme.Element})
                 end
