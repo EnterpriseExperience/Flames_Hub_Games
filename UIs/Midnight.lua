@@ -333,6 +333,7 @@ local Library do
     }
 
     Library.Theme = TableClone(Themes["Winter"])
+    Library.Themes = Themes
     local Keys = {
         ["Unknown"]           = "Unknown",
         ["Backspace"]         = "Back",
@@ -467,11 +468,6 @@ local Library do
                 end
             end)
             return NewTween
-        end
-
-        function Library:SetMenuKeybind(Key)
-            if IsMobile then return end
-            self.MenuKeybind = tostring(Key)
         end
 
         Tween.Get = function(self)
@@ -850,19 +846,19 @@ local Library do
         return StringFormat("Flag%s%s", FlagNumber, HttpService:GenerateGUID(false))
     end
 
+    Library.SetMenuKeybind = function(self, Key)
+        if IsMobile then return end
+        self.MenuKeybind = tostring(Key)
+    end
+
     Library.LimitHeight = function(self, Item, MaxHeight)
         Item = Item.Instance
-
         local AbsoluteSize = Item.AbsoluteSize
-
-        if AbsoluteSize.Y >= MaxHeight then
-            Item.Size = UDim2New(0, AbsoluteSize.X, 0, MaxHeight)
-        end
+        if AbsoluteSize.Y >= MaxHeight then Item.Size = UDim2New(0, AbsoluteSize.X, 0, MaxHeight) end
     end
 
     Library.AddToTheme = function(self, Item, Properties)
         Item = Item.Instance or Item
-
         local ThemeData = {
             Item = Item,
             Properties = Properties,
@@ -4155,6 +4151,12 @@ local Library do
                 end
             end
 
+            function Window:SetMainColor(Color)
+                Library:RemoveFromTheme(Items["MainFrame"])
+                Items["MainFrame"].Instance.BackgroundColor3 = Color
+                Items["MainFrame"]:Tween(nil, {BackgroundColor3 = Color})
+            end
+
             Library:Connect(UserInputService.InputBegan, function(Input)
                 if tostring(Input.KeyCode) == Library.MenuKeybind or tostring(Input.UserInputType) == Library.MenuKeybind then
                     Window:SetOpen(not Window.IsOpen)
@@ -4177,12 +4179,6 @@ local Library do
                     Items["MainFrame"]:Tween(nil, {Position = UDim2New(0, Camera.ViewportSize.X / 3 - 100, 0, Camera.ViewportSize.Y / 3 - 100)})
                 end
             end)
-
-            function Window:SetMainColor(Color)
-                Library:RemoveFromTheme(Items["MainFrame"])
-                Items["MainFrame"].Instance.BackgroundColor3 = Color
-                Items["MainFrame"]:Tween(nil, {BackgroundColor3 = Color})
-            end
 
             Items["CloseButton"]:Connect("MouseButton1Down", function() Window:SetOpen(false) end)
             Window:SetOpen(true)
