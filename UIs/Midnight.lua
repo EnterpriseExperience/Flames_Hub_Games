@@ -9,6 +9,7 @@
 ]=]
 
 local Library do
+    -- [[ Services ]] --
     local Workspace = cloneref and cloneref(game:GetService("Workspace")) or game:GetService("Workspace")
     local UserInputService = cloneref and cloneref(game:GetService("UserInputService")) or game:GetService("UserInputService")
     local Players = cloneref and cloneref(game:GetService("Players")) or game:GetService("Players")
@@ -17,7 +18,7 @@ local Library do
     local CoreGui = cloneref and cloneref(game:GetService("CoreGui")) or game:GetService("CoreGui")
     local TweenService = cloneref and cloneref(game:GetService("TweenService")) or game:GetService("TweenService")
     local gethui = gethui or get_hidden_gui or function() return CoreGui end
-    -- Variables
+    -- [[ Variables ]] --
     local LocalPlayer = Players.LocalPlayer
     local Camera = Workspace.CurrentCamera
     local Mouse = LocalPlayer:GetMouse()
