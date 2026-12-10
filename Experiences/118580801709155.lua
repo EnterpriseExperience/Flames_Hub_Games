@@ -5514,8 +5514,47 @@ g.toggle_log_farm = function()
     if g.log_farm_running then g.stop_log_farm() else g.start_log_farm() end
 end
 
-local Atlas = loadstring(g.http_get("https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua?ref_type=heads", true))()
-local UI = Atlas.new({
+g.AtlasSources = {
+    "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua",
+    "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/UIs/Atlas.lua",
+    "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/refs/heads/main/UIs/Atlas.lua",
+}
+
+g.FetchAtlas = function(url)
+    local ok, body = pcall(g.http_get, url, true)
+    if not ok or type(body) ~= "string" or #body == 0 then return nil end
+    return body
+end
+
+g.AtlasSrc = nil
+for _, url in ipairs(g.AtlasSources) do
+    g.AtlasSrc = g.FetchAtlas(url)
+    if g.AtlasSrc then break end
+end
+
+if not g.AtlasSrc then
+    warn("Atlas: all sources failed")
+    return
+end
+
+g.AtlasChunk, g.AtlasLoadErr = loadstring(g.AtlasSrc)
+if not g.AtlasChunk then
+    warn("Atlas: compile failed — " .. tostring(g.AtlasLoadErr))
+    return
+end
+
+g.AtlasOk, g.Atlas = pcall(g.AtlasChunk)
+if not g.AtlasOk then
+    warn("Atlas: module errored — " .. tostring(g.Atlas))
+    return
+end
+
+if g.Atlas == nil then
+    warn("Atlas: module returned nil")
+    return
+end
+
+local UI = g.Atlas.new({
     Name = "Flames Hub | Carolina Leaners | "..tostring(g.Script_Version),
     ConfigFolder = "FlamesHub_Carolina_Leaners_Menu_Configuration",
     Color = Color3.fromRGB(162, 2, 255),
