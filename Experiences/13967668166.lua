@@ -1592,6 +1592,8 @@ local function get_head(player, time_out)
     return wait_for_child_safe(char, "Head", time_out)
 end
 wait(0.1)
+g.Humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid") or get_human(speaker)
+g.Character = speaker.Character or get_char(speaker)
 local Character = speaker.Character or get_char(speaker)
 local HumanoidRootPart = Character and Character:FindFirstChild("HumanoidRootPart") or get_root(speaker)
 local Head = Character and Character:FindFirstChild("HumanoidRootPart") or get_head(speaker)
@@ -12015,40 +12017,40 @@ g.disable_emoting = function()
         end
     end
 
-    if g.Humanoid and g.Humanoid.Sit then pcall(function() g.Humanoid:ChangeState(3) end) end
+    if Humanoid and Humanoid.Sit then pcall(function() Humanoid:ChangeState(3) end) end
     pcall(function() for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do v:Stop() end end)
-    if g.Humanoid and g.Humanoid.Parent and g.Humanoid:IsDescendantOf(game) then
-        pcall(function() g.Humanoid.WalkSpeed = 0 end)
+    if Humanoid and Humanoid.Parent and g.Humanoid:IsDescendantOf(game) then
+        pcall(function() Humanoid.WalkSpeed = 0 end)
         wait(0.3)
-        pcall(function() g.Humanoid:ChangeState(3) end)
+        pcall(function() Humanoid:ChangeState(3) end)
     end
     wait(1.2)
     if g.Is_Currently_Emoting then
         g.Is_Currently_Emoting = false
-        g.Humanoid.WalkSpeed = 16
+        Humanoid.WalkSpeed = 16
     else
-        g.Humanoid.WalkSpeed = 16
+        Humanoid.WalkSpeed = 16
     end
 end
 
 g.safe_emote = function(emote_id)
-    while not g.Humanoid or not g.Humanoid:IsDescendantOf(game) do task.wait(0.1) end
-    local animator = g.Humanoid:FindFirstChildOfClass("Animator")
+    local Humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid") or get_human(speaker)
+    if not Humanoid or not Humanoid:IsDescendantOf(game or Workspace) then return end
+    while not Humanoid or not Humanoid:IsDescendantOf(game) do task.wait(0.1) end
+    local animator = Humanoid:FindFirstChildOfClass("Animator")
     if not animator then
         animator = Instance.new("Animator")
-        animator.Parent = g.Humanoid
+        animator.Parent = Humanoid
     end
 
     local resolved_track
     local connection
-    connection = g.Humanoid.AnimationPlayed:Connect(function(track) resolved_track = track end)
+    connection = Humanoid.AnimationPlayed:Connect(function(track) resolved_track = track end)
     task.wait()
     connection:Disconnect()
     if typeof(resolved_track) ~= "Instance" or not resolved_track:IsA("AnimationTrack") then
-        if g.notify then
-            if g.disable_emoting_script then
-                pcall(function() g.disable_emoting_from_broken_animation() end)
-            end
+        if g.notify and typeof(g.notify) == "function" then
+            if g.disable_emoting_script then pcall(function() g.disable_emoting_from_broken_animation() end) end
             g.notify("Error", "Could not resolve Emote animation, try again.", 3)
             return 
         else
@@ -12057,15 +12059,15 @@ g.safe_emote = function(emote_id)
         end
     end
 
-    local animObject = resolved_track.Animation
-    if not animObject or not animObject.AnimationId then
+    local AnimObject = resolved_track.Animation
+    if not AnimObject or not AnimObject.AnimationId then
         resolved_track:Stop()
         return
     end
 
-    local internal_id = animObject.AnimationId
+    local internal_id = AnimObject.AnimationId
     resolved_track:Stop()
-    for _, v in ipairs(g.Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
+    for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
     local new_anim = Instance.new("Animation")
     new_anim.AnimationId = internal_id
     local new_track = animator:LoadAnimation(new_anim)
@@ -12081,8 +12083,9 @@ g.safe_emote = function(emote_id)
 end
 
 g.playemote = function(emote_id)
+    local Humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid") or get_human(speaker)
     if g.Is_Currently_Emoting then
-        for _, v in ipairs(g.Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
+        for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
         g.Is_Currently_Emoting = false
     end
 
@@ -12090,8 +12093,11 @@ g.playemote = function(emote_id)
 end
 
 g.do_emote = function(input)
-    if not g.Humanoid or not g.Humanoid.Parent then
-        if g.notify then
+    local char = speaker.Character or get_char(speaker)
+    if not char or not char:IsDescendantOf(game or Workspace) then return end
+    local humanoid = char and char:FindFirstChildOfClass("Humanoid") or get_human(speaker)
+    if not humanoid or not humanoid.Parent or not humanoid:IsDescendantOf(game or Workspace) then
+        if g.notify and typeof(g.notify) == "function" then
             g.notify("Error", "Humanoid missing, reset and try again!", 3)
             return 
         else
@@ -12103,7 +12109,7 @@ g.do_emote = function(input)
     key = g.Aliases[key] or key
     local list = g.Emotes[key]
     if not list then
-        if g.notify then
+        if g.notify and typeof(g.notify) == "function" then
             g.notify("Error", "Unknown emote: "..tostring(key), 3)
             return 
         else
@@ -19289,7 +19295,7 @@ g.set_orbit_speed = g.set_orbit_speed or function(new_speed)
     end
 end
 
-g.stop_orbit = g.stop_orbit or function()
+g.stop_orbit = function()
     if not g.Is_Orbiting then g.notify("Warning", "You're not orbiting anyone.", 3); return end
     for _, conn in pairs(g.OrbitConnections) do if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end end
     table.clear(g.OrbitConnections)
@@ -19297,7 +19303,7 @@ g.stop_orbit = g.stop_orbit or function()
     g.notify("Success", "Stopped orbiting Player.", 3)
 end
 
-g.start_orbit_plr = g.start_orbit_plr or function(target, speed, distance)
+g.start_orbit_plr = function(target, speed, distance)
     if g.Is_Orbiting then g.notify("Warning", "Already orbiting someone!", 3); return end
     if not target or not target.Character then g.notify("Error", "Target invalid or they're missing their Character.", 5); return end
     local target_char = target.Character or get_char(target)
@@ -24204,7 +24210,7 @@ g.Home_Page = g.UI:CreatePage("Main")
 g.Home_Section = g.Home_Page:CreateSection("Main")
 g.LocalPlayer_Section = g.Home_Page:CreateSection("LocalPlayer")
 g.Vehicle_Section = g.Home_Page:CreateSection("Vehicle")
-g.Players_Section = g.Home_Page:CreateSection("Players")
+Players_Section = g.Home_Page:CreateSection("Players")
 g.priv_server_is_in = g.is_in_private_server()
 g.PrivServer_Section = nil
 if g.priv_server_is_in == true then
@@ -24267,7 +24273,7 @@ Callback = function(state)
     g.Anti_Tent_Spawning(state)
 end}, "Anti_Tent_Spawning_Toggled_UI")
 
-g.create_ui_element("Toggle", g.Players_Section, {
+g.create_ui_element("Toggle", Players_Section, {
 Name = "Anti Invisible Players",
 Default = g.Anti_Invisible_Players_Currently_Active or false,
 Flag = "No_Player_Invisible_Toggle_UI",
@@ -24446,7 +24452,7 @@ Callback = function(split)
     if not matched then g.notify("Error", tostring(input) .. " did not match any existing Vehicles.", 15) end
 end}, "Spawn_Vehicle_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Teleport To Player",
 PlaceholderText = "user or display...",
 Flag = "Teleport_Player_Input_UI",
@@ -24469,7 +24475,7 @@ Callback = function(text)
     g.notify("Success", "Teleported to "..Target.Name, 3)
 end}, "Teleport_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "View Player",
 PlaceholderText = "Username or displayname...",
 Flag = "View_Player_Input_UI",
@@ -24485,7 +24491,7 @@ Callback = function(split)
     workspace.CurrentCamera.CameraSubject = target_human or target_char or Character
 end}, "View_Player_Input_UI")
 
-g.create_ui_element("Button", g.Players_Section, {
+g.create_ui_element("Button", Players_Section, {
 Name = "Unview Player",
 Callback = function()
     if not g.Viewing_A_Player then g.notify("Error", "You're not viewing anyone.", 3); return end
@@ -24732,7 +24738,7 @@ Callback = function(state)
     g.vehicle_esp_toggle(state)
 end}, "Vehicle_ESP_Toggle_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Orbit Player (FE)",
 PlaceholderText = "User or Display...",
 Flag = "Orbit_Player_Input_UI",
@@ -24745,7 +24751,13 @@ Callback = function(split)
     g.start_orbit_plr(Target, speed, distance)
 end}, "Orbit_Player_Input_UI")
 
-g.create_ui_element("Slider", g.Players_Section, {
+g.create_ui_element("Button", Players_Section, {
+Name = "Unorbit Player (FE)",
+Callback = function()
+    g.stop_orbit()
+end,})
+
+g.create_ui_element("Slider", Players_Section, {
 Name = "Orbit Speed",
 Min = 1,
 Max = 75,
@@ -24758,7 +24770,7 @@ Callback = function(val)
     end
 end}, "Orbit_Speed_Slider_UI")
 
-g.create_ui_element("Slider", g.Players_Section, {
+g.create_ui_element("Slider", Players_Section, {
 Name = "Orbit Distance",
 Min = 1,
 Max = 75,
@@ -24768,7 +24780,7 @@ Callback = function(val)
     g.Orbit_Distance_Value = val
 end}, "Orbit_Distance_Slider_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Annoy Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Annoy_Player_Input_UI",
@@ -24842,7 +24854,7 @@ Callback = function(split)
     g.Currently_Running_Annoy_Loop = Annoy_Thread
 end}, "Annoy_Player_Input_UI")
 
-g.create_ui_element("Button", g.Players_Section, {
+g.create_ui_element("Button", Players_Section, {
 Name = "UnAnnoy Player",
 Callback = function() 
     if not g.annoy_active then g.notify("Warning", "Annoy Player is not running.", 5); return end
@@ -24852,7 +24864,7 @@ Callback = function()
     g.notify("Success", "Annoy loop disabled.", 5)
 end,})
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Loop Fling Player",
 PlaceholderText = "Username or displayname...",
 Flag = "Loop_Fling_Input_UI",
@@ -24864,7 +24876,7 @@ Callback = function(split)
     end
 end}, "Loop_Fling_Input_UI")
 
-g.create_ui_element("Button", g.Players_Section, {
+g.create_ui_element("Button", Players_Section, {
 Name = "UnLoopfling Player",
 Callback = function()
     g.stop_loopfling()
@@ -24876,7 +24888,7 @@ Callback = function()
     g.tools_menu_for_life_together_flames_hub()
 end,})
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Bring Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Bring_Player_Input_UI",
@@ -24913,7 +24925,7 @@ Callback = function(split)
     end
 end}, "Bring_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Kill Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Kill_Player_Input_UI",
@@ -24950,7 +24962,7 @@ Callback = function(split)
     end
 end}, "Kill_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Void Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Void_Player_Input_UI",
@@ -24987,7 +24999,7 @@ Callback = function(split)
     end
 end}, "Void_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Skydive Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Skydive_Player_Input_UI",
@@ -25024,7 +25036,7 @@ Callback = function(split)
     end
 end}, "Skydive_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Copy Avatar (FE)",
 Description = "Copies the target players entire avatar (FE).",
 PlaceholderText = "Username or displayname...",
@@ -25037,7 +25049,7 @@ Callback = function(split)
     g.copy_plr_avatar(Target)
 end}, "Copy_Avatar_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Copy Player Emote (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Copy_Emote_Input_UI",
@@ -25047,7 +25059,7 @@ Callback = function(split)
     g.copy_emote_plr(target_plr)
 end}, "Copy_Emote_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Check Premium",
 PlaceholderText = "Username or displayname...",
 Flag = "Check_Premium_Input_UI",
@@ -25633,7 +25645,7 @@ Callback = function(split)
     end
 end}, "Car_Turn_Angle_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Rainbow Car (Friend, FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Rainbow_Car_Friend_Input_UI",
@@ -25673,7 +25685,7 @@ Callback = function(split)
     g.notify("Success", "Rainbow car enabled for: " .. Player_To_RGB_Car.Name, 5)
 end}, "Rainbow_Car_Friend_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Stop Rainbow Car (Friend, FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Stop_Rainbow_Car_Friend_Input_UI",
@@ -25768,7 +25780,7 @@ Callback = function(split)
     end
 end}, "Unlock_Player_Home_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Friend Player",
 PlaceholderText = "Username or displayname...",
 Flag = "Friend_Player_Input_UI",
@@ -25778,7 +25790,7 @@ Callback = function(split)
     g.friend_user_async_function(target_friend_plr)
 end}, "Friend_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Unfriend Player",
 PlaceholderText = "Username or displayname...",
 Flag = "Unfriend_Player_Input_UI",
@@ -25970,7 +25982,7 @@ Callback = function(state)
     g.toggle_rgb_streetlights(state)
 end}, "RGB_Street_Lights_Toggle_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Admin Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Admin_Player_Input_UI",
@@ -25984,7 +25996,7 @@ Callback = function(split)
     g.notify("Success", "Added " .. tostring(Player.Name) .. " to the admin's table!", 3)
 end}, "Admin_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "UnAdmin Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Unadmin_Player_Input_UI",
@@ -26007,7 +26019,7 @@ Callback = function(split)
     end
 end}, "Unadmin_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Blacklist Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Blacklist_Player_Input_UI",
@@ -26029,7 +26041,7 @@ Callback = function(split)
     g.notify("Success", "Blacklisted: " .. tostring(Name), 5)
 end}, "Blacklist_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Unblacklist Player (FE)",
 PlaceholderText = "Username or displayname...",
 Flag = "Unblacklist_Player_Input_UI",
@@ -26047,7 +26059,7 @@ Callback = function(split)
     end
 end}, "Unblacklist_Player_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Rainbow Time (Friend, FE)",
 PlaceholderText = "Username number (e.g. PlayerName 1)...",
 Flag = "Rainbow_Time_Input_UI",
@@ -26063,7 +26075,7 @@ Callback = function(split)
     g.notify("Success", "Set rainbow delay for " .. Player.Name .. " to " .. new_delay, 5)
 end}, "Rainbow_Time_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Walk Fling Whitelist",
 PlaceholderText = "Username or displayname...",
 Flag = "Walk_Fling_Whitelist_Input_UI",
@@ -26073,7 +26085,7 @@ Callback = function(split)
     g.AddToWalkFlingWhitelist(plr)
 end}, "Walk_Fling_Whitelist_Input_UI")
 
-g.create_ui_element("Input", g.Players_Section, {
+g.create_ui_element("Input", Players_Section, {
 Name = "Walk Fling Unwhitelist",
 PlaceholderText = "Username or displayname...",
 Flag = "Walk_Fling_Unwhitelist_Input_UI",
@@ -26382,7 +26394,7 @@ Callback = function(color)
     g.change_vehicle_color(color, vehicle)
 end}, "Car_Color_Picker_UI")
 
-g.create_ui_element("Toggle", g.Players_Section, {
+g.create_ui_element("Toggle", Players_Section, {
 Name = "Player ESP",
 Default = g.Flames_Hub_Player_ESP_Core_Has_Been_Enabled or false,
 Flag = "Player_ESP_Toggle_UI",
@@ -26394,7 +26406,7 @@ Callback = function(state)
     end
 end}, "Player_ESP_Toggle_UI")
 
-g.create_ui_element("Toggle", g.Players_Section, {
+g.create_ui_element("Toggle", Players_Section, {
 Name = "Tracer ESP",
 Default = g.tracer_esp_currently_running_flag_Flames_Hub or false,
 Flag = "Tracer_ESP_Toggle_UI",
