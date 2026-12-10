@@ -13,7 +13,7 @@ end
 
 -- [[     INITIALIZATION (Roblox Environment)     ]] --
 local g = {}
-local Raw_Version = "V10.0.0"
+local Raw_Version = "V10.0.3"
 g.Script_Version = tostring(Raw_Version).."-LifeHub"
 local In_Studio = false
 -- [[ Really secure checking below. ]] --
@@ -11496,7 +11496,7 @@ g.anti_sit_func = function(toggle)
         if g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is already enabled!", 3); return end
         g.Not_Ever_Sitting = true
         g.notify("Success", "Anti-Sit is now enabled!", 3)
-        g.show_notification("Success:", "Anti-Sit is now enabled.", "Normal")
+        pcall(function() g.Phone.show_notification("Success:", "Anti-Sit is now enabled.", "Normal") end)
         local char = g.anti_sit_get_char()
         local hum = char and g.anti_sit_get_hum(char)
         if g.anti_sit_char_valid(char) and g.anti_sit_hum_valid(hum) then g.anti_sit_hook_hum(hum, char) end
@@ -11906,28 +11906,33 @@ local Emotes = {
 wait(0.1)
 g.Emotes = Emotes -- needs to dynamically update, I'm not sure why in the hell I wouldn't make it that way.
 g.safeemote = function(emote_id)
-    local hum = g.Humanoid or Character:FindFirstChildWhichIsA("Humanoid") or get_human(LocalPlayer)
-    if not hum or not hum.Parent then
-        if g.notify then
-            g.notify("Error", "Humanoid missing or invalid.", 3)
-            return 
-        else
-            return 
-        end
+    local Humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid") or get_human(speaker)
+    if not Humanoid or not Humanoid:IsDescendantOf(game or Workspace) then
+        if g.notify then g.notify("Error", "Humanoid missing or invalid.", 3) end
+        return
     end
 
     local tries = 0
-    while not hum:IsDescendantOf(game) and tries < 30 do task.wait(0.1); tries += 1 end
-    if not hum:IsDescendantOf(game) then
-        if g.notify then
-            g.notify("Error", "Humanoid not fully initialized in DataModel.", 3)
-            return 
-        else
-            return 
-        end
+    while not Humanoid:IsDescendantOf(game) and tries < 30 do task.wait(0.1); tries += 1 end
+    if not Humanoid:IsDescendantOf(game) then
+        if g.notify then g.notify("Error", "Humanoid not fully initialized in DataModel.", 3) end
+        return
     end
-    hum:PlayEmoteAndGetAnimTrackById(emote_id)
- end
+
+    for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do pcall(function() v:Stop() end) end
+    local played, track = Humanoid:PlayEmoteAndGetAnimTrackById(emote_id)
+    if not played or not track then
+        if g.notify then g.notify("Error", "Could not load Emote animation, try again.", 3) end
+        return
+    end
+
+    track.Priority = Enum.AnimationPriority.Movement
+    g.Is_Currently_Emoting = true
+    task.defer(function()
+        track.Stopped:Wait()
+        g.Is_Currently_Emoting = false
+    end)
+end
 
 g.Aliases = {
     ["orange justice"] = "orangejustice",
@@ -12089,7 +12094,7 @@ g.playemote = function(emote_id)
         g.Is_Currently_Emoting = false
     end
 
-    task.spawn(function() g.safe_emote(emote_id) end)
+    task.spawn(function() g.safeemote(emote_id) end)
 end
 
 g.do_emote = function(input)
@@ -13569,7 +13574,88 @@ if not isfile(g.config_path) then writefile(g.config_path, HttpService:JSONEncod
 g.fa_config = HttpService:JSONDecode(readfile(g.config_path))
 g.save_config = function() writefile(g.config_path, HttpService:JSONEncode(g.fa_config)) end
 if g.fa_config.Enrolled ~= "enabled" then return end
-g.ScreenGui = parent_gui:FindFirstChild("FlamesAdminGUI") or Instance.new("ScreenGui")
+
+g.fa_toggles = {"RainbowVehicle", "RainbowPhone", "AntiCarFling", "AntiFling", "AntiVoid", "NoClip", "NoSit", "AntiOutfitStealer", "JobSpammer", "FreePremium", "DisableNotifications"}
+
+g.get_viewport = function()
+    if not g.Camera then return nil end
+    return g.Camera.ViewportSize
+end
+
+g.update_frame_size = function()
+    local viewport = g.get_viewport()
+    if not viewport then return end
+    local desired_width = 300
+    local desired_height = 50 + (#g.fa_toggles * 40) + 10
+    local max_width_scale = Is_Mobile and 0.85 or 0.9
+    local max_height_scale = Is_Mobile and 0.75 or 0.85
+    local final_width = math.min(desired_width, viewport.X * max_width_scale)
+    local final_height = math.min(desired_height, viewport.Y * max_height_scale)
+    g.fa_Frame.Size = UDim2.new(0, final_width, 0, final_height)
+end
+
+g.handle_toggle = function(name, state)
+    if name == "RainbowVehicle" then
+        if state == "enabled" then RGB_Vehicle(true) else RGB_Vehicle(false) end
+    elseif name == "RainbowPhone" then
+        if state == "enabled" then g.RGB_Phone(true) else g.RGB_Phone(false) end
+    elseif name == "AntiCarFling" then
+        if state == "enabled" then g.anti_car_fling(true) else g.anti_car_fling(false) end
+    elseif name == "AntiFling" then
+        if g.Toggle_AntiFling_Boolean_Func then g.Toggle_AntiFling_Boolean_Func(state == "enabled") end
+    elseif name == "AntiVoid" then
+        if state == "enabled" then anti_void(true) else anti_void(false) end
+    elseif name == "NoClip" then
+        if g.Toggleable_Noclip then g.Toggleable_Noclip(state == "enabled") end
+    elseif name == "NoSit" then
+        if state == "enabled" then anti_sit_func(true) else anti_sit_func(false) end
+    elseif name == "AntiOutfitStealer" then
+        if state == "enabled" then g.anti_outfit_copier(true) else g.anti_outfit_copier(false) end
+    elseif name == "JobSpammer" then
+        if g.job_spammer then g.job_spammer(state == "enabled") end
+    elseif name == "FreePremium" then
+        if state == "enabled" then g.freepay_func(true) else g.freepay_func(false) end
+    elseif name == "DisableNotifications" then
+        if state == "enabled" then disable_notifications(true) else disable_notifications(false) end
+    end
+end
+
+g.Flames_Features = g.Flames_Features or {}
+(function()
+    for _, name in ipairs(g.fa_toggles) do
+        if g.fa_config[name] == "enabled" then g.handle_toggle(name, "enabled") end
+    end
+end)()
+
+local existing = parent_gui:FindFirstChild("FlamesAdminGUI")
+if existing and existing:FindFirstChild("FlamesConfigFrame") then
+    g.ScreenGui = existing
+    g.fa_Frame = existing.FlamesConfigFrame
+    g.fa_Toggle_List = g.fa_Frame:FindFirstChild("FlamesToggleList")
+    ;(function()
+        for _, t in ipairs(g.fa_Frame:FindFirstChild("FlamesConfigHeader"):GetChildren()) do end
+    end)()
+    if g.fa_Toggle_List then
+        (function()
+            for _, name in ipairs(g.fa_toggles) do
+                local btn = g.fa_Toggle_List:FindFirstChild("Toggle_" .. name)
+                if btn then
+                    btn.MouseButton1Click:Connect(function()
+                        g.fa_config[name] = (g.fa_config[name] == "enabled") and "disabled" or "enabled"
+                        btn.Text = name .. ": " .. (g.fa_config[name] == "enabled" and "ON" or "OFF")
+                        g.save_config()
+                        g.handle_toggle(name, g.fa_config[name])
+                    end)
+                end
+            end
+        end)()
+    end
+    g.update_frame_size()
+    if g.Camera then lib.connect("FlamesConfigGUI_ViewportResize", g.Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function() g.update_frame_size() end)) end
+    return
+end
+
+g.ScreenGui = Instance.new("ScreenGui")
 g.ScreenGui.Name = "FlamesAdminGUI"
 g.ScreenGui.Parent = parent_gui
 g.ScreenGui.Enabled = false
@@ -13577,6 +13663,7 @@ g.ScreenGui.ResetOnSpawn = false
 g.ScreenGui.IgnoreGuiInset = false
 
 g.fa_Frame = Instance.new("Frame")
+g.fa_Frame.Name = "FlamesConfigFrame"
 g.fa_Frame.AutomaticSize = Enum.AutomaticSize.None
 g.fa_Frame.AnchorPoint = Vector2.new(0.5, 0.5)
 g.fa_Frame.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -13588,6 +13675,7 @@ g.fa_Frame.Draggable = true
 Instance.new("UICorner", g.fa_Frame).CornerRadius = UDim.new(0, 12)
 
 g.fa_Header = Instance.new("Frame")
+g.fa_Header.Name = "FlamesConfigHeader"
 g.fa_Header.Size = UDim2.new(1, 0, 0, 45)
 g.fa_Header.Position = UDim2.new(0, 0, 0, 0)
 g.fa_Header.BackgroundTransparency = 1
@@ -13617,6 +13705,7 @@ Instance.new("UICorner", g.fa_Close).CornerRadius = UDim.new(0, 8)
 g.fa_Close.MouseButton1Click:Connect(function() g.ScreenGui.Enabled = false end)
 
 g.fa_Toggle_List = Instance.new("ScrollingFrame")
+g.fa_Toggle_List.Name = "FlamesToggleList"
 g.fa_Toggle_List.Size = UDim2.new(1, 0, 1, -45)
 g.fa_Toggle_List.Position = UDim2.new(0, 0, 0, 45)
 g.fa_Toggle_List.BackgroundTransparency = 1
@@ -13640,83 +13729,24 @@ g.fa_List_Padding.PaddingLeft = UDim.new(0, 10)
 g.fa_List_Padding.PaddingRight = UDim.new(0, 14)
 g.fa_List_Padding.Parent = g.fa_Toggle_List
 
-g.Flames_Features = g.Flames_Features or {}
-g.handle_toggle = function(name, state)
-    if name == "RainbowVehicle" then
-        if state == "enabled" then RGB_Vehicle(true) else RGB_Vehicle(false) end
-    elseif name == "RainbowPhone" then
-        if state == "enabled" then g.RGB_Phone(true) else g.RGB_Phone(false) end
-    elseif name == "AntiCarFling" then
-        if state == "enabled" then g.anti_car_fling(true) else g.anti_car_fling(false) end
-    elseif name == "AntiFling" then
-        if state == "enabled" then
-            if g.Toggle_AntiFling_Boolean_Func then g.Toggle_AntiFling_Boolean_Func(true) end
-        else
-            if g.Toggle_AntiFling_Boolean_Func then g.Toggle_AntiFling_Boolean_Func(false) end
-        end
-    elseif name == "AntiVoid" then
-        if state == "enabled" then anti_void(true) else anti_void(false) end
-    elseif name == "NoClip" then
-        if state == "enabled" then
-            if g.Toggleable_Noclip then g.Toggleable_Noclip(true) end
-        else
-            if g.Toggleable_Noclip then g.Toggleable_Noclip(false) end
-        end
-    elseif name == "NoSit" then
-        if state == "enabled" then anti_sit_func(true) else anti_sit_func(false) end
-    elseif name == "AntiOutfitStealer" then
-        if state == "enabled" then g.anti_outfit_copier(true) else g.anti_outfit_copier(false) end
-    elseif name == "JobSpammer" then
-        if state == "enabled" then
-            if g.job_spammer then g.job_spammer(true) end
-        else
-            if g.job_spammer then g.job_spammer(false) end
-        end
-    elseif name == "FreePremium" then
-        if state == "enabled" then g.freepay_func(true) else g.freepay_func(false) end
-    elseif name == "DisableNotifications" then
-        if state == "enabled" then disable_notifications(true) else disable_notifications(false) end
-    end
-end
-
 g.create_toggle = function(name, order)
-    if g.fa_config[name] == "enabled" then g.handle_toggle(name, "enabled") end
-    task.defer(function()
-        local Button = Instance.new("TextButton")
-        Button.Parent = g.fa_Toggle_List
-        Button.Size = UDim2.new(1, -20, 0, 35)
-        Button.LayoutOrder = order
-        Button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        Button.TextColor3 = Color3.fromRGB(0, 0, 0)
-        Button.Font = Enum.Font.GothamBold
-        Button.TextScaled = true
+    local Button = Instance.new("TextButton")
+    Button.Name = "Toggle_" .. name
+    Button.Parent = g.fa_Toggle_List
+    Button.Size = UDim2.new(1, -20, 0, 35)
+    Button.LayoutOrder = order
+    Button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Button.TextColor3 = Color3.fromRGB(0, 0, 0)
+    Button.Font = Enum.Font.GothamBold
+    Button.TextScaled = true
+    Button.Text = name .. ": " .. (g.fa_config[name] == "enabled" and "ON" or "OFF")
+    Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 8)
+    Button.MouseButton1Click:Connect(function()
+        g.fa_config[name] = (g.fa_config[name] == "enabled") and "disabled" or "enabled"
         Button.Text = name .. ": " .. (g.fa_config[name] == "enabled" and "ON" or "OFF")
-        Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 8)
-        Button.MouseButton1Click:Connect(function()
-            g.fa_config[name] = (g.fa_config[name] == "enabled") and "disabled" or "enabled"
-            Button.Text = name .. ": " .. (g.fa_config[name] == "enabled" and "ON" or "OFF")
-            g.save_config()
-            g.handle_toggle(name, g.fa_config[name])
-        end)
+        g.save_config()
+        g.handle_toggle(name, g.fa_config[name])
     end)
-end
-
-g.fa_toggles = {"RainbowVehicle", "RainbowPhone", "AntiCarFling", "AntiFling", "AntiVoid", "NoClip", "NoSit", "AntiOutfitStealer", "JobSpammer", "FreePremium", "DisableNotifications"}
-g.get_viewport = function()
-    if not g.Camera then return nil end
-    return g.Camera.ViewportSize
-end
-
-g.update_frame_size = function()
-    local viewport = g.get_viewport()
-    if not viewport then return end
-    local desired_width = 300
-    local desired_height = 50 + (#g.fa_toggles * 40) + 10
-    local max_width_scale = Is_Mobile and 0.85 or 0.9
-    local max_height_scale = Is_Mobile and 0.75 or 0.85
-    local final_width = math.min(desired_width, viewport.X * max_width_scale)
-    local final_height = math.min(desired_height, viewport.Y * max_height_scale)
-    g.fa_Frame.Size = UDim2.new(0, final_width, 0, final_height)
 end
 
 ;(function()
@@ -13724,7 +13754,6 @@ end
 end)()
 g.update_frame_size()
 if g.Camera then lib.connect("FlamesConfigGUI_ViewportResize", g.Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function() g.update_frame_size() end)) end
-
 g.get_script_text = g.get_script_text or function(name)
     local gh = g.github_urls[name] or {}
     local fb = g.fallback_urls[name] or {}
@@ -23086,233 +23115,6 @@ g.hum_vehicle_name = g.hum_vehicle_name or function(plr)
     if not inst then return nil end
     return inst.Name
 end
-
-g.anti_sit_uid = function() uid += 1; return uid end
-g.anti_sit_connect = function(name, conn) registry[name] = true; FlamesLibrary.connect(name, conn) end
-g.anti_sit_cleanup = function() for name in pairs(registry) do FlamesLibrary.disconnect(name) end; table.clear(registry); table.clear(g.seat_cache) end
-g.anti_sit_get_char = function() return Character or speaker.Character or (get_char and get_char(speaker)) end
-g.anti_sit_get_hum = function(char) return (char and char:FindFirstChildWhichIsA("Humanoid")) or g.Humanoid or (get_human and get_human(speaker)) or (g.Char and g.Char.get_hum and g.Char.get_hum()) end
-g.anti_sit_char_valid = function(char) return char ~= nil and char:FindFirstChild("HumanoidRootPart") ~= nil and char:IsDescendantOf(workspace) end
-g.anti_sit_hum_valid = function(hum) return hum ~= nil and hum.Parent ~= nil and hum:IsDescendantOf(game) end
-g.anti_sit_attr = function(hum)
-    if not hum then return nil end
-    local ok, res = pcall(function() return hum:GetAttribute(attr_name) end)
-    if ok and res ~= nil then return res end
-    return nil
-end
-
-g.anti_sit_hard_eject = function(char, hum)
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local folder = workspace:FindFirstChild("HumanoidVehicles")
-    if folder and hrp then
-        for _, group in folder:GetChildren() do
-            for _, model in group:GetChildren() do
-                if model:IsA("Model") and model:HasTag("HumanoidVehicle") then
-                    local occupant_val = model:FindFirstChild("occupant")
-                    local owner_val = model:FindFirstChild("owner")
-                    local ours = (occupant_val and occupant_val.Value == hum) or (owner_val and owner_val.Value == speaker)
-                    if ours then
-                        local touch_part = model:FindFirstChild("TouchPart", true)
-                        if touch_part then
-                            for _, weld in touch_part:GetChildren() do
-                                if weld:IsA("WeldConstraint") and (weld.Part0 == hrp or weld.Part1 == hrp) then pcall(function() weld:Destroy() end) end
-                            end
-                        end
-                        if occupant_val then pcall(function() occupant_val.Value = nil end) end
-                    end
-                end
-            end
-        end
-    end
-    if hrp and hrp.Parent then
-        for _, joint in hrp:GetChildren() do
-            if joint:IsA("JointInstance") or joint:IsA("WeldConstraint") then
-                local other = joint.Part0 == hrp and joint.Part1 or joint.Part0
-                if other and not other:IsDescendantOf(char) then pcall(function() joint:Destroy() end) end
-            end
-        end
-        pcall(function() hrp.CFrame = hrp.CFrame * CFrame.new(0, 4, -3) end)
-    end
-    pcall(function() hum:SetAttribute(attr_name, nil) end)
-    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-    if g.Send and typeof(g.Send) == "function" then pcall(g.Send, "stop_sitting") end
-end
-
-g.anti_sit_spam_stop = function(success)
-    FlamesLibrary.disconnect(keys.spam)
-    if success then
-        local took = os.clock() - spam.started
-        spam.exits += 1
-        spam.total += took
-        spam.fastest = math.min(spam.fastest, took)
-    end
-    spam.active = false
-    spam.cooldown_until = os.clock() + (success and 0 or cfg.retry_delay)
-end
-
-g.anti_sit_spam_start = function()
-    if spam.active or os.clock() < spam.cooldown_until then return end
-    spam.active = true
-    spam.started = os.clock()
-    spam.last_send = 0
-    spam.last_hard = 0
-    FlamesLibrary.connect(keys.spam, RunService.Heartbeat:Connect(function()
-        if not g.Not_Ever_Sitting then g.anti_sit_spam_stop(false); return end
-        local char = g.anti_sit_get_char()
-        local hum = char and g.anti_sit_get_hum(char)
-        if not g.anti_sit_char_valid(char) or not g.anti_sit_hum_valid(hum) then g.anti_sit_spam_stop(false); return end
-        if g.anti_sit_in_hv(hum) == nil then g.anti_sit_spam_stop(true); return end
-        local now = os.clock()
-        local elapsed = now - spam.started
-        if elapsed > cfg.timeout then g.anti_sit_spam_stop(false); return end
-        pcall(function()
-            hum.Jump = true
-            hum:ChangeState(Enum.HumanoidStateType.Jumping)
-        end)
-        if elapsed > cfg.phase_two then
-            pcall(function() hum.Sit = false end)
-            if now - spam.last_send > 0.15 then
-                spam.last_send = now
-                if g.Send and typeof(g.Send) == "function" then pcall(g.Send, "stop_sitting") end
-            end
-        end
-        if elapsed > cfg.phase_three and now - spam.last_hard > 0.4 then
-            spam.last_hard = now
-            g.anti_sit_hard_eject(char, hum)
-        end
-    end))
-end
-
-g.anti_sit_eject_seat = function(hum, seat)
-    local target = seat or hum.SeatPart
-    if target and target.Parent then
-        pcall(function() target:SetAttribute("Disabled", true) end)
-        task.delay(0.3, function() pcall(function() if target.Parent then target:SetAttribute("Disabled", false) end end) end)
-    end
-    pcall(function() hum.Sit = false end)
-    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-    if g.Send then pcall(g.Send, "stop_sitting") end
-    local char = hum.Parent
-    local hrp = char and char:IsDescendantOf(workspace) and char:FindFirstChild("HumanoidRootPart")
-    if hrp and hrp.Parent then pcall(function() hrp.CFrame = hrp.CFrame * CFrame.new(0, 3, -2) end) end
-end
-
-g.anti_sit_eject_any = function(char, hum)
-    if not g.anti_sit_char_valid(char) or not g.anti_sit_hum_valid(hum) then return end
-    if g.anti_sit_in_hv(hum) ~= nil then g.anti_sit_spam_start(); return end
-    local seat_part = hum.SeatPart
-    local is_sit = hum.Sit or (g.Char and g.Char.is_sitting and g.Char.is_sitting.get())
-    if is_sit or seat_part then g.anti_sit_eject_seat(hum, seat_part) end
-end
-
-g.anti_sit_disable_nearby = function(char)
-    local hrp = HumanoidRootPart or char and char:FindFirstChild("HumanoidRootPart") or get_root(speaker)
-    if not hrp or not hrp.Parent then return end
-    for seat in pairs(g.seat_cache) do
-        if seat.Parent and seat:GetAttribute("Disabled") ~= true and (seat.Position - hrp.Position).Magnitude < 8 then
-            pcall(function() seat:SetAttribute("Disabled", true) end)
-            task.delay(0.35, function() pcall(function() if seat.Parent then seat:SetAttribute("Disabled", false) end end) end)
-        end
-    end
-end
-
-g.anti_sit_hook_hum = function(hum, char)
-    g.anti_sit_connect(keys.hook .. "_attr", hum:GetAttributeChangedSignal(attr_name):Connect(function()
-        if g.Not_Ever_Sitting and g.anti_sit_attr(hum) ~= nil then g.anti_sit_eject_any(char, hum) end
-    end))
-    g.anti_sit_connect(keys.hook .. "_sit", hum:GetPropertyChangedSignal("Sit"):Connect(function()
-        if g.Not_Ever_Sitting and hum.Sit then g.anti_sit_eject_any(char, hum) end
-    end))
-    g.anti_sit_connect(keys.hook .. "_seatpart", hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
-        if not g.Not_Ever_Sitting or not hum.SeatPart then return end
-        task.defer(function() if g.Not_Ever_Sitting then g.anti_sit_eject_any(char, hum) end end)
-    end))
-end
-
-g.anti_sit_watch_seats = function()
-    table.clear(g.seat_cache)
-    for _, obj in workspace:GetDescendants() do if obj:IsA("Seat") or obj:IsA("VehicleSeat") then g.seat_cache[obj] = true end end
-    g.anti_sit_connect(keys.seat .. "_added", workspace.DescendantAdded:Connect(function(obj) if obj:IsA("Seat") or obj:IsA("VehicleSeat") then g.seat_cache[obj] = true end end))
-    g.anti_sit_connect(keys.seat .. "_removed", workspace.DescendantRemoving:Connect(function(obj) g.seat_cache[obj] = nil end))
-end
-
-g.anti_sit_bind_hv_model = function(model)
-    if not (model:IsA("Model") and model:HasTag("HumanoidVehicle")) then return end
-    task.spawn(function()
-        local occupant_val = model:WaitForChild("occupant", 5)
-        if not occupant_val or not occupant_val:IsA("ObjectValue") or not g.Not_Ever_Sitting then return end
-        g.anti_sit_connect(keys.hv .. "_occ_" .. g.anti_sit_uid(), occupant_val:GetPropertyChangedSignal("Value"):Connect(function()
-            if not g.Not_Ever_Sitting or occupant_val.Value == nil then return end
-            local char = g.anti_sit_get_char()
-            local hum = char and g.anti_sit_get_hum(char)
-            if occupant_val.Value == hum then g.anti_sit_spam_start() end
-        end))
-    end)
-end
-
-g.anti_sit_bind_hv_folder = function(folder)
-    if not folder:IsA("Folder") then return end
-    for _, model in folder:GetChildren() do g.anti_sit_bind_hv_model(model) end
-    g.anti_sit_connect(keys.hv .. "_child_" .. g.anti_sit_uid(), folder.ChildAdded:Connect(function(model)
-        if g.Not_Ever_Sitting then g.anti_sit_bind_hv_model(model) end
-    end))
-end
-
-g.anti_sit_watch_hv = function()
-    local root = workspace:FindFirstChild("HumanoidVehicles")
-    if not root then return end
-    for _, folder in root:GetChildren() do g.anti_sit_bind_hv_folder(folder) end
-    g.anti_sit_connect(keys.hv .. "_folders", root.ChildAdded:Connect(function(folder) if g.Not_Ever_Sitting then g.anti_sit_bind_hv_folder(folder) end end))
-end
-
-g.anti_sit_func = function(toggle)
-    local lib = FlamesLibrary
-    local fw = lib.wait
-    if not g.Seat then
-        local ok, res = pcall(function() return require(g.Game_Folder:FindFirstChild("Seat")) end)
-        if not ok or not res then g.notify("Error", "Seat ModuleScript not found or failed to load!", 3); return end
-        g.Seat = res
-    end
-    if toggle == true then
-        if g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is already enabled!", 3); return end
-        g.Not_Ever_Sitting = true
-        g.notify("Success", "Anti-Sit is now enabled!", 3)
-        g.show_notification("Success:", "Anti-Sit is now enabled.", "Normal")
-        local char = g.anti_sit_get_char()
-        local hum = char and g.anti_sit_get_hum(char)
-        if g.anti_sit_char_valid(char) and g.anti_sit_hum_valid(hum) then g.anti_sit_hook_hum(hum, char) end
-        g.anti_sit_watch_seats()
-        g.anti_sit_watch_hv()
-        g.anti_sit_connect(keys.char, speaker.CharacterAdded:Connect(function(new_char)
-            fw(0)
-            local new_hum = new_char:WaitForChild("Humanoid", 5)
-            if g.anti_sit_char_valid(new_char) and g.anti_sit_hum_valid(new_hum) then g.anti_sit_hook_hum(new_hum, new_char) end
-        end))
-        lib.spawn(keys.loop, "spawn", function()
-            while g.Not_Ever_Sitting == true do
-                g.Seat.enabled.set(false)
-                local cur_char = g.anti_sit_get_char()
-                local cur_hum = cur_char and g.anti_sit_get_hum(cur_char)
-                if g.anti_sit_char_valid(cur_char) and g.anti_sit_hum_valid(cur_hum) then
-                    g.anti_sit_eject_any(cur_char, cur_hum)
-                    if cur_hum.Sit or cur_hum.SeatPart then g.anti_sit_disable_nearby(cur_char) end
-                end
-                fw(0)
-            end
-            lib.disconnect(keys.loop)
-        end)
-    elseif toggle == false then
-        if not g.Not_Ever_Sitting then g.notify("Warning", "AntiSit is not enabled!", 3); return end
-        g.Not_Ever_Sitting = false
-        g.anti_sit_spam_stop(false)
-        g.anti_sit_cleanup()
-        lib.disconnect(keys.loop)
-        fw(0.2)
-        g.Seat.enabled.set(true)
-        g.notify("Success", "Anti-Sit is now disabled.", 3)
-        pcall(function() g.Phone.show_notification("Success:", "Anti-Sit is now disabled.", "Normal") end)
-    end
-end
 wait(0.1)
 g.Anti_Tent_Spawning = function(state)
     g.Anti_Tent_Spawning_Currently_Active = state
@@ -24169,9 +23971,34 @@ if not g.FlamesHubPlayerEvents_Check then
     end))
 end
 
-g.Atlas = loadstring(http_get("https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua?ref_type=heads", true))()
-g.UI = g.Atlas.new({
-    Name = "Flames Hub | Life Together RP",
+g.Sources = {
+    "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Atlas.lua",
+    "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/UIs/Atlas.lua",
+    "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/refs/heads/main/UIs/Atlas.lua",
+}
+
+g.Fetch = function(url)
+    local ok, body = pcall(game.HttpGet, game, url, true)
+    if not ok or type(body) ~= "string" or #body == 0 then return nil end
+    return body
+end
+
+g.Src = nil
+;(function()
+    for _, url in ipairs(g.Sources) do
+        g.Src = g.Fetch(url)
+        if g.Src then break end
+    end
+end)()
+
+if not g.Src then g.notify("Error", "Atlas: all sources failed", 3) end
+g.Chunk, g.LoadErr = loadstring(g.Src)
+if not g.Chunk then g.notify("Error", "Atlas: compile failed — " .. tostring(g.LoadErr), 3) end
+g.Ok, g.Atlas = pcall(g.Chunk)
+if not g.Ok then g.notify("Error", "Atlas: module errored — " .. tostring(g.Atlas), 3) end
+if g.Atlas == nil then g.notify("Error", "Atlas: module returned nil", 3) end
+g.Flames_Hub_UI = g.Atlas.new({
+    Name = "Flames Hub | Life Together RP | "..tostring(g.Script_Version),
     ConfigFolder = "FlamesHub_Life_Together_RP_Menu_Configuration",
     Color = Color3.fromRGB(21, 103, 251),
     Credit = "Flames Hub",
@@ -24206,7 +24033,7 @@ g.create_ui_element = function(element_type, parent, config, global_name, flag)
 end
 wait(0.25)
 g.notify("Success", "Now loading UI elements...", 10)
-g.Home_Page = g.UI:CreatePage("Main")
+g.Home_Page = g.Flames_Hub_UI:CreatePage("Main")
 g.Home_Section = g.Home_Page:CreateSection("Main")
 g.LocalPlayer_Section = g.Home_Page:CreateSection("LocalPlayer")
 g.Vehicle_Section = g.Home_Page:CreateSection("Vehicle")
