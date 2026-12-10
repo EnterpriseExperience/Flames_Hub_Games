@@ -975,6 +975,7 @@ local Library do
     end
 
     Library.IsMouseOverFrame = function(self, Frame)
+        if not Frame or not Frame.Instance then return false end
         Frame = Frame.Instance
         local MousePosition = Vector2New(Mouse.X, Mouse.Y)
         return MousePosition.X >= Frame.AbsolutePosition.X and MousePosition.X <= Frame.AbsolutePosition.X + Frame.AbsoluteSize.X
