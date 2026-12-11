@@ -1,6 +1,48 @@
 if not game:IsLoaded() then game.Loaded:Wait() end
 local g = {}
-local LIB_URL = "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Midnight.lua?ref_type=heads"
+g.MidnightSources = {
+    "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Midnight.lua?ref_type=heads",
+    "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/refs/heads/main/UIs/Midnight.lua",
+    "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/UIs/Midnight.lua",
+}
+
+g.FetchMidnight = function(url)
+    local ok, body = pcall(game.HttpGet, game, url, true)
+    if not ok or type(body) ~= "string" or #body == 0 then return nil end
+    return body
+end
+
+local LIB_URL = nil
+g.MidnightSrc = nil
+for _, url in ipairs(g.MidnightSources) do
+    g.MidnightSrc = g.FetchMidnight(url)
+    if g.MidnightSrc then
+        LIB_URL = url
+        break
+    end
+end
+
+if not g.MidnightSrc then
+    warn("Midnight: all sources failed")
+    return
+end
+
+g.MidnightChunk, g.MidnightLoadErr = loadstring(g.MidnightSrc)
+if not g.MidnightChunk then
+    warn("Midnight: compile failed — " .. tostring(g.MidnightLoadErr))
+    return
+end
+
+g.MidnightOk, g.Midnight = pcall(g.MidnightChunk)
+if not g.MidnightOk then
+    warn("Midnight: module errored — " .. tostring(g.Midnight))
+    return
+end
+
+if g.Midnight == nil then
+    warn("Midnight: module returned nil")
+    return
+end
 g.blank_F = function(...) return ... end
 local cloneref = typeof(cloneref) == "function" and cloneref or function(instance) return instance end
 local Players = cloneref and cloneref(game:GetService("Players")) or game:GetService("Players")
@@ -659,12 +701,12 @@ end
 
 g.Get_Tycoons_Folder = function()
     local map = Workspace:FindFirstChild("Map")
-    if map then
+    if map and map:IsA("Folder") then
         local tycoons = map:FindFirstChild("Tycoons")
-        if tycoons then return tycoons end
+        if tycoons and tycoons.Parent and tycoons:IsA("Folder") then return tycoons end
     end
     for _, v in ipairs(Workspace:GetChildren()) do
-        if v.Name:lower():find("tycoons") then return v end
+        if v:IsA("Folder") and v.Name:lower():find("tycoons") then return v end
     end
     return nil
 end
@@ -1754,9 +1796,7 @@ g.muzzle_fire_pulse = function()
     local muzzle = tool and tool:FindFirstChild("MuzzleFlash")
     if not muzzle then return end
     for _, child in next, muzzle:GetChildren() do
-        if child.Name == "g_fire_blue" or child.Name == "g_spark_blue" then
-            pcall(function() child:Emit(8) end)
-        end
+        if child.Name == "g_fire_blue" or child.Name == "g_spark_blue" then pcall(function() child:Emit(8) end) end
         if child.Name == "g_fire_light" then
             child.Brightness = 6
             task.delay(0.08, function() if child and child.Parent then child.Brightness = 3 end end)

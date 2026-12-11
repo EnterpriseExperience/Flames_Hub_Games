@@ -1,6 +1,48 @@
 if not game:IsLoaded() then game.Loaded:Wait() end
 local g = {}
-local LIB_URL = "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Midnight.lua?ref_type=heads"
+g.MidnightSources = {
+    "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/refs/heads/main/UIs/Midnight.lua",
+    "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Midnight.lua",
+    "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/UIs/Midnight.lua",
+}
+
+g.FetchMidnight = function(url)
+    local ok, body = pcall(game.HttpGet, game, url, true)
+    if not ok or type(body) ~= "string" or #body == 0 then return nil end
+    return body
+end
+
+local LIB_URL = nil
+g.MidnightSrc = nil
+for _, url in ipairs(g.MidnightSources) do
+    g.MidnightSrc = g.FetchMidnight(url)
+    if g.MidnightSrc then
+        LIB_URL = url
+        break
+    end
+end
+
+if not g.MidnightSrc then
+    warn("Midnight: all sources failed")
+    return
+end
+
+g.MidnightChunk, g.MidnightLoadErr = loadstring(g.MidnightSrc)
+if not g.MidnightChunk then
+    warn("Midnight: compile failed — " .. tostring(g.MidnightLoadErr))
+    return
+end
+
+g.MidnightOk, g.Midnight = pcall(g.MidnightChunk)
+if not g.MidnightOk then
+    warn("Midnight: module errored — " .. tostring(g.Midnight))
+    return
+end
+
+if g.Midnight == nil then
+    warn("Midnight: module returned nil")
+    return
+end
 g.blank_F = function(...) return ... end
 local cloneref = typeof(cloneref) == "function" and cloneref or function(instance) return instance end
 local Players = cloneref and cloneref(game:GetService("Players")) or game:GetService("Players")
