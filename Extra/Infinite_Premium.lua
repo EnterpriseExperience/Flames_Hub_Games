@@ -559,9 +559,7 @@ end
 
 getgenv().FlamesLibrary.spawn = function(name, mode, func, ...)
 	getgenv().FlamesLibrary._connections[name] = getgenv().FlamesLibrary._connections[name] or {}
-
 	local thread
-
 	if mode == "spawn" then
 		thread = task.spawn(func, ...)
 	elseif mode == "defer" then
@@ -573,7 +571,7 @@ getgenv().FlamesLibrary.spawn = function(name, mode, func, ...)
 		thread = coroutine.create(func)
 		coroutine.resume(thread, ...)
 	else
-      -- don't really need a warning but what ever --
+      	-- don't really need a warning but what ever --
 		-- warn("Invalid spawn mode / argument: "..tostring(mode))
 		return
 	end
@@ -583,25 +581,15 @@ getgenv().FlamesLibrary.spawn = function(name, mode, func, ...)
 end
 
 getgenv().FlamesLibrary.is_thread_alive = function(thread)
-	if type(thread) ~= "thread" then
-		return false
-	end
-
+	if type(thread) ~= "thread" then return false end
 	local success, status = pcall(coroutine.status, thread)
-	if not success then
-		return false
-	end
-
+	if not success then return false end
 	return status ~= "dead"
 end
 
 getgenv().FlamesLibrary.is_alive = function(name)
 	local list = getgenv().FlamesLibrary._connections[name]
-
-	if not list then
-		return false
-	end
-
+	if not list then return false end
 	for _, item in ipairs(list) do
 		if type(item) == "thread" then
 			if getgenv().FlamesLibrary.is_thread_alive(item) then
@@ -869,22 +857,22 @@ local function unseat(humanoid)
 			end
 		end
 		local jump_enabled = humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping) or false
-		if not jump_enabled then humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end
+		if not jump_enabled then humanoid:SetStateEnabled(3, true) end
 		for _ = 1, 5 do
 			task.wait()
-			if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) then  humanoid.Sit = false end
-			if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) then  humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
+			if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) then humanoid.Sit = false end
+			if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) then humanoid:ChangeState(3) end
 		end
-		if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) then  humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, true) end
-		if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) and not jump_enabled then humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) end
+		if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) then humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, true) end
+		if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) and not jump_enabled then humanoid:SetStateEnabled(3, false) end
 	end)
 end
 
 local function hook_character(character)
-	if not character or not speaker.Character then character = speaker.Character or g.get_char(local_player, Players.RespawnTime + 1) end
+	character = character or g.get_char(speaker, Players.RespawnTime + 1)
 	if not character then return end
 	if not character:FindFirstChild("HumanoidRootPart") then character:WaitForChild("HumanoidRootPart") end
-	local humanoid = character:FindFirstChildWhichIsA("Humanoid") or g.get_human(local_player, 10)
+	local humanoid = character:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker, 10)
 	if not humanoid or not humanoid.Parent or not humanoid:IsDescendantOf(game) then return end
 	local conn
 	conn = humanoid:GetPropertyChangedSignal("Sit"):Connect(function()
@@ -892,13 +880,14 @@ local function hook_character(character)
 		if humanoid.Sit then unseat(humanoid) end
 	end)
 	table.insert(getgenv().anti_sit_connections, conn)
+	if conn and conn.Connected then print("anti-sit", "hooked " .. character.Name, 3) end
 	if humanoid and humanoid.Parent and humanoid:IsDescendantOf(game) and humanoid.Sit then unseat(humanoid) end
 end
 
 local function start_anti_sit()
 	if #getgenv().anti_sit_connections > 0 then return end
-	hook_character(local_player.Character)
-	local char_conn = local_player.CharacterAdded:Connect(function(character) hook_character(character) end)
+	hook_character(speaker.Character)
+	local char_conn = speaker.CharacterAdded:Connect(function(character) hook_character(character) end)
 	table.insert(getgenv().anti_sit_connections, char_conn)
 end
 
@@ -7708,7 +7697,7 @@ addcmd("rejoin", {"rj"}, function(args, speaker)
 end)
 
 addcmd("autorejoin", {"autorj"}, function(args, speaker)
-	GuiService.ErrorMessageChanged:Connect(function() g.execCmd("rejoin") end)
+	GuiService.ErrorMessageChanged:Connect(function() execCmd("rejoin") end)
 	Notify_InfP("Auto Rejoin", "Auto rejoin enabled")
 end)
 
@@ -8598,7 +8587,7 @@ addcmd('inspect', {'examine'}, function(args, speaker)
 end)
 
 addcmd("savegame", {"saveplace"}, function(args, speaker)
-    if saveinstance then
+    if saveinstance and typeof(saveinstance) == "function" then
         Notify_InfP("Loading", "Downloading game. This will take a while")
         saveinstance()
         Notify_InfP("Game Saved", "Saved place to the workspace folder within your exploit folder.")
@@ -8612,16 +8601,11 @@ addcmd('clearerror',{'clearerrors'},function(args, speaker)
 end)
 
 addcmd('clientantikick',{'antikick'},function(args, speaker)
-	if not hookmetamethod then 
-	    return Notify_InfP('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)')
-	end
-	local LocalPlayer = Players.LocalPlayer
+	if not hookmetamethod or typeof(hookmetamethod) ~= "function" then Notify_InfP('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)'); return end
 	local oldhmmi
 	local oldhmmnc
-	local oldKickFunction
-	if hookfunction then
-	    oldKickFunction = hookfunction(LocalPlayer.Kick, function() end)
-	end
+	local _oldKickFunction
+	if hookfunction and typeof(hookfunction) == "function" then _oldKickFunction = hookfunction(LocalPlayer.Kick, function() end) end
 	oldhmmi = hookmetamethod(game, "__index", function(self, method)
 	    if self == LocalPlayer and method:lower() == "kick" then
 	        return error("Expected ':' not '.' calling member function Kick", 2)
@@ -8635,15 +8619,12 @@ addcmd('clientantikick',{'antikick'},function(args, speaker)
 	    return oldhmmnc(self, ...)
 	end)
 	
-	Notify_InfP_InfP('Client Antikick','Client anti kick is now active (only effective on localscript kick)')
+	Notify_InfP('Client Antikick','Client anti kick is now active (only effective on localscript kick)')
 end)
 
 allow_rj = true
 addcmd('clientantiteleport',{'antiteleport'},function(args, speaker)
-	if not hookmetamethod then 
-		return Notify_InfP('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)')
-	end
-	local TeleportService = TeleportService
+	if not hookmetamethod or typeof(hookmetamethod) ~= "function"  then Notify_InfP('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)'); return end
 	local oldhmmi
 	local oldhmmnc
 	oldhmmi = hookmetamethod(game, "__index", function(self, method)
@@ -8657,9 +8638,7 @@ addcmd('clientantiteleport',{'antiteleport'},function(args, speaker)
 		return oldhmmi(self, method)
 	end)
 	oldhmmnc = hookmetamethod(game, "__namecall", function(self, ...)
-		if self == TeleportService and getnamecallmethod():lower() == "teleport" or getnamecallmethod() == "TeleportToPlaceInstance" then
-			return
-		end
+		if self == TeleportService and getnamecallmethod():lower() == "teleport" or getnamecallmethod() == "TeleportToPlaceInstance" then return end
 		return oldhmmnc(self, ...)
 	end)
 
@@ -9055,10 +9034,9 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 end)
 
 local INPUT_PRIORITY = Enum.ContextActionPriority.High.Value
-
-Spring = {} do
+Spring = {}
+do
 	Spring.__index = Spring
-
 	function Spring.new(freq, pos)
 		local self = setmetatable({}, Spring)
 		self.f = freq
@@ -9096,8 +9074,8 @@ local cameraRot = Vector2.new()
 local velSpring = Spring.new(5, Vector3.new())
 local panSpring = Spring.new(5, Vector2.new())
 
-Input = {} do
-
+Input = {}
+do
 	keyboard = {
 		W = 0,
 		A = 0,
@@ -10007,7 +9985,7 @@ addcmd('pathfindwalktowaypoint',{'pathfindwalktowp'},function(args, speaker)
 				local TrueCoords = Vector3.new(WayPoints[i].COORD[1], WayPoints[i].COORD[2], WayPoints[i].COORD[3])
 				waypointwalkto = true
 				repeat wait()
-					local success, response = pcall(function()
+					local success = pcall(function()
 						path:ComputeAsync(getRoot(speaker.Character).Position, TrueCoords)
 						local waypoints = path:GetWaypoints()
 						local distance 
@@ -10036,7 +10014,7 @@ addcmd('pathfindwalktowaypoint',{'pathfindwalktowp'},function(args, speaker)
 				local TrueCoords = pWayPoints[i].COORD[1].Position
 				waypointwalkto = true
 				repeat wait()
-					local success, response = pcall(function()
+					local success = pcall(function()
 						path:ComputeAsync(getRoot(speaker.Character).Position, TrueCoords)
 						local waypoints = path:GetWaypoints()
 						local distance 
