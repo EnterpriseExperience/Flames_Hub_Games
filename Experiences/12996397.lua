@@ -129,6 +129,16 @@ local function hb(t)
     if not ok then RunService.Heartbeat:Wait() end
 end
 wait(0.1)
+local loading_gui = PlayerGui:FindFirstChild("LoadingScreen")
+if loading_gui and loading_gui:IsA("ScreenGui") then
+    if g.notify and typeof(g.notify) == "function" then g.notify("Info", "Waiting for game to fully load before continuing...", 5) end
+    repeat
+        task.wait()
+        loading_gui = PlayerGui:FindFirstChild("LoadingScreen")
+    until not loading_gui or not loading_gui.Parent or loading_gui.Enabled == false
+    if g.notify and typeof(g.notify) == "function" then g.notify("Success", "Game loaded, continuing.", 3) end
+end
+
 g.get_or_set = function(name, value)
     if rawget and rawset and typeof(rawget) == "function" and typeof(rawset) == "function" then
         local existing = rawget(g, name)
