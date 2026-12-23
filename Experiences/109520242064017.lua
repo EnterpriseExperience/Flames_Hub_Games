@@ -1,0 +1,1577 @@
+if not game:IsLoaded() then game.Loaded:Wait() end
+local g = {}
+if getgenv().Sneaky_Thief_Script_Hub_Executed then return end
+getgenv().Sneaky_Thief_Script_Hub_Executed = true
+local In_Studio = false
+-- [[ Really secure checking below. ]] --
+if game:GetService("RunService"):IsStudio() then In_Studio = true end
+wait(0.25)
+if game:GetService("RunService"):IsServer() then warn("This script can only be run on the client."); return end
+if game.PlaceId ~= 109520242064017 and game.PlaceId ~= 124077160807180 and game.GameId ~= 10774788635 then
+    warn("This game isn't allowed to run this script. (Only: Sneaky Thief).")
+    return 
+end
+wait(0.1)
+g.MidnightSources = {
+    "https://raw.githubusercontent.com/EnterpriseExperience/Flames_Hub_Games/refs/heads/main/UIs/Midnight.lua",
+    "https://gitlab.com/flames2431233/Starter/-/raw/main/UIs/Midnight.lua",
+    "https://codeberg.org/talkinboutlol/FlamesHub/raw/branch/main/UIs/Midnight.lua",
+}
+
+g.FetchMidnight = function(url)
+    local ok, body = pcall(game.HttpGet, game, url, true)
+    if not ok or type(body) ~= "string" or #body == 0 then return nil end
+    return body
+end
+
+local LIB_URL = nil
+g.MidnightSrc = nil
+for _, url in ipairs(g.MidnightSources) do
+    g.MidnightSrc = g.FetchMidnight(url)
+    if g.MidnightSrc then
+        LIB_URL = url
+        break
+    end
+end
+
+if not g.MidnightSrc then
+    warn("Midnight: all sources failed")
+    return
+end
+
+g.MidnightChunk, g.MidnightLoadErr = loadstring(g.MidnightSrc)
+if not g.MidnightChunk then
+    warn("Midnight: compile failed — " .. tostring(g.MidnightLoadErr))
+    return
+end
+
+g.MidnightOk, g.Midnight = pcall(g.MidnightChunk)
+if not g.MidnightOk then
+    warn("Midnight: module errored — " .. tostring(g.Midnight))
+    return
+end
+
+if g.Midnight == nil then
+    warn("Midnight: module returned nil")
+    return
+end
+wait(0.1)
+local cloneref = typeof(cloneref) == "function" and cloneref or function(instance) return instance end
+-- [[ Should no longer break in Roblox Studio. 😈🚬 ]] --
+wait(0.1)
+g.get_or_set = function(name, value)
+    if rawget and rawset and typeof(rawget) == "function" and typeof(rawset) == "function" then
+        local existing = rawget(g, name)
+        if existing == nil then
+            rawset(g, name, value)
+            return value
+        end
+        return existing
+    end
+
+    local existing = g[name]
+    if existing == nil then
+        g[name] = value
+        return value
+    end
+
+    return existing
+end
+local StarterGui = cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")
+local Players = cloneref and cloneref(game:GetService("Players")) or game:GetService("Players") -- up here to let everything load first.
+local localPlayer = Players.LocalPlayer or Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+local speaker = localPlayer
+local LocalPlayer = localPlayer
+if In_Studio and script.Parent ~= StarterGui then script.Parent = StarterGui end
+local RunService = cloneref and cloneref(game:GetService("RunService")) or game:GetService("RunService")
+local Workspace = cloneref and cloneref(game:GetService("Workspace")) or game:GetService("Workspace")
+local UserInputService = cloneref and cloneref(game:GetService("UserInputService")) or game:GetService("UserInputService")
+local CoreGui = cloneref and cloneref(game:GetService("CoreGui")) or game:GetService("CoreGui")
+local ReplicatedStorage = cloneref and cloneref(game:GetService("ReplicatedStorage")) or game:GetService("ReplicatedStorage")
+local TweenService = cloneref and cloneref(game:GetService("TweenService")) or game:GetService("TweenService")
+local HttpService = cloneref and cloneref(game:GetService("HttpService")) or game:GetService("HttpService")
+local ProximityPromptService = cloneref and cloneref(game:GetService("ProximityPromptService")) or game:GetService("ProximityPromptService")
+local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or game:GetService("StarterPlayer")
+local service_cache = {} :: {[string]: any}
+local get_gc_func = getconnections or get_signal_conns
+local Raw_Version = "V1.4.1"
+g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
+local function easy_wrapper(s)
+    local service_map = {
+        ["runservice"]             = "RunService",
+        ["players"]                = "Players",
+        ["userinputservice"]       = "UserInputService",
+        ["tweenservice"]           = "TweenService",
+        ["httpservice"]            = "HttpService",
+        ["marketplaceservice"]     = "MarketplaceService",
+        ["coregui"]                = "CoreGui",
+        ["starterplayer"]          = "StarterPlayer",
+        ["startergui"]             = "StarterGui",
+        ["starterpack"]            = "StarterPack",
+        ["workspace"]              = "Workspace",
+        ["replicatedstorage"]      = "ReplicatedStorage",
+        ["chat"]                   = "Chat",
+        ["teams"]                  = "Teams",
+        ["soundservice"]           = "SoundService",
+        ["pathfindingservice"]     = "PathfindingService",
+        ["physicsservice"]         = "PhysicsService",
+        ["textservice"]            = "TextService",
+        ["textchatservice"]        = "TextChatService",
+        ["virtualuser"]            = "VirtualUser",
+        ["guiservice"]             = "GuiService",
+        ["contextactionservice"]   = "ContextActionService",
+        ["contentprovider"]        = "ContentProvider",
+        ["badgeservice"]           = "BadgeService",
+        ["datastoreservice"]       = "DataStoreService",
+        ["groupservice"]           = "GroupService",
+        ["insertservice"]          = "InsertService",
+        ["localizationservice"]    = "LocalizationService",
+        ["logservice"]             = "LogService",
+        ["memorystoreservice"]     = "MemoryStoreService",
+        ["messagingservice"]       = "MessagingService",
+        ["notificationservice"]    = "NotificationService",
+        ["policyservice"]          = "PolicyService",
+        ["socialservice"]          = "SocialService",
+        ["stats"]                  = "Stats",
+        ["teleportservice"]        = "TeleportService",
+        ["vrservice"]              = "VRService",
+        ["scriptcontext"]          = "ScriptContext",
+        ["rendersettings"]         = "RenderSettings",
+        ["selection"]              = "Selection",
+        ["testservice"]            = "TestService",
+        ["lighting"]               = "Lighting",
+        ["collectionservice"]      = "CollectionService",
+        ["debris"]                 = "Debris",
+        ["geometryservice"]        = "GeometryService",
+        ["replicatedfirst"]        = "ReplicatedFirst",
+        ["assetservice"]           = "AssetService",
+        ["hapticservice"]          = "HapticService",
+        ["userservice"]            = "UserService",
+        ["proximatepromptservice"] = "ProximityPromptService",
+        ["avatareditservice"]      = "AvatarEditorService",
+        ["analyticsservice"]       = "AnalyticsService",
+    }
+
+    local instance
+    local service_name
+    if typeof(s) == "Instance" then
+        instance = s
+    elseif type(s) == "string" then
+        local normalized = s:lower():gsub("%s+", "")
+        if service_cache[normalized] then return service_cache[normalized] end
+        service_name = service_map[normalized]
+        if not service_name then
+            warn("[easy_wrapper]: unknown service -> " .. tostring(s))
+            return nil
+        end
+        local ok, result = pcall(function() return game:GetService(service_name) end)
+        if not ok or not result then
+            warn("[easy_wrapper]: GetService failed -> " .. tostring(service_name))
+            return nil
+        end
+        instance = result
+    else
+        warn("[easy_wrapper]: invalid argument type -> " .. tostring(typeof(s)))
+        return nil
+    end
+
+    if cloneref and typeof(cloneref) == "function" then
+        local ok, cloned = pcall(cloneref, instance)
+        if ok and cloned then instance = cloned end
+    end
+
+    if service_name then
+        service_cache[service_name:lower():gsub("%s+", "")] = instance
+        g[service_name] = instance
+    end
+    return instance
+end
+wait(0.1)
+easy_wrapper("Players")
+easy_wrapper("Workspace")
+easy_wrapper("HttpService")
+easy_wrapper("CoreGui")
+easy_wrapper("RunService")
+easy_wrapper("UserInputService")
+easy_wrapper("TweenService")
+easy_wrapper("MarketplaceService")
+easy_wrapper("TeleportService")
+easy_wrapper("ReplicatedStorage")
+easy_wrapper("StarterPlayer")
+easy_wrapper("StarterGui")
+easy_wrapper("Lighting")
+easy_wrapper("CollectionService")
+easy_wrapper("TextChatService")
+easy_wrapper("SoundService")
+easy_wrapper("PathfindingService")
+easy_wrapper("GuiService")
+easy_wrapper("ContextActionService")
+easy_wrapper("Debris")
+easy_wrapper("Chat")
+easy_wrapper("VRService")
+local roblox_hidden_gui_location = nil
+local has_gethui = (typeof(gethui) == "function")
+local has_gethidden = (typeof(get_hidden_gui) == "function")
+if not has_gethui and not has_gethidden and not roblox_hidden_gui_location then
+	if not roblox_hidden_gui_location then
+		for _, v in ipairs(CoreGui:GetChildren()) do
+			if v:IsA("ScreenGui") and v.Name == "RobloxGui" then
+				roblox_hidden_gui_location = v
+			end
+		end
+	end
+end
+wait(0.1)
+local notify_parent = (typeof(get_hidden_gui) == "function" and get_hidden_gui()) or (typeof(gethui) == "function" and gethui()) or CoreGui
+local Notification_Library = (function()
+	local lib_name = "Notification Library"
+	local library, template_folder, canvas
+	local function load()
+		local existing = notify_parent:FindFirstChild(lib_name)
+		if existing then
+			library = existing
+			template_folder = library:FindFirstChild("Templates")
+			canvas = library:FindFirstChild("list")
+			if template_folder and canvas then return true end
+		end
+		local objects = game:GetObjects("rbxassetid://15133757123")
+		if not objects or not objects[1] then
+			warn("Notification_Library: failed to load asset.")
+			return false
+		end
+		library = objects[1]
+		template_folder = library:FindFirstChild("Templates")
+		canvas = library:FindFirstChild("list")
+		if not template_folder or not canvas then
+			warn("Notification_Library: asset structure invalid.")
+			return false
+		end
+		library.Name = lib_name
+		library.Parent = notify_parent
+		return true
+	end
+
+	local function get_sound_id()
+		local platform = UserInputService:GetPlatform()
+		if platform == Enum.Platform.IOS then return "rbxassetid://73722479618078" end
+		if platform == Enum.Platform.Android then return "rbxassetid://17582299860" end
+		if platform == Enum.Platform.Windows then return "rbxassetid://8183296024" end
+		return "rbxassetid://18595195017"
+	end
+
+	local sound_id = get_sound_id()
+	local function play_sound()
+		local snd = Instance.new("Sound")
+		snd.SoundId = sound_id
+		snd.Volume = 1
+		snd.Parent = Workspace
+		task.wait()
+		snd:Play()
+		snd.Ended:Once(function() snd:Destroy() end)
+	end
+
+	local loaded = load()
+	local function send(mode, text, duration)
+		if not loaded then
+			loaded = load()
+			if not loaded then return end
+		end
+		if not template_folder:FindFirstChild(mode) then
+			warn("Notification_Library: invalid mode '" .. tostring(mode) .. "'.")
+			return
+		end
+		task.spawn(function()
+			play_sound()
+			local ok, err = pcall(function()
+				local notif = template_folder:WaitForChild(mode):Clone()
+				local filler = notif.Filler
+				local bar = notif.bar
+				notif.Header.Text = text
+				notif.Visible = true
+				notif.Parent = canvas
+				notif.Size = UDim2.new(0, 0, 0.087, 0)
+				filler.Size = UDim2.new(1, 0, 1, 0)
+				local t_in   = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+				local t_bar  = TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+				local t_out  = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+				TweenService:Create(notif, t_in, { Size = UDim2.new(1, 0, 0.087, 0) }):Play()
+				task.wait(0.2)
+				TweenService:Create(filler, t_out, { Size = UDim2.new(0.011, 0, 1, 0) }):Play()
+				TweenService:Create(bar, t_bar, { Size = UDim2.new(1, 0, 0.05, 0) }):Play()
+				task.wait(duration)
+				TweenService:Create(filler, t_in, { Size = UDim2.new(1, 0, 1, 0) }):Play()
+				task.wait(0.25)
+				TweenService:Create(notif, t_out, { Size = UDim2.new(0, 0, 0.087, 0) }):Play()
+				task.wait(0.25)
+				notif:Destroy()
+			end)
+			if not ok then warn("Notification_Library: runtime error: " .. tostring(err)) end
+		end)
+	end
+
+	return {send = send,}
+end)()
+
+local function Notify(type, text, duration) Notification_Library.send(tostring(type), tostring(text), tonumber(duration) or 5) end
+g.notify = Notify
+local Midnight = loadstring(game:HttpGet(LIB_URL))()
+local Window = Midnight:Window({Name = "Flames Hub | Sneaky Thief | "..tostring(g.Script_Version)})
+local function hb(t)
+    if not t or t <= 0 then RunService.Heartbeat:Wait(); return end
+    local ok = pcall(task.wait, t)
+    if not ok then RunService.Heartbeat:Wait() end
+end
+
+g.blank_F = function(...) return ... end
+g.wait_for_datamodel = function(inst)
+    if not inst then return false end
+    local start_time = os.clock()
+    local timeout = Players.RespawnTime + 0.75
+    while os.clock() - start_time < timeout do
+        local ok, result = pcall(function() return inst.Parent and inst:IsDescendantOf(workspace) and inst:IsDescendantOf(game) end)
+        if ok and result then return true end
+        hb()
+    end
+    return false
+end
+
+g.wait_for_child_safe = function(parent, name, timeout)
+    if not parent or not parent:IsDescendantOf(game) then return nil end
+    local existing = parent:FindFirstChild(name)
+    if existing then return existing end
+    timeout = timeout or 10
+    local start_time = os.clock()
+    while os.clock() - start_time < timeout do
+        if not parent or not parent:IsDescendantOf(game) then break end
+        local ok, found = pcall(function() return parent:FindFirstChild(name) end)
+        if ok and found then return found end
+        hb()
+    end
+    return nil
+end
+
+g.get_char = function(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    if not player or not player:IsA("Player") then return nil end
+    local char = player.Character
+    if char and char:IsDescendantOf(workspace) and char:IsDescendantOf(game) then return char end
+    local start = os.clock()
+    while os.clock() - start < time_out do
+        char = player.Character
+        if char and g.wait_for_datamodel(char) then return char end
+        hb()
+    end
+    return nil
+end
+
+g.get_human = function(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    local char = g.get_char(player, time_out)
+    if not char then return nil end
+    local existing = char:FindFirstChildOfClass("Humanoid")
+    if existing then return existing end
+    return g.wait_for_child_safe(char, "Humanoid", time_out)
+end
+
+g.get_root = function(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    local char = g.get_char(player, time_out)
+    if not char then return nil end
+    local existing = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+    if existing then return existing end
+    return g.wait_for_child_safe(char, "HumanoidRootPart", time_out)
+        or g.wait_for_child_safe(char, "UpperTorso", time_out)
+        or g.wait_for_child_safe(char, "Torso", time_out)
+end
+
+g.get_head = function(player, time_out)
+    time_out = tonumber(time_out) or Players.RespawnTime + 1
+    local char = g.get_char(player, time_out)
+    if not char then return nil end
+    local existing = char:FindFirstChild("Head")
+    if existing then return existing end
+    return g.wait_for_child_safe(char, "Head", time_out)
+end
+
+g.Find_Remotes_Folder_RS = function()
+    for _, v in ipairs(ReplicatedStorage:GetChildren()) do
+        if v:IsA("Folder") and v.Name:lower() == "remotes" then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Folder_RS = function(folder_name)
+    if not folder_name or folder_name == "" then return nil end
+    folder_name = folder_name:lower()
+    local RemotesFolder = g.Find_Remotes_Folder_RS()
+    if not RemotesFolder or not RemotesFolder:IsA("Folder") then return nil end
+    for _, v in ipairs(RemotesFolder:GetChildren()) do
+        if v:IsA("Folder") and v.Name:lower() == folder_name then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Replicated_Modules_Folder_RS = function()
+    for _, v in ipairs(ReplicatedStorage:GetChildren()) do
+        if v:IsA("Folder") and v.Name:lower() == "replicatedmodules" then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Module_Script_ReplicatedModules_RS = function(module_name)
+    local f = g.Find_Replicated_Modules_Folder_RS()
+    if not f or not f:IsA("Folder") then return end
+    for _, v in ipairs(f:GetDescendants()) do
+        if v:IsA("ModuleScript") and v.Name:lower() == module_name:lower() then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Client_Loose_Loot_Folder_WS = function()
+    for _, v in ipairs(Workspace:GetChildren()) do
+        if v:IsA("Folder") and v.Name:lower():find("client") and v.Name:lower():find("loose") and v.Name:lower():find("loot") then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Remote_In_RS = function(folder_name, remote_name)
+    if not folder_name or folder_name == "" then return nil end
+    if not remote_name or remote_name == "" then return nil end
+    remote_name = remote_name:lower()
+    local TargetFolder = g.Find_Folder_RS(folder_name)
+    if not TargetFolder or not TargetFolder:IsA("Folder") then return nil end
+    for _, v in ipairs(TargetFolder:GetChildren()) do
+        if v:IsA("RemoteEvent") and v.Name:lower() == remote_name then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Cutscene_Done_Remote_Event = function() return g.Find_Remote_In_RS("cutscene", "cutscenedone") end
+g.Auto_Skip_State = {
+    enabled = false,
+    thread = nil
+}
+
+g.Auto_Skip_Cutscenes = function(state)
+    if state ~= true and state ~= false then return end
+    local Manager = g.Auto_Skip_State
+    if state == Manager.enabled then return end
+    if state then
+        Manager.enabled = true
+        Manager.thread = task.spawn(function()
+            while Manager.enabled == true do
+                local CutsceneDone = g.Find_Cutscene_Done_Remote_Event()
+                if CutsceneDone and CutsceneDone:IsA("RemoteEvent") then
+                    CutsceneDone:FireServer(true)
+                    CutsceneDone:FireServer(false)
+                end
+                task.wait(0.1)
+            end
+            Manager.thread = nil
+        end)
+    else
+        Manager.enabled = false
+    end
+end
+
+g.Get_HideOut_Lot_Model_WS = function()
+    for _, v in ipairs(Workspace:GetChildren()) do
+        if v:IsA("Model") and v.Name:lower():find("hideout") and v.Name:lower():find("lot") then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Get_HideOut_Pile_Folder = function()
+    local m = g.Get_HideOut_Lot_Model_WS()
+    if not m or not m:IsA("Model") then return nil end
+    for _, v in ipairs(m:GetChildren()) do
+        if v:IsA("Folder") and v.Name:lower():find("unload") and v.Name:lower():find("pile") then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Find_Request_Pickup_Remote_Event = function() return g.Find_Remote_In_RS("inventory", "requestpickup") end
+g.Find_Glow_Spawn_Pad_WS = function()
+    for _, v in ipairs(Workspace:GetDescendants()) do
+        if v:IsA("Model") and v.Name:lower():find("pad") and v.Parent.Name:lower():find("spawn") then
+            return v
+        end
+    end
+    return nil
+end
+
+local function GetSackCapacity()
+    for _, v in ipairs(LocalPlayer:GetDescendants()) do
+        if v:IsA("IntValue") and v.Name:lower():find("sack") and v.Name:lower():find("capacity") then
+            return v.Value
+        end
+    end
+    return 0
+end
+
+local function CountLooseSackLoot()
+    local LootFolder = Workspace:FindFirstChild("_ClientLooseLoot")
+    if not LootFolder or not LootFolder:IsA("Folder") then return 0 end
+    local Count = 0
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        if (Container:IsA("Model") or Container:IsA("Tool")) and Container:GetAttribute("Category") == "Sack" then
+            Count += 1
+        end
+    end
+    return Count
+end
+
+if getgenv().Auto_Sack_Cycle_Toggled == nil then getgenv().Auto_Sack_Cycle_Toggled = false end
+g.Auto_Sack_Cycle = function(state)
+    if state ~= true and state ~= false then return end
+    if state == getgenv().Auto_Sack_Cycle_Toggled then return end
+    if state then
+        local RequestPickup = g.Find_Request_Pickup_Remote_Event()
+        if not RequestPickup or not RequestPickup:IsA("RemoteEvent") then
+            g.notify("Error", "RemoteEvent: RequestPickup was not found.", 3)
+            return
+        end
+
+        local PadModel = g.Find_Glow_Spawn_Pad_WS()
+        if not PadModel then
+            g.notify("Error", "Model: spawn pad was not found.", 3)
+            return
+        end
+
+        local SpawnGlow = PadModel:FindFirstChild("Glow")
+        if not SpawnGlow or not SpawnGlow:IsA("BasePart") then
+            g.notify("Error", "BasePart: Glow was not found under the spawn pad.", 3)
+            return
+        end
+
+        local ReturnCFrame = CFrame.new(SpawnGlow.Position)
+        getgenv().Auto_Sack_Cycle_Toggled = true
+        g.Auto_Sack_Cycle_Thread = task.spawn(function()
+            while getgenv().Auto_Sack_Cycle_Toggled == true do
+                if CountLooseSackLoot() <= 0 then
+                    getgenv().Auto_Sack_Cycle_Toggled = false
+                    break
+                end
+                local Char = LocalPlayer.Character or g.get_char(speaker)
+                local Root = Char and Char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+                local LootFolder = Workspace:FindFirstChild("_ClientLooseLoot")
+                if Char and Root and Root.Parent and LootFolder and LootFolder:IsA("Folder") then
+                    local RoomLeft = math.max(0, 8 - GetSackCapacity())
+                    local Picked = 0
+                    for _, Container in ipairs(LootFolder:GetChildren()) do
+                        if getgenv().Auto_Sack_Cycle_Toggled ~= true or Picked >= RoomLeft then break end
+                        if (Container:IsA("Model") or Container:IsA("Tool")) and Container:GetAttribute("Category") == "Sack" then
+                            local NodeId = Container:GetAttribute("SourceNode")
+                            local ItemId = Container:GetAttribute("ItemId")
+                            if NodeId and ItemId then
+                                local TargetCFrame
+                                if Container:IsA("Model") then
+                                    local ok, Cf = pcall(function() return Container:GetPivot() end)
+                                    if ok then TargetCFrame = Cf end
+                                else
+                                    local Handle = Container:FindFirstChildWhichIsA("BasePart", true)
+                                    if Handle then TargetCFrame = Handle.CFrame end
+                                end
+
+                                if TargetCFrame then
+                                    Char:PivotTo(TargetCFrame)
+                                    task.wait(0.2)
+                                    local Attempts = 0
+                                    while Container.Parent == LootFolder and getgenv().Auto_Sack_Cycle_Toggled == true and Attempts < 30 do
+                                        RequestPickup:FireServer({
+                                            nodeId = NodeId,
+                                            itemId = ItemId
+                                        })
+                                        task.wait(0.2)
+                                        Attempts += 1
+                                    end
+                                    if Container.Parent ~= LootFolder then Picked += 1 end
+                                end
+                            end
+                        end
+                    end
+                    Char:PivotTo(ReturnCFrame)
+                    task.wait(2.5)
+                else
+                    task.wait(0.5)
+                end
+            end
+            g.Auto_Sack_Cycle_Thread = nil
+        end)
+    else
+        getgenv().Auto_Sack_Cycle_Toggled = false
+    end
+end
+
+local function Validate_Number(str)
+	if tonumber(str) ~= nil or str == "inf" then return true end
+	return false
+end
+
+g.MovementLockManager = {
+	target_walkspeed = 16,
+	target_jump_power = 50,
+	target_jump_height = 7.2,
+	connections = {},
+	enabled = false
+}
+
+g.MovementLockManager.Set_Walkspeed_Char = function(speed)
+	local Manager = g.MovementLockManager
+	if not Validate_Number(speed) then speed = Manager.target_walkspeed end
+	Manager.target_walkspeed = speed
+	local Char = speaker.Character or g.get_char(speaker)
+	if not Char or not Char:IsDescendantOf(game) then return end
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker)
+	if not Human or not Human.Parent or not Human:IsDescendantOf(game) then return end
+	pcall(function() Human.WalkSpeed = speed end)
+end
+
+g.MovementLockManager.Set_Jump_Power_Height_Char = function(value)
+	local Manager = g.MovementLockManager
+	local Use_Jump_Power = StarterPlayer.CharacterUseJumpPower
+	if Use_Jump_Power then
+		if not Validate_Number(value) then value = Manager.target_jump_power end
+		Manager.target_jump_power = value
+	else
+		if not Validate_Number(value) then value = Manager.target_jump_height end
+		Manager.target_jump_height = value
+	end
+
+	local Char = speaker.Character or g.get_char(speaker)
+	if not Char or not Char:IsDescendantOf(game) then return end
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker)
+	if not Human or not Human.Parent or not Human:IsDescendantOf(game) then return end
+	if Use_Jump_Power then
+		Human.JumpPower = value
+	else
+		Human.JumpHeight = value
+	end
+end
+
+g.MovementLockManager.Start_Movement_Lock = function()
+	local Manager = g.MovementLockManager
+	Manager.enabled = true
+	local Char = speaker.Character or g.get_char(speaker)
+	if not Char or not Char:IsDescendantOf(game) then return end
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid") or g.get_human(speaker)
+	if not Human or not Human.Parent or not Human:IsDescendantOf(game) then return end
+	if Manager.connections.walkspeed then Manager.connections.walkspeed:Disconnect() end
+	if Manager.connections.jump then Manager.connections.jump:Disconnect() end
+	Manager.connections.walkspeed = Human:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+		if Human.WalkSpeed ~= Manager.target_walkspeed then
+			Human.WalkSpeed = Manager.target_walkspeed
+		end
+	end)
+
+	local Use_Jump_Power = StarterPlayer.CharacterUseJumpPower
+	if Use_Jump_Power then
+		Manager.connections.jump = Human:GetPropertyChangedSignal("JumpPower"):Connect(function()
+			if Human.JumpPower ~= Manager.target_jump_power then
+				Human.JumpPower = Manager.target_jump_power
+			end
+		end)
+	else
+		Manager.connections.jump = Human:GetPropertyChangedSignal("JumpHeight"):Connect(function()
+			if Human.JumpHeight ~= Manager.target_jump_height then
+				Human.JumpHeight = Manager.target_jump_height
+			end
+		end)
+	end
+end
+
+g.MovementLockManager.Stop_Movement_Lock = function()
+	local Manager = g.MovementLockManager
+	Manager.enabled = false
+	if Manager.connections.walkspeed then
+		Manager.connections.walkspeed:Disconnect()
+		Manager.connections.walkspeed = nil
+	end
+	if Manager.connections.jump then
+		Manager.connections.jump:Disconnect()
+		Manager.connections.jump = nil
+	end
+end
+
+if getgenv().Character_Added_Movement_Lock_Connection then
+    getgenv().Character_Added_Movement_Lock_Connection:Disconnect()
+    getgenv().Character_Added_Movement_Lock_Connection = nil
+end
+wait(0.25)
+getgenv().Character_Added_Movement_Lock_Connection = speaker.CharacterAdded:Connect(function()
+	if g.MovementLockManager.enabled then
+		task.wait(0.1)
+		g.MovementLockManager.Start_Movement_Lock()
+	end
+end)
+
+wait(0.1)
+g.MovementLockManager.Start_Movement_Lock()
+g.Toggle_Movement_Lock = function(enabled)
+	if enabled then
+		g.MovementLockManager.Start_Movement_Lock()
+	else
+		g.MovementLockManager.Stop_Movement_Lock()
+	end
+end
+
+g.NoClipManager = {
+	connections = {},
+	enabled = false
+}
+
+g.NoClipManager.Start_NoClip = function()
+	local Manager = g.NoClipManager
+	Manager.enabled = true
+	local Char = speaker.Character or g.get_char(speaker)
+	if not Char or not Char:IsDescendantOf(game) then return end
+	if Manager.connections.stepped then Manager.connections.stepped:Disconnect() end
+	if Manager.connections.descendant then Manager.connections.descendant:Disconnect() end
+	Manager.connections.stepped = RunService.Stepped:Connect(function()
+		if not Manager.enabled then return end
+		local CurrentChar = speaker.Character or g.get_char(speaker)
+		if not CurrentChar or not CurrentChar:IsDescendantOf(game) then return end
+		for _, Part in ipairs(CurrentChar:GetDescendants()) do
+			if Part:IsA("BasePart") and Part.CanCollide then
+				Part.CanCollide = false
+			end
+		end
+	end)
+
+	Manager.connections.descendant = Char.DescendantAdded:Connect(function(Desc)
+		if Manager.enabled and Desc:IsA("BasePart") then
+			Desc.CanCollide = false
+		end
+	end)
+end
+
+g.NoClipManager.Stop_NoClip = function()
+	local Manager = g.NoClipManager
+	Manager.enabled = false
+	if Manager.connections.stepped then
+		Manager.connections.stepped:Disconnect()
+		Manager.connections.stepped = nil
+	end
+	if Manager.connections.descendant then
+		Manager.connections.descendant:Disconnect()
+		Manager.connections.descendant = nil
+	end
+
+	local Char = speaker.Character or g.get_char(speaker)
+	if Char and Char:IsDescendantOf(game) then
+		for _, Part in ipairs(Char:GetDescendants()) do
+			if Part:IsA("BasePart") then
+				Part.CanCollide = true
+			end
+		end
+	end
+end
+
+if getgenv().Character_Added_NoClip_Connection then
+    getgenv().Character_Added_NoClip_Connection:Disconnect()
+    getgenv().Character_Added_NoClip_Connection = nil
+end
+wait(0.25)
+getgenv().Character_Added_NoClip_Connection = speaker.CharacterAdded:Connect(function()
+	if g.NoClipManager.enabled then
+		task.wait(0.1)
+		g.NoClipManager.Start_NoClip()
+	end
+end)
+wait(0.1)
+g.Toggle_NoClip = function(enabled)
+	if enabled then
+		g.NoClipManager.Start_NoClip()
+	else
+		g.NoClipManager.Stop_NoClip()
+	end
+end
+
+g.Kill_Remote = function(inst, fake_payload, new_parent)
+    if not firesignal or typeof(firesignal) ~= "function" then return end
+    if not get_gc_func or typeof(get_gc_func) ~= "function" then return end
+    if not inst then return end
+    for _, Conn in get_gc_func(inst.OnClientEvent) do Conn:Disable() end
+    inst.Parent = new_parent
+    if fake_payload then firesignal(inst.OnClientEvent, fake_payload) end
+end
+
+g.SuppressNoiseManager = {
+    connections = {},
+    enabled = false,
+    speaker = nil,
+    new_parent = nil,
+}
+
+g.SuppressNoiseManager.Apply = function()
+    local Manager = g.SuppressNoiseManager
+    local PersonalNoise = g.Find_Remote_In_RS("stealth", "personalnoise")
+    local NoiseEvent = g.Find_Remote_In_RS("stealth", "noiseevent")
+    g.Kill_Remote(PersonalNoise, {Level = 0, Threshold = nil}, Manager.new_parent)
+    g.Kill_Remote(NoiseEvent, {UserId = Manager.speaker.UserId, Level = 0, Radius = 0}, Manager.new_parent)
+    local char = Manager.speaker.Character or g.get_char(Manager.speaker)
+    if not char or not char:IsDescendantOf(game or Workspace) then return end
+    if Manager.connections.level then Manager.connections.level:Disconnect() end
+    if Manager.connections.radius then Manager.connections.radius:Disconnect() end
+    char:SetAttribute("NoiseLevel", 0)
+    char:SetAttribute("NoiseRadius", 0)
+    Manager.connections.level = char:GetAttributeChangedSignal("NoiseLevel"):Connect(function() if Manager.enabled then char:SetAttribute("NoiseLevel", 0) end end)
+    Manager.connections.radius = char:GetAttributeChangedSignal("NoiseRadius"):Connect(function() if Manager.enabled then char:SetAttribute("NoiseRadius", 0) end end)
+end
+
+g.Suppress_Noise = function(speaker)
+    local Manager = g.SuppressNoiseManager
+    Manager.enabled = true
+    Manager.speaker = speaker
+    Manager.Apply()
+end
+
+g.Stop_Suppress_Noise = function()
+    local Manager = g.SuppressNoiseManager
+    Manager.enabled = false
+    if Manager.connections.level then Manager.connections.level:Disconnect(); Manager.connections.level = nil end
+    if Manager.connections.radius then Manager.connections.radius:Disconnect(); Manager.connections.radius = nil end
+end
+
+if getgenv().Suppress_Noise_CharAdded_Conn then
+    getgenv().Suppress_Noise_CharAdded_Conn:Disconnect()
+    getgenv().Suppress_Noise_CharAdded_Conn = nil
+end
+wait(0.25)
+getgenv().Suppress_Noise_CharAdded_Conn = speaker.CharacterAdded:Connect(function()
+    if g.SuppressNoiseManager.enabled then
+        task.wait(0.1)
+        g.SuppressNoiseManager.Apply()
+    end
+end)
+
+getgenv().Punch_Aura_Toggle = false
+g.Punch_Aura = function(state)
+    if state ~= true and state ~= false then return end
+    if state then
+        local Punch = g.Find_Remote_In_RS("combat", "punch")
+        if not Punch or not Punch:IsA("RemoteEvent") then return end
+        getgenv().Punch_Aura_Toggled = true
+        g.Punch_Aura_Thread_Main = task.spawn(function()
+            while getgenv().Punch_Aura_Toggled == true do
+                task.wait(0)
+                Punch:FireServer({hand = "Left", look = Vector3.new(0.98424786329269409, 0.1232120543718338, -0.12678726017475128)})
+                task.wait(0.1)
+                Punch:FireServer({hand = "Right", look = Vector3.new(0.98837697505950928, -0.10739080607891083, 0.10760161280632019)})
+            end
+            g.Punch_Aura_Thread_Main = nil
+        end)
+    else
+        getgenv().Punch_Aura_Toggled = false
+        pcall(function() task.cancel(g.Punch_Aura_Thread_Main) end)
+        g.Punch_Aura_Thread_Main = nil
+    end
+end
+
+if getgenv().Hide_Anywhere_Toggled then getgenv().Hide_Anywhere_Toggled = false end
+g.Hide_Anywhere = function(state)
+    if state ~= true and state ~= false then return end
+    if state then
+        getgenv().Hide_Anywhere_Toggled = true
+        g.Hide_Anywhere_Thread_Main = task.spawn(function()
+            while getgenv().Hide_Anywhere_Toggled == true do
+                task.wait(0.1)
+                LocalPlayer:SetAttribute("HidingSpot", "Bush")
+                task.wait(0.1)
+                LocalPlayer:SetAttribute("HidingKind", "Bush")
+            end
+            g.Hide_Anywhere_Thread_Main = nil
+        end)
+    else
+        getgenv().Hide_Anywhere_Toggled = false
+        pcall(function() task.cancel(g.Hide_Anywhere_Thread_Main) end)
+        g.Hide_Anywhere_Thread_Main = nil
+        LocalPlayer:SetAttribute("HidingSpot", nil)
+        LocalPlayer:SetAttribute("HidingKind", nil)
+    end
+end
+
+g.Item_ESP_Rarity_Colors = {
+    Junk = Color3.fromRGB(20, 20, 20),
+    Common = Color3.fromRGB(80, 220, 120),
+    Uncommon = Color3.fromRGB(80, 160, 255),
+    Rare = Color3.fromRGB(230, 200, 60),
+    Exceptional = Color3.fromRGB(160, 60, 220),
+}
+
+local function Is_Basement_Key(Container)
+	local Lower_Name = Container.Name:lower()
+	return Lower_Name:find("basement") ~= nil and Lower_Name:find("key") ~= nil
+end
+
+local Camera = Workspace.CurrentCamera
+g.Item_ESP_Toggled = false
+g.Item_ESP_Boxes = {}
+local function Create_Box()
+	local Box = Drawing.new("Square")
+	Box.Thickness = 1
+	Box.Filled = false
+	Box.Visible = false
+	return Box
+end
+
+g.Item_ESP = function(state)
+    if state ~= true and state ~= false then return end
+    if state then
+        if g.Item_ESP_Toggled then return end
+        g.Item_ESP_Toggled = true
+
+        g.Item_ESP_Thread_Main = task.spawn(function()
+            while g.Item_ESP_Toggled == true do
+                local LootFolder = Workspace:FindFirstChild("_ClientLooseLoot")
+                local Seen = {}
+
+                if LootFolder and LootFolder:IsA("Folder") then
+                    for _, Container in ipairs(LootFolder:GetChildren()) do
+                        if Container:IsA("Model") or Container:IsA("Tool") then
+                            local Chip = Container:FindFirstChild("LootChip", true)
+                            if Chip and Chip:IsA("BillboardGui") then
+                                local TargetPart
+                                if Container:IsA("Model") then
+                                    TargetPart = Container.PrimaryPart or Container:FindFirstChildWhichIsA("BasePart", true)
+                                else
+                                    TargetPart = Container:FindFirstChildWhichIsA("BasePart", true)
+                                end
+
+                                if TargetPart then
+                                    Seen[Container] = true
+                                    local Box = g.Item_ESP_Boxes[Container]
+                                    if not Box then
+                                        Box = Create_Box()
+                                        g.Item_ESP_Boxes[Container] = Box
+                                    end
+
+                                    local ScreenPos, OnScreen = Camera:WorldToViewportPoint(TargetPart.Position)
+                                    if OnScreen and ScreenPos.Z > 0 then
+                                        local Size = math.clamp(400 / ScreenPos.Z, 9, 43)
+                                        local Color
+                                        if Is_Basement_Key(Container) then
+                                            local Hue = (tick() % 3) / 3
+                                            Color = Color3.fromHSV(Hue, 1, 1)
+                                        else
+                                            local Rarity = Container:GetAttribute("Rarity")
+                                            Color = g.Item_ESP_Rarity_Colors[Rarity] or Color3.fromRGB(0, 255, 0)
+                                        end
+                                        Box.Color = Color
+                                        Box.Size = Vector2.new(Size, Size)
+                                        Box.Position = Vector2.new(ScreenPos.X - Size / 2, ScreenPos.Y - Size / 2)
+                                        Box.Visible = true
+                                    else
+                                        Box.Visible = false
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+                for Container, Box in pairs(g.Item_ESP_Boxes) do
+                    if not Seen[Container] or not Container.Parent then
+                        Box:Remove()
+                        g.Item_ESP_Boxes[Container] = nil
+                    end
+                end
+                task.wait(0)
+            end
+            for _, Box in pairs(g.Item_ESP_Boxes) do Box:Remove() end
+            g.Item_ESP_Boxes = {}
+            g.Item_ESP_Thread_Main = nil
+        end)
+    else
+        g.Item_ESP_Toggled = false
+    end
+end
+
+g.Get_All_NPCs = function()
+    local Npcs = {}
+    for _, v in ipairs(Workspace:GetChildren()) do
+        if v:IsA("Model") and v.Name:match("^NPC_SpawnPart_%d+$") then
+            table.insert(Npcs, v)
+        end
+    end
+    return Npcs
+end
+
+if getgenv().NPC_ESP_Toggled then getgenv().NPC_ESP_Toggled = false end
+getgenv().NPC_ESP_Toggled = false
+g.NPC_ESP_Boxes = {}
+g.NPC_ESP = function(state)
+    if state ~= true and state ~= false then return end
+    if state then
+        if g.NPC_ESP_Toggled then return end
+        getgenv().NPC_ESP_Toggled = true
+        g.NPC_ESP_Thread_Main = task.spawn(function()
+            while getgenv().NPC_ESP_Toggled == true do
+                local Seen = {}
+                for _, Npc in ipairs(g.Get_All_NPCs()) do
+                    Seen[Npc] = true
+                    local Box = g.NPC_ESP_Boxes[Npc]
+                    if not Box then
+                        Box = Create_Box()
+                        g.NPC_ESP_Boxes[Npc] = Box
+                    end
+
+                    local Cf, Size
+                    local ok = pcall(function() Cf, Size = Npc:GetBoundingBox() end)
+                    if ok and Cf then
+                        local Top = Cf.Position + Vector3.new(0, Size.Y / 2, 0)
+                        local Bottom = Cf.Position - Vector3.new(0, Size.Y / 2, 0)
+                        local TopPos, TopOn = Camera:WorldToViewportPoint(Top)
+                        local BotPos, BotOn = Camera:WorldToViewportPoint(Bottom)
+                        if TopOn and BotOn and TopPos.Z > 0 then
+                            local Height = math.abs(TopPos.Y - BotPos.Y)
+                            local Width = Height * 0.6
+                            Box.Color = Color3.fromRGB(255, 0, 0)
+                            Box.Size = Vector2.new(Width, Height)
+                            Box.Position = Vector2.new(BotPos.X - Width / 2, TopPos.Y)
+                            Box.Visible = true
+                        else
+                            Box.Visible = false
+                        end
+                    else
+                        Box.Visible = false
+                    end
+                end
+
+                for Npc, Box in pairs(g.NPC_ESP_Boxes) do
+                    if not Seen[Npc] or not Npc.Parent then
+                        Box:Remove()
+                        g.NPC_ESP_Boxes[Npc] = nil
+                    end
+                end
+                task.wait(0)
+            end
+            for _, Box in pairs(g.NPC_ESP_Boxes) do Box:Remove() end
+            g.NPC_ESP_Boxes = {}
+            g.NPC_ESP_Thread_Main = nil
+        end)
+    else
+        getgenv().NPC_ESP_Toggled = false
+    end
+end
+
+if getgenv().NPC_No_Awareness_Toggled then getgenv().NPC_No_Awareness_Toggled = false end
+g.NPC_No_Awareness = function(state)
+    if state ~= true and state ~= false then return end
+    if state then
+        getgenv().NPC_No_Awareness_Toggled = true
+        g.NPC_No_Awareness_Connections = {}
+        local function WireNpc(Npc)
+            if g.NPC_No_Awareness_Connections[Npc] then return end
+            Npc:SetAttribute("NpcAwareness", 0)
+            Npc:SetAttribute("NpcAwarenessPhase", 0)
+            Npc:SetAttribute("NpcSpotted", false)
+            local Conns = {}
+            table.insert(Conns, Npc:GetAttributeChangedSignal("NpcAwareness"):Connect(function()
+                Npc:SetAttribute("NpcAwareness", 0)
+            end))
+            
+            table.insert(Conns, Npc:GetAttributeChangedSignal("NpcAwarenessPhase"):Connect(function()
+                Npc:SetAttribute("NpcAwarenessPhase", 0)
+            end))
+
+            table.insert(Conns, Npc:GetAttributeChangedSignal("NpcSpotted"):Connect(function()
+                Npc:SetAttribute("NpcSpotted", false)
+            end))
+            g.NPC_No_Awareness_Connections[Npc] = Conns
+        end
+
+        g.NPC_No_Awareness_Thread_Main = task.spawn(function()
+            while getgenv().NPC_No_Awareness_Toggled == true do
+                for _, Npc in ipairs(g.Get_All_NPCs()) do WireNpc(Npc) end
+                task.wait(0.1)
+            end
+        end)
+    else
+        getgenv().NPC_No_Awareness_Toggled = false
+        pcall(function() task.cancel(g.NPC_No_Awareness_Thread_Main) end)
+        g.NPC_No_Awareness_Thread_Main = nil
+        if g.NPC_No_Awareness_Connections then
+            for _, Conns in pairs(g.NPC_No_Awareness_Connections) do
+                for _, Conn in ipairs(Conns) do
+                    Conn:Disconnect()
+                end
+            end
+        end
+        g.NPC_No_Awareness_Connections = nil
+    end
+end
+
+g.No_Wanted_Stars = function()
+    Workspace:SetAttribute("WantedStars", 0)
+    Workspace:SetAttribute("PoliceSearchTotal", 0)
+    Workspace:SetAttribute("PoliceSearchEndsAt", nil)
+    Workspace:SetAttribute("PoliceSearchLeft", 0)
+    Workspace:SetAttribute("PoliceSearchPaused", false)
+end
+
+g.NPC_Spot_Report = function()
+    local NPCSpotReport = g.Find_Remote_In_RS("stealth", "npcspotreport")
+    if not NPCSpotReport or not NPCSpotReport:IsA("RemoteEvent") then return end
+    for _, Npc in ipairs(g.Get_All_NPCs()) do
+        local NpcId = Npc:GetAttribute("NpcId")
+        if NpcId ~= nil then NPCSpotReport:FireServer({npcId = NpcId}) end
+    end
+end
+
+g.Find_Spotting_Director_Module_Script_RS = function()
+    for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
+        if v:IsA("ModuleScript") and v.Name:lower():find("spotting") and v.Name:lower():find("director") and v.Parent.Name:lower():find("shared") then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Anti_Spot_State = {
+    enabled = false,
+    original_raycast = nil,
+    original_cone = nil,
+    thread = nil
+}
+
+g.Anti_Spot_From_NPC = function(state)
+    if state ~= true and state ~= false then return end
+    local Manager = g.Anti_Spot_State
+    if state == Manager.enabled then return end
+    if state then
+        Manager.enabled = true
+        Manager.thread = task.spawn(function()
+            while Manager.enabled do
+                local Spotting_Director = g.Find_Spotting_Director_Module_Script_RS()
+                if Spotting_Director and Spotting_Director:IsA("ModuleScript") and require and typeof(require) == "function" then
+                    local ok, SpottingDirector = pcall(require, Spotting_Director)
+                    if ok and typeof(SpottingDirector) == "table" and typeof(SpottingDirector.Detection) == "table" then
+                        local Detection = SpottingDirector.Detection
+                        if typeof(Detection.PiercingRaycastVisible) == "function" and Detection.PiercingRaycastVisible ~= Manager.original_raycast then
+                            if not Manager.original_raycast then
+                                Manager.original_raycast = Detection.PiercingRaycastVisible
+                            end
+                            Detection.PiercingRaycastVisible = function() return false end
+                        end
+                        if typeof(Detection.IsWithinCone) == "function" and Detection.IsWithinCone ~= Manager.original_cone then
+                            if not Manager.original_cone then
+                                Manager.original_cone = Detection.IsWithinCone
+                            end
+                            Detection.IsWithinCone = function() return false end
+                        end
+                    end
+                end
+                task.wait(0.5)
+            end
+
+            local Spotting_Director = g.Find_Spotting_Director_Module_Script_RS()
+            if Spotting_Director and require then
+                local ok, SpottingDirector = pcall(require, Spotting_Director)
+                if ok and typeof(SpottingDirector) == "table" and typeof(SpottingDirector.Detection) == "table" then
+                    if Manager.original_raycast then
+                        SpottingDirector.Detection.PiercingRaycastVisible = Manager.original_raycast
+                    end
+                    if Manager.original_cone then
+                        SpottingDirector.Detection.IsWithinCone = Manager.original_cone
+                    end
+                end
+            end
+            Manager.original_raycast = nil
+            Manager.original_cone = nil
+            Manager.thread = nil
+        end)
+    else
+        Manager.enabled = false
+    end
+end
+
+g.Set_Inventory_Constant = function(key, value)
+    if typeof(key) ~= "string" or key == "" then return end
+    if require and typeof(require) == "function" then
+        local ModuleScript = g.Find_Module_Script_ReplicatedModules_RS("inventoryconstants")
+        if not ModuleScript or not ModuleScript:IsA("ModuleScript") then return end
+        local success, InventoryConstants = pcall(require, ModuleScript)
+        if not success or typeof(InventoryConstants) ~= "table" then return end
+        InventoryConstants[key] = value
+    end
+end
+
+getgenv().Inventory_Constant_Loops = getgenv().Inventory_Constant_Loops or {}
+wait(0.1)
+g.Loop_Set_Inventory_Constant = function(state, key, value)
+    if state ~= true and state ~= false then return end
+    if state then
+        getgenv().Inventory_Constant_Loops[key] = true
+        task.spawn(function()
+            while getgenv().Inventory_Constant_Loops[key] == true do
+                g.Set_Inventory_Constant(key, value)
+                task.wait(0.5)
+            end
+        end)
+    else
+        getgenv().Inventory_Constant_Loops[key] = false
+    end
+end
+
+g.Set_Target_Walkspeed = function(value)
+	local Manager = g.MovementLockManager
+	Manager.target_walkspeed = value
+	Manager.Set_Walkspeed_Char(value)
+end
+
+g.Fast_Walk_Speed = function(enabled)
+	local speed = enabled and 50 or 16
+	g.Set_Target_Walkspeed(speed)
+end
+
+g.Get_Item_Position = function(Container)
+    if Container:IsA("Model") then
+        local Primary = Container.PrimaryPart or Container:FindFirstChildWhichIsA("BasePart", true)
+        if Primary then return Primary.Position end
+    elseif Container:IsA("Tool") then
+        local Handle = Container:FindFirstChild("Handle") or Container:FindFirstChildWhichIsA("BasePart", true)
+        if Handle then return Handle.Position end
+    elseif Container:IsA("BasePart") then
+        return Container.Position
+    end
+    return nil
+end
+
+g.Get_Character_Position = function()
+    local Character = speaker.Character or g.get_char(speaker)
+    if not Character or not Character:IsDescendantOf(game or Workspace) then return nil end
+    local Root = Character and Character:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    if not Root or not Root.Parent then return nil end
+    return Root.Position
+end
+
+if getgenv().Auto_Collect_Toggled then getgenv().Auto_Collect_Toggled = false end
+g.Auto_Collect = function(state, max_distance)
+    if state ~= true and state ~= false then return end
+    if state then
+        local RequestPickup = g.Find_Remote_In_RS("inventory", "requestpickup")
+        if not RequestPickup or not RequestPickup:IsA("RemoteEvent") then return end
+        getgenv().Auto_Collect_Toggled = true
+        getgenv().Auto_Collect_Seen = {}
+        local Radius = max_distance or 10
+        g.Auto_Collect_Thread_Main = task.spawn(function()
+            while getgenv().Auto_Collect_Toggled == true do
+                local CharPos = g.Get_Character_Position()
+                local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+                if CharPos and LootFolder and LootFolder:IsA("Folder") then
+                    for _, Container in ipairs(LootFolder:GetChildren()) do
+                        local NodeId = Container:GetAttribute("SourceNode")
+                        local ItemId = Container:GetAttribute("ItemId")
+                        local ItemPos = g.Get_Item_Position(Container)
+                        if NodeId ~= nil and ItemId ~= nil and ItemPos and not getgenv().Auto_Collect_Seen[NodeId] then
+                            if (ItemPos - CharPos).Magnitude <= Radius then
+                                getgenv().Auto_Collect_Seen[NodeId] = true
+                                RequestPickup:FireServer({
+                                    nodeId = NodeId,
+                                    itemId = ItemId
+                                })
+                            end
+                        end
+                    end
+                end
+                task.wait(0.1)
+            end
+            g.Auto_Collect_Thread_Main = nil
+        end)
+
+        g.Auto_Collect_Prompt_Conn = ProximityPromptService.PromptShown:Connect(function(Prompt)
+            Prompt.HoldDuration = 0
+            wait(0)
+            if fireproximityprompt and typeof(fireproximityprompt) == "function" then fireproximityprompt(Prompt) end
+        end)
+    else
+        getgenv().Auto_Collect_Toggled = false
+        pcall(function() task.cancel(g.Auto_Collect_Thread_Main) end)
+        g.Auto_Collect_Thread_Main = nil
+        if g.Auto_Collect_Prompt_Conn then
+            g.Auto_Collect_Prompt_Conn:Disconnect()
+            g.Auto_Collect_Prompt_Conn = nil
+        end
+    end
+end
+
+g.Instant_Prompts_Toggled = false
+g.Instant_Prompts = function(state)
+	if state ~= true and state ~= false then return end
+	if state then
+		if g.Instant_Prompts_Toggled then return end
+		g.Auto_Collect(false)
+		g.Instant_Prompts_Toggled = true
+		g.Instant_Prompts_Conn = ProximityPromptService.PromptShown:Connect(function(Prompt) Prompt.HoldDuration = 0 end)
+	else
+		g.Instant_Prompts_Toggled = false
+		if g.Instant_Prompts_Conn then
+			g.Instant_Prompts_Conn:Disconnect()
+			g.Instant_Prompts_Conn = nil
+		end
+	end
+end
+
+g.Auto_Collect_Random = function(max_distance)
+    local RequestPickup = g.Find_Remote_In_RS("inventory", "requestpickup")
+    if not RequestPickup or not RequestPickup:IsA("RemoteEvent") then return end
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder or not LootFolder:IsA("Folder") then return end
+    local CharPos = g.Get_Character_Position()
+    if not CharPos then return end
+    local Radius = max_distance or 5
+    local Candidates = {}
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local NodeId = Container:GetAttribute("SourceNode")
+        local ItemId = Container:GetAttribute("ItemId")
+        local ItemPos = g.Get_Item_Position(Container)
+        if NodeId ~= nil and ItemId ~= nil and ItemPos and (ItemPos - CharPos).Magnitude <= Radius then
+            table.insert(Candidates, {NodeId = NodeId, ItemId = ItemId})
+        end
+    end
+
+    if #Candidates == 0 then g.notify("Warning", "Did not find any items to collect.", 3); return end
+    local Pick = Candidates[math.random(1, #Candidates)]
+    RequestPickup:FireServer({
+        nodeId = Pick.NodeId,
+        itemId = Pick.ItemId
+    })
+end
+
+g.Collect_Random_Rarity = function(rarity, max_distance)
+    if typeof(rarity) ~= "string" or rarity == "" then return end
+    local RequestPickup = g.Find_Remote_In_RS("inventory", "requestpickup")
+    if not RequestPickup or not RequestPickup:IsA("RemoteEvent") then return end
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder or not LootFolder:IsA("Folder") then return end
+    local CharPos = g.Get_Character_Position()
+    if not CharPos then return end
+    local Radius = max_distance or 14
+    local Candidates = {}
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local NodeId = Container:GetAttribute("SourceNode")
+        local ItemId = Container:GetAttribute("ItemId")
+        local Rarity = Container:GetAttribute("Rarity")
+        local ItemPos = g.Get_Item_Position(Container)
+        if NodeId ~= nil and ItemId ~= nil and Rarity == rarity and ItemPos and (ItemPos - CharPos).Magnitude <= Radius then
+            table.insert(Candidates, {NodeId = NodeId, ItemId = ItemId})
+        end
+    end
+
+    if #Candidates == 0 then g.notify("Warning", "Did not find any items to collect (or items of the specified rarity).", 5); return end
+    local Pick = Candidates[math.random(1, #Candidates)]
+    RequestPickup:FireServer({
+        nodeId = Pick.NodeId,
+        itemId = Pick.ItemId
+    })
+end
+
+g.Rename_NPC = function(npc_name, new_display_name)
+    if typeof(npc_name) ~= "string" or npc_name == "" then return end
+    if typeof(new_display_name) ~= "string" or new_display_name == "" then return end
+    for _, Npc in ipairs(g.Get_All_NPCs()) do
+        if Npc.Name == npc_name then
+            Npc:SetAttribute("NpcDisplayName", new_display_name)
+            return
+        end
+    end
+end
+
+local Names = {}
+local function Get_NPC_Names()
+    for _, NPC in ipairs(g.Get_All_NPCs()) do table.insert(Names, NPC.Name) end
+    return Names
+end
+
+local StealthPage = Window:Page({Name = "Stealth", Icon = "rbxassetid://7368471234", Columns = 2})
+local CombatPage = Window:Page({Name = "Combat", Icon = "rbxassetid://7368471234", Columns = 1})
+local LootPage = Window:Page({Name = "Loot", Icon = "rbxassetid://7368471234", Columns = 2})
+local UIPage = Window:Page({Name = "UI", Icon = "rbxassetid://7368471234", Columns = 2})
+local NoiseSection = StealthPage:Section({Name = "Noise", Side = 1})
+local HidingSection = StealthPage:Section({Name = "Hiding", Side = 1})
+local WantedSection = StealthPage:Section({Name = "Wanted", Side = 2})
+local NpcSection = StealthPage:Section({Name = "NPCs", Side = 2})
+local PunchSection = CombatPage:Section({Name = "Punch", Side = 1})
+local ItemEspSection = LootPage:Section({Name = "ESP", Side = 1})
+local CollectSection = LootPage:Section({Name = "Collection", Side = 1})
+local InventorySection = LootPage:Section({Name = "Inventory", Side = 2})
+local UISection = UIPage:Section({Name = "UI", Side = 1})
+
+NoiseSection:Toggle({
+Name = "Suppress Noise",
+Flag = "SuppressNoise",
+Default = false,
+Callback = function(value)
+    if value then
+        g.Suppress_Noise(speaker)
+    else
+        g.Stop_Suppress_Noise()
+    end
+end,})
+
+HidingSection:Toggle({
+Name = "Hide Anywhere (Semi-Working)",
+Flag = "HideAnywhere",
+Default = false,
+Callback = function(value)
+    g.Hide_Anywhere(value)
+end,})
+
+WantedSection:Button():Add("No Wanted Stars", function()
+    g.No_Wanted_Stars()
+end)
+
+NpcSection:Toggle({
+Name = "NPC ESP",
+Flag = "NpcEsp",
+Default = false,
+Callback = function(value)
+    g.NPC_ESP(value)
+end,})
+
+NpcSection:Toggle({
+Name = "No Awareness (Broken?)",
+Flag = "NpcNoAwareness",
+Default = false,
+Callback = function(value)
+    g.NPC_No_Awareness(value)
+end,})
+
+NpcSection:Button():Add("Spot NPC Instantly (FE)", function()
+    g.NPC_Spot_Report()
+end)
+
+NpcSection:Toggle({
+Name = "Anti Spot (NPC)",
+Flag = "AntiSpotFromNpcToggleUI",
+Default = false,
+Callback = function(value)
+    g.Anti_Spot_From_NPC(value)
+end,})
+
+PunchSection:Toggle({
+Name = "Punch Aura (FE)",
+Flag = "PunchAuraToggleUI",
+Default = false,
+Callback = function(value)
+    g.Punch_Aura(value)
+end,})
+
+ItemEspSection:Toggle({
+Name = "Item ESP",
+Flag = "ItemEspToggleUI",
+Default = false,
+Callback = function(value)
+    g.Item_ESP(value)
+end,})
+
+--[[CollectSection:Toggle({
+Name = "Auto Farm",
+Flag = "AutoSackCycleToggleUI",
+Default = false,
+Callback = function(value)
+    g.Auto_Sack_Cycle(value)
+end,})--]]
+
+CollectSection:Toggle({
+Name = "Auto Collect (FE)",
+Flag = "AutoCollectToggleUI",
+Default = false,
+Callback = function(value)
+    g.Auto_Collect(value)
+end,})
+
+CollectSection:Toggle({
+Name = "Instant Prompts",
+Flag = "InstantPromptsToggleUI",
+Default = false,
+Callback = function(value)
+    g.Instant_Prompts(value)
+end,})
+
+NpcSection:Dropdown({
+Name = "Target NPC",
+Flag = "RenameTargetNpc",
+Items = Get_NPC_Names(),
+Default = nil,
+Callback = function(value)
+    getgenv().RenameTargetNpc = value
+end,})
+
+NpcSection:Textbox({
+Name = "New Display Name",
+Flag = "RenameNewName",
+Default = "",
+Callback = function(value)
+    getgenv().RenameNewName = value
+end,})
+
+NpcSection:Button():Add("Rename", function()
+    g.Rename_NPC(getgenv().RenameTargetNpc, getgenv().RenameNewName)
+end)
+
+CollectSection:Button():Add("Collect Random Item", function()
+    g.Auto_Collect_Random()
+end)
+
+CollectSection:Dropdown({
+Name = "Rarity Filter",
+Flag = "RarityFilter",
+Items = {"Common", "Uncommon", "Rare", "Exceptional"},
+Default = "Common",
+Callback = function(value)
+    getgenv().RarityFilter = value
+end,})
+
+CollectSection:Button():Add("Collect Random (Rarity)", function()
+    g.Collect_Random_Rarity(getgenv().RarityFilter)
+end)
+
+InventorySection:Slider({
+Name = "WalkSpeed",
+Flag = "WalkSpeed",
+Min = 0, Max = 100, Default = 16, Decimals = 0,
+Callback = function(value)
+    g.Set_Target_Walkspeed(value)
+end,})
+
+InventorySection:Toggle({
+Name = "WalkSpeed Lock",
+Flag = "MovementLockToggleUI",
+Default = false,
+Callback = function(value)
+    g.Toggle_Movement_Lock(value)
+end,})
+
+InventorySection:Toggle({
+Name = "NoClip",
+Flag = "NoClipToggleUI",
+Default = false,
+Callback = function(value)
+    g.Toggle_NoClip(value)
+end,})
+
+--Midnight:Watermark("Flames Hub | Where creativity, innovation and quality is the default.")
+UISection:Button():Add("Destroy UI", function()
+    pcall(function() Midnight:Unload() end)
+    getgenv().Sneaky_Thief_Script_Hub_Executed = false
+    wait(0.1)
+    if Window and Window.Parent and Window:IsDescendantOf(game) then pcall(function() Window:Destroy() end) end
+end)
