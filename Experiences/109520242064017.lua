@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.6.3"
+local Raw_Version = "V1.6.4"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1943,16 +1943,69 @@ g.Auto_Farm_Ignored_Items = {
     house_firewood = true
 }
 
-g.Auto_Farm_Is_Ignored = function(item_id) return g.Auto_Farm_Ignored_Items[item_id] == true and not g.Auto_Farm_Is_Required(item_id) end
+g.Auto_Farm_Keep_Rarities = {
+    Rare = true,
+    Exceptional = true,
+    Legendary = true
+}
+
+g.Auto_Farm_Few_Left_Limit = 5
+g.Auto_Farm_Vault_Drawers = {}
+g.Auto_Farm_Vault_Drawers_At = -math.huge
+g.Auto_Farm_Is_Vault_Drawer = function(node_id)
+    if os.clock() - g.Auto_Farm_Vault_Drawers_At > 2 then
+        g.Auto_Farm_Vault_Drawers_At = os.clock()
+        g.Auto_Farm_Vault_Drawers = {}
+        for _, LootNode in ipairs(CollectionService:GetTagged("LooseLootNode")) do
+            local NodeId = LootNode:GetAttribute("LootNodeId")
+            local is_drawer = LootNode:GetAttribute("GuaranteeGroup") == "VaultDepositDrawers" or LootNode:GetAttribute("SourceType") == "Vault" and LootNode.Name == "OpenableLootNode"
+            if NodeId ~= nil and is_drawer then g.Auto_Farm_Vault_Drawers[NodeId] = true end
+        end
+    end
+    return g.Auto_Farm_Vault_Drawers[node_id] == true
+end
+
+g.Auto_Farm_Leave_Reason = function(Container, few_left)
+    local ItemId = Container:GetAttribute("ItemId")
+    if g.Auto_Farm_Is_Required(ItemId) then return nil end
+    if g.Auto_Farm_Ignored_Items[ItemId] then return "Firewood" end
+    if g.Auto_Farm_Is_Vault_Drawer(Container:GetAttribute("SourceNode")) then return "VaultDrawer" end
+    if few_left and Container:GetAttribute("Category") ~= "Objective" and not g.Auto_Farm_Keep_Rarities[Container:GetAttribute("Rarity")] then return "FewLeft" end
+    return nil
+end
+
+g.Auto_Farm_Objectives_Done = function()
+    if speaker:GetAttribute("HeistCleared") == true then return true end
+    if g.Auto_Farm_Required_Names() ~= "" then return false end
+    local banked_value = tonumber(speaker:GetAttribute("HeistBanked")) or 0
+    return banked_value > 0 and banked_value >= (tonumber(speaker:GetAttribute("HeistTarget")) or 0)
+end
+
+g.Auto_Farm_Is_Few_Left = function()
+    if not getgenv().Auto_Leave_House or not g.Auto_Farm_Can_Leave() or not g.Auto_Farm_Objectives_Done() then return false end
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder or not LootFolder:IsA("Folder") then return false end
+    local item_count = 0
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local ItemId = Container:GetAttribute("ItemId")
+        if Container:GetAttribute("SourceNode") ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] and g.Can_Lift_Item(ItemId) and not g.Auto_Farm_Leave_Reason(Container, false) then
+            item_count += 1
+            if item_count > g.Auto_Farm_Few_Left_Limit then return false end
+        end
+    end
+    return item_count > 0
+end
+
 g.Auto_Farm_Next_Loot = function()
     local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
     if not LootFolder or not LootFolder:IsA("Folder") then return nil end
     local Best_Item, best_value = nil, -math.huge
+    local few_left = g.Auto_Farm_Is_Few_Left()
     local lasers_on, pause_left = g.Are_Lasers_On(), g.Get_Laser_Pause_Left()
     for _, Container in ipairs(LootFolder:GetChildren()) do
         local NodeId = Container:GetAttribute("SourceNode")
         local ItemId = Container:GetAttribute("ItemId")
-        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] and not g.Auto_Farm_Is_Ignored(ItemId) and not g.Auto_Farm_Is_Skipped(NodeId) and g.Can_Lift_Item(ItemId) and (not g.Auto_Farm_Gave_Up(NodeId) or g.Auto_Farm_Is_Required(ItemId)) then
+        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] and not g.Auto_Farm_Leave_Reason(Container, few_left) and not g.Auto_Farm_Is_Skipped(NodeId) and g.Can_Lift_Item(ItemId) and (not g.Auto_Farm_Gave_Up(NodeId) or g.Auto_Farm_Is_Required(ItemId)) then
             local item_value = tonumber(Container:GetAttribute("Value")) or 0
             if g.Auto_Farm_Is_Required(ItemId) then item_value += 1e9 end
             if (lasers_on or pause_left) and g.Is_Behind_Lasers(Container) then item_value += lasers_on and -1e10 or 1e10 end
@@ -1985,14 +2038,18 @@ g.Auto_Farm_Wait_Message = function()
     local Reason_Counts, Parts = {}, {}
     local waiting_count, heavy_count, lowest_needed, soonest_retry = 0, 0, math.huge, math.huge
     local gave_up_count, ignored_count, seen_value = 0, 0, 0
+    local few_left = g.Auto_Farm_Is_Few_Left()
+    local Leave_Counts = {}
     for _, Container in ipairs(LootFolder:GetChildren()) do
         local NodeId = Container:GetAttribute("SourceNode")
         local ItemId = Container:GetAttribute("ItemId")
         if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] then
             local can_lift, needed_level = g.Can_Lift_Item(ItemId)
             seen_value += tonumber(Container:GetAttribute("Value")) or 0
-            if g.Auto_Farm_Is_Ignored(ItemId) then
+            local leave_reason = g.Auto_Farm_Leave_Reason(Container, few_left)
+            if leave_reason then
                 ignored_count += 1
+                Leave_Counts[leave_reason] = (Leave_Counts[leave_reason] or 0) + 1
             elseif not can_lift then
                 heavy_count += 1
                 lowest_needed = math.min(lowest_needed, needed_level)
@@ -2009,7 +2066,9 @@ g.Auto_Farm_Wait_Message = function()
     for wait_text, count in pairs(Reason_Counts) do table.insert(Parts, count .. " " .. wait_text) end
     if heavy_count > 0 then table.insert(Parts, heavy_count .. " too heavy, needs Strength " .. lowest_needed) end
     if gave_up_count > 0 then table.insert(Parts, gave_up_count .. " it couldn't reach") end
-    if ignored_count > 0 then table.insert(Parts, ignored_count .. " firewood it's leaving") end
+    if Leave_Counts.Firewood then table.insert(Parts, Leave_Counts.Firewood .. " firewood it's leaving") end
+    if Leave_Counts.VaultDrawer then table.insert(Parts, Leave_Counts.VaultDrawer .. " in the vault drawers") end
+    if Leave_Counts.FewLeft then table.insert(Parts, Leave_Counts.FewLeft .. " not worth grabbing") end
     local left_count = heavy_count + gave_up_count + ignored_count
     if #Parts == 0 then return "Everything's collected.", waiting_count, left_count, seen_value end
     local message = "Items left: " .. table.concat(Parts, ", ") .. "."
@@ -2022,12 +2081,13 @@ g.Auto_Farm_Only_Junk_Left = function()
     local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
     if not LootFolder or not LootFolder:IsA("Folder") then return false end
     local junk_count, untried_count, ignored_count = 0, 0, 0
+    local few_left = g.Auto_Farm_Is_Few_Left()
     for _, Container in ipairs(LootFolder:GetChildren()) do
         local NodeId = Container:GetAttribute("SourceNode")
         local ItemId = Container:GetAttribute("ItemId")
         local category = Container:GetAttribute("Category")
         if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[category] and g.Can_Lift_Item(ItemId) then
-            if g.Auto_Farm_Is_Ignored(ItemId) then
+            if g.Auto_Farm_Leave_Reason(Container, few_left) then
                 ignored_count += 1
             elseif Container:GetAttribute("Rarity") == "Junk" and category ~= "Objective" then
                 junk_count += 1
@@ -2656,11 +2716,11 @@ g.Auto_Farm_Leave_House = function(noticed_message)
     if only_junk and remaining_value - seen_value <= total_value * 0.01 then check_time = 4 end
     if noticed_message then check_time = remaining_value > seen_value and 4 or 0 end
     if os.clock() - g.Auto_Farm_Clear_Since < check_time or os.clock() < g.Auto_Farm_Leave_After then
-        g.Auto_Farm_Status(only_junk and "Only junk's left. Checking one last time before leaving." or "Checking the house one last time before leaving.")
+        g.Auto_Farm_Status(only_junk and "Nothing left worth grabbing. Checking one last time before leaving." or "Checking the house one last time before leaving.")
         return
     end
     if only_junk and not noticed_message then
-        g.Auto_Farm_Press_Leave("Only junk's left. Leaving for the hideout.")
+        g.Auto_Farm_Press_Leave("Nothing left worth grabbing. Leaving for the hideout.")
         return
     end
     g.Auto_Farm_Press_Leave(noticed_message or left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.")
