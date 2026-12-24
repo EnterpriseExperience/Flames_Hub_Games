@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.5.0"
+local Raw_Version = "V1.5.3"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1066,8 +1066,22 @@ g.NPC_ESP = function(state)
 end
 
 if getgenv().NPC_No_Awareness_Toggled then getgenv().NPC_No_Awareness_Toggled = false end
+g.No_Awareness_Toggle_UI = nil
+g.Turn_Off_No_Awareness = function()
+    local ToggleUI = g.No_Awareness_Toggle_UI
+    if ToggleUI and typeof(ToggleUI) == "table" and ToggleUI.Set and typeof(ToggleUI.Set) == "function" then
+        pcall(function() ToggleUI:Set(false) end)
+    end
+    if getgenv().NPC_No_Awareness_Toggled then g.NPC_No_Awareness(false) end
+end
+
 g.NPC_No_Awareness = function(state)
     if state ~= true and state ~= false then return end
+    if state and g.Auto_Farm_Running() then
+        g.Turn_Off_No_Awareness()
+        g.notify("Warning", "No Awareness stays off while Auto Farm is running, it hides who noticed you.", 5)
+        return
+    end
     if state then
         getgenv().NPC_No_Awareness_Toggled = true
         g.NPC_No_Awareness_Connections = {}
@@ -1271,6 +1285,9 @@ g.Auto_Farm_House_Epoch = nil
 g.Auto_Farm_Hide_Point = nil
 g.Auto_Farm_Cops_Epoch = nil
 g.Auto_Farm_Start_Stars = 0
+g.Auto_Farm_Police_At = nil
+g.Auto_Farm_Cops_Banked = false
+g.Auto_Farm_Alarm_Conns = {}
 getgenv().Auto_Leave_House = true
 getgenv().Auto_Farm_Reject_Counts = {}
 g.Auto_Farm_Running = function() return getgenv().Auto_Sack_Cycle_Toggled == true end
@@ -1564,6 +1581,43 @@ g.Auto_Farm_Cops_Called = function()
     return was_called
 end
 
+g.Auto_Farm_Alarm_Raised = function(seconds_left)
+    if Workspace:GetAttribute("HousePhase") ~= "House" then return end
+    g.Auto_Farm_Cops_Epoch = Workspace:GetAttribute("HouseEpoch") or 0
+    if seconds_left then g.Auto_Farm_Police_At = os.clock() + seconds_left end
+end
+
+g.Auto_Farm_Stop_Alarm_Watch = function()
+    for _, Conn in ipairs(g.Auto_Farm_Alarm_Conns) do Conn:Disconnect() end
+    g.Auto_Farm_Alarm_Conns = {}
+end
+
+g.Auto_Farm_Watch_Alarms = function()
+    g.Auto_Farm_Stop_Alarm_Watch()
+    local Alarm_Readers = {
+        alarmraised = function(Payload) return typeof(Payload) == "table" and tonumber(Payload.TotalSeconds) or nil end,
+        alarmtick = function(Payload) return typeof(Payload) == "table" and tonumber(Payload.RemainingSeconds) or nil end,
+        policearrived = function() return 0 end
+    }
+    for remote_name, Read_Seconds in pairs(Alarm_Readers) do
+        local AlarmRemote = g.Find_Remote_In_RS("stealth", remote_name)
+        if AlarmRemote then
+            table.insert(g.Auto_Farm_Alarm_Conns, AlarmRemote.OnClientEvent:Connect(function(Payload)
+                g.Auto_Farm_Alarm_Raised(Read_Seconds(Payload))
+            end))
+        end
+    end
+    if #g.Auto_Farm_Alarm_Conns == 0 then g.notify("Warning", "The game's police alarm was not found, Auto Farm may miss the cops.", 5) end
+end
+
+g.Auto_Farm_Can_Leave = function()
+    return speaker:GetAttribute("HeistCleared") == true or Workspace:GetAttribute("VanLeaveNeedsClear") ~= true
+end
+
+g.Auto_Farm_Should_Flee = function()
+    return getgenv().Auto_Leave_House and g.Auto_Farm_Can_Leave() and g.Auto_Farm_Cops_Called()
+end
+
 g.Find_Loot_Openable = function(node_id)
     for _, LootNode in ipairs(CollectionService:GetTagged("LooseLootNode")) do
         if LootNode:GetAttribute("LootNodeId") == node_id then
@@ -1589,6 +1643,7 @@ g.Auto_Farm_Open = function(Openable)
     local Spots, was_seen = g.Auto_Farm_Find_Spots(prompt_position, 5.5, g.Auto_Farm_Loot_Ignore_List(Openable))
     if #Spots == 0 then return was_seen and "OwnerWatching" or "NoDrawerSpot" end
     for _, spot_position in ipairs(Spots) do
+        if g.Auto_Farm_Should_Flee() then return "CopsCalled" end
         if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return "OwnerWatching" end
         if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
         if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return "TurnedAround" end
@@ -1725,6 +1780,7 @@ g.Auto_Farm_Collect = function(Container)
     local Openable = g.Find_Loot_Openable(NodeId)
     if Openable then
         local open_result = g.Auto_Farm_Open(Openable)
+        if open_result == "CopsCalled" then return open_result end
         if open_result == "OwnerWatching" then return g.Auto_Farm_Skip_Loot(NodeId, 5, open_result) end
         if open_result == "TurnedAround" then return g.Auto_Farm_Skip_Loot(NodeId, 10, open_result) end
         if open_result ~= "Open" then return g.Auto_Farm_Skip_Loot(NodeId, 45, open_result) end
@@ -1740,6 +1796,7 @@ g.Auto_Farm_Collect = function(Container)
 
     local last_reason = "NoReply"
     for _, spot_position in ipairs(Spots) do
+        if g.Auto_Farm_Should_Flee() then return "CopsCalled" end
         if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return g.Auto_Farm_Skip_Loot(NodeId, 5, "OwnerWatching") end
         if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
         if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return g.Auto_Farm_Skip_Loot(NodeId, 10, "TurnedAround") end
@@ -1806,6 +1863,7 @@ g.Auto_Farm_Bank = function()
     while g.Auto_Farm_Running() and os.clock() - start_time < 25 do
         if Workspace:GetAttribute("HousePhase") ~= "House" then return false end
         if not g.Auto_Farm_Go_To_Van() then return false end
+        if g.Auto_Farm_Police_At and os.clock() - start_time > 3 and os.clock() > g.Auto_Farm_Police_At - 8 and g.Auto_Farm_Should_Flee() then return false end
         task.wait(0.75)
         local used_slots, _, held_count = g.Get_Sack_Slots()
         if used_slots == 0 and speaker:GetAttribute("VanUnloading") ~= true and speaker:GetAttribute("CarryingHeavy") ~= true then
@@ -1831,6 +1889,8 @@ g.Auto_Farm_Reset_House = function()
     g.Auto_Farm_Leave_After = 0
     g.Auto_Farm_Hide_Point = nil
     g.Auto_Farm_Cops_Epoch = nil
+    g.Auto_Farm_Police_At = nil
+    g.Auto_Farm_Cops_Banked = false
     g.Auto_Farm_Start_Stars = tonumber(Workspace:GetAttribute("WantedStars")) or 0
 end
 
@@ -1857,7 +1917,7 @@ g.Auto_Farm_Press_Leave = function(leave_message)
         if Workspace:GetAttribute("HousePhase") ~= "House" or g.Auto_Farm_Is_Leaving() then return end
         task.wait(0.1)
     end
-    g.Auto_Farm_Leave_After = os.clock() + 10
+    g.Auto_Farm_Leave_After = os.clock() + (g.Auto_Farm_Cops_Called() and 3 or 10)
     g.notify("Warning", "The van didn't leave, trying again soon.", 5)
 end
 
@@ -1919,7 +1979,7 @@ g.Auto_Farm_Handle_Alert = function()
     local is_alerted = g.Auto_Farm_Is_Alerted()
     local cops_called = g.Auto_Farm_Cops_Called()
     if not is_alerted and not cops_called then return false end
-    local can_leave = speaker:GetAttribute("HeistCleared") == true
+    local can_leave = g.Auto_Farm_Can_Leave()
     if cops_called and can_leave and getgenv().Auto_Leave_House then
         if os.clock() >= g.Auto_Farm_Leave_After then
             g.Auto_Farm_Status("The cops were called. Banking your loot and leaving.")
@@ -1932,7 +1992,17 @@ g.Auto_Farm_Handle_Alert = function()
         task.wait(0.25)
         return true
     end
-    local cops_searching = (tonumber(Workspace:GetAttribute("PoliceSearchLeft")) or 0) > 0
+    local police_left = g.Auto_Farm_Police_At and g.Auto_Farm_Police_At - os.clock() or nil
+    local cops_searching = (tonumber(Workspace:GetAttribute("PoliceSearchLeft")) or 0) > 0 or police_left ~= nil and police_left <= 0 and police_left > -5
+    if cops_called and not can_leave and not cops_searching and (not g.Auto_Farm_Cops_Banked or police_left and police_left < 10) then
+        g.Auto_Farm_Cops_Banked = true
+        local used_slots, _, held_count = g.Get_Sack_Slots()
+        if used_slots and (used_slots > 0 or held_count > g.Auto_Farm_Stuck_Held or speaker:GetAttribute("CarryingHeavy") == true) then
+            g.Auto_Farm_Status("The cops were called. Banking what you've got to reach the target.")
+            g.Auto_Farm_Bank()
+            return true
+        end
+    end
     if not is_alerted and not cops_searching then return false end
     if getgenv().Auto_Leave_House and os.clock() >= g.Auto_Farm_Leave_After and g.Auto_Farm_Has_All_Loot() then
         local used_slots, _, held_count = g.Get_Sack_Slots()
@@ -2082,7 +2152,163 @@ g.Auto_Farm_Has_Unsold = function()
     return false
 end
 
+g.Auto_Upgrade_State = {
+    enabled = false,
+    Buy_Thread = nil,
+    busy_until = 0,
+    retry_after = 0,
+    Checked_Cash = nil
+}
+
+g.Upgrade_Order = {"deep_pockets", "strong_back", "soft_soles", "fast_feet", "lungs", "second_wind"}
+g.Upgrade_Names = {
+    deep_pockets = "Deep Pockets",
+    strong_back = "Strength",
+    soft_soles = "Soft Soles",
+    fast_feet = "Fast Feet",
+    lungs = "Lungs",
+    second_wind = "Second Wind"
+}
+
+g.Find_Upgrade_Remote_Function = function(remote_name)
+    local Folder = g.Find_Folder_RS("gearstore")
+    if not Folder or not Folder:IsA("Folder") then return nil end
+    for _, v in ipairs(Folder:GetChildren()) do
+        if v:IsA("RemoteFunction") and v.Name:lower() == remote_name then return v end
+    end
+    return nil
+end
+
+g.Get_Upgrade_Snapshot = function()
+    local SnapshotRemote = g.Find_Upgrade_Remote_Function("requestskillsnapshot")
+    if not SnapshotRemote then return nil end
+    local ok, Snapshot = pcall(function() return SnapshotRemote:InvokeServer() end)
+    if not ok or typeof(Snapshot) ~= "table" or typeof(Snapshot.skills) ~= "table" then return nil end
+    return Snapshot
+end
+
+g.Next_Upgrade = function(Snapshot)
+    if typeof(Snapshot) ~= "table" or typeof(Snapshot.skills) ~= "table" then return nil end
+    local run_cash = tonumber(Snapshot.cash) or 0
+    for _, upgrade_id in ipairs(g.Upgrade_Order) do
+        for _, Upgrade in pairs(Snapshot.skills) do
+            if typeof(Upgrade) == "table" and Upgrade.id == upgrade_id then
+                local next_price = tonumber(Upgrade.nextPrice)
+                if next_price and not Upgrade.locked and run_cash >= next_price then return Upgrade end
+            end
+        end
+    end
+    return nil
+end
+
+g.Get_Upgrade_Stand_Position = function()
+    for _, Computer in ipairs(CollectionService:GetTagged("LotComputer")) do
+        local ComputerPoint = Computer:IsDescendantOf(Workspace) and Computer:FindFirstChild("GearComputer", true)
+        local ScreenPart = Computer:FindFirstChild("ComputerScreenA", true)
+        if ComputerPoint and ComputerPoint:IsA("Attachment") and ScreenPart and ScreenPart:IsA("BasePart") then
+            local point_position = ComputerPoint.WorldPosition
+            local offset = point_position - ScreenPart.Position
+            local flat_offset = Vector3.new(offset.X, 0, offset.Z)
+            if flat_offset.Magnitude > 0.05 then
+                local stand_position = point_position + flat_offset.Unit * 4
+                local Params = RaycastParams.new()
+                Params.FilterType = Enum.RaycastFilterType.Exclude
+                Params.RespectCanCollide = true
+                Params.FilterDescendantsInstances = {speaker.Character}
+                local FloorHit = Workspace:Raycast(stand_position + Vector3.new(0, 1, 0), Vector3.new(0, -14, 0), Params)
+                if FloorHit then return FloorHit.Position + Vector3.new(0, 3.1, 0) end
+            end
+        end
+    end
+    return nil
+end
+
+g.Buy_Upgrades = function()
+    local Manager = g.Auto_Upgrade_State
+    if not Manager.enabled or os.clock() < Manager.busy_until or os.clock() < Manager.retry_after then return false end
+    if Workspace:GetAttribute("HousePhase") ~= "Hideout" or speaker:GetAttribute("LotCarry") ~= nil then return false end
+    local run_cash = tonumber(speaker:GetAttribute("RunCash"))
+    if not run_cash or run_cash == Manager.Checked_Cash then return false end
+    local PurchaseRemote = g.Find_Upgrade_Remote_Function("requestskillpurchase")
+    local Snapshot = g.Get_Upgrade_Snapshot()
+    if not PurchaseRemote or not Snapshot then
+        Manager.retry_after = os.clock() + 5
+        return false
+    end
+    local Upgrade = g.Next_Upgrade(Snapshot)
+    if not Upgrade then
+        Manager.Checked_Cash = run_cash
+        return false
+    end
+
+    local old_position = g.Get_Character_Position()
+    local stand_position = g.Get_Upgrade_Stand_Position()
+    if not old_position or not stand_position or not g.Auto_Farm_Move_To(stand_position) then
+        Manager.retry_after = os.clock() + 5
+        return false
+    end
+    Manager.busy_until = os.clock() + 10
+    task.wait(g.Auto_Farm_Settle_Time())
+    local limited_count = 0
+    while Upgrade and Manager.enabled and Workspace:GetAttribute("HousePhase") == "Hideout" do
+        Manager.busy_until = os.clock() + 10
+        local upgrade_name = g.Upgrade_Names[Upgrade.id]
+        local ok, Result = pcall(function() return PurchaseRemote:InvokeServer(Upgrade.id) end)
+        local reject_reason = ok and typeof(Result) == "table" and Result.reason or "NoReply"
+        if ok and typeof(Result) == "table" and Result.ok then
+            limited_count = 0
+            g.notify("Success", "Bought " .. upgrade_name .. " level " .. tostring(Result.level or (tonumber(Upgrade.level) or 0) + 1) .. " for $" .. tostring(Result.price or Upgrade.nextPrice) .. ".", 4)
+            Snapshot = typeof(Result.snapshot) == "table" and Result.snapshot or g.Get_Upgrade_Snapshot()
+        elseif reject_reason == "RateLimited" and limited_count < 3 then
+            limited_count += 1
+            task.wait(1)
+        else
+            Manager.retry_after = os.clock() + 30
+            g.notify("Warning", "Couldn't buy " .. upgrade_name .. " (" .. tostring(reject_reason) .. "), trying again in 30s.", 5)
+            break
+        end
+        task.wait(0.5)
+        Upgrade = g.Next_Upgrade(Snapshot)
+    end
+    Manager.busy_until = 0
+    if not g.Auto_Farm_Running() and Workspace:GetAttribute("HousePhase") == "Hideout" then g.Auto_Farm_Move_To(old_position) end
+    return true
+end
+
+g.Auto_Buy_Upgrades = function(state)
+    if state ~= true and state ~= false then return end
+    local Manager = g.Auto_Upgrade_State
+    if state == Manager.enabled then return end
+    if state then
+        if not g.Find_Upgrade_Remote_Function("requestskillpurchase") then
+            g.notify("Error", "RemoteFunction: RequestSkillPurchase was not found.", 3)
+            return
+        end
+
+        Manager.enabled = true
+        Manager.busy_until = 0
+        Manager.retry_after = 0
+        Manager.Checked_Cash = nil
+        Manager.Buy_Thread = task.spawn(function()
+            while Manager.enabled do
+                if not g.Auto_Farm_Running() then
+                    local ok, err = pcall(g.Buy_Upgrades)
+                    if not ok then warn("Auto Buy Upgrades: " .. tostring(err)) end
+                end
+                task.wait(1)
+            end
+        end)
+    else
+        Manager.enabled = false
+        if Manager.Buy_Thread then
+            pcall(task.cancel, Manager.Buy_Thread)
+            Manager.Buy_Thread = nil
+        end
+    end
+end
+
 g.Auto_Farm_Start_Next = function()
+    if g.Buy_Upgrades() then return end
     if not getgenv().Auto_Start_Next_Robbery then
         g.Auto_Farm_Status("Everything's sold. Auto Start Next Robbery is off.")
         task.wait(0.5)
@@ -2175,6 +2401,10 @@ g.Auto_Sack_Cycle = function(state)
             return
         end
 
+        if getgenv().NPC_No_Awareness_Toggled then
+            g.Turn_Off_No_Awareness()
+            g.notify("Warning", "Turned off No Awareness so Auto Farm can tell when someone notices you.", 5)
+        end
         getgenv().Auto_Sack_Cycle_Toggled = true
         g.Auto_Farm_Reset_House()
         g.Auto_Farm_Lot_Idle_Since = nil
@@ -2187,6 +2417,7 @@ g.Auto_Sack_Cycle = function(state)
             end)
         end
 
+        g.Auto_Farm_Watch_Alarms()
         g.Auto_Sack_Cycle_Thread = task.spawn(function()
             while g.Auto_Farm_Running() do
                 local house_phase = Workspace:GetAttribute("HousePhase")
@@ -2216,6 +2447,7 @@ g.Auto_Sack_Cycle = function(state)
             g.Auto_Farm_Reject_Conn:Disconnect()
             g.Auto_Farm_Reject_Conn = nil
         end
+        g.Auto_Farm_Stop_Alarm_Watch()
     end
 end
 
@@ -2403,7 +2635,7 @@ Callback = function(value)
     g.NPC_ESP(value)
 end,})
 
-NpcSection:Toggle({
+g.No_Awareness_Toggle_UI = NpcSection:Toggle({
 Name = "No Awareness (Broken?)",
 Flag = "NpcNoAwareness",
 Default = false,
@@ -2461,6 +2693,14 @@ Flag = "AutoStartNextRobberyToggleUI",
 Default = true,
 Callback = function(value)
     getgenv().Auto_Start_Next_Robbery = value
+end,})
+
+CollectSection:Toggle({
+Name = "Auto Buy Upgrades",
+Flag = "AutoBuyUpgradesToggleUI",
+Default = false,
+Callback = function(value)
+    g.Auto_Buy_Upgrades(value)
 end,})
 
 CollectSection:Toggle({
@@ -2562,6 +2802,7 @@ UISection:Button():Add("Destroy UI", function()
     g.Auto_Sack_Cycle(false)
     g.Auto_Skip_Cutscenes(false)
     g.Auto_Close_Newspaper(false)
+    g.Auto_Buy_Upgrades(false)
     pcall(function() Midnight:Unload() end)
     getgenv().Sneaky_Thief_Script_Hub_Executed = false
     wait(0.1)
