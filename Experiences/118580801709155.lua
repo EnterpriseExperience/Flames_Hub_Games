@@ -385,7 +385,7 @@ end
 wait(0.1)
 g.Format_UserName = Format_UserName
 
-local _blacklisted_users_aka_rats = {"Xoslac2000"} -- will be used later once more users are added.
+local _blacklisted_users_aka_rats = {"Xoslac2000"}
 local target_group = 15286501
 local watched_attrs = {"IdentityLabel", "IdentityTag"}
 local exact_staff_roles = {
@@ -395,10 +395,16 @@ local exact_staff_roles = {
     "owner",
     "group holder",
 }
+local whitelisted_users = {
+    ["ituckerjoseph2"] = true,
+    ["tanner1204lindsey"] = true
+}
 
 g.Staffwatch_Teleport_Check = true
+local function is_whitelisted(player) return player and whitelisted_users[string.lower(player.Name)] == true end
 local function get_staff_role(player)
     if not player or not player:IsDescendantOf(game) then return { Role = "Unknown", Staff = false } end
+    if is_whitelisted(player) then return { Role = "Whitelisted", Staff = false } end
     local ok, player_role = pcall(function() return player:GetRoleInGroup(target_group) end)
     if not ok or not player_role then return { Role = "Unknown", Staff = false } end
     local result = { Role = player_role, Staff = false }
@@ -419,11 +425,10 @@ local function get_staff_role(player)
 end
 
 local function is_identity_mod(player)
+    if is_whitelisted(player) then return false, nil end
     for _, attr_name in ipairs(watched_attrs) do
         local val = player:GetAttribute(attr_name)
-        if val ~= nil then
-            return true, attr_name
-        end
+        if val ~= nil then return true, attr_name end
     end
     return false, nil
 end
@@ -455,9 +460,11 @@ local function hop()
 end
 
 local function bind_attr_watch(player)
+    if is_whitelisted(player) then return end
     for _, attr_name in ipairs(watched_attrs) do
         local conn_name = "staffwatch_attr_" .. tostring(player.UserId) .. "_" .. attr_name
         FL.connect(conn_name, player:GetAttributeChangedSignal(attr_name):Connect(function()
+            if is_whitelisted(player) then return end
             local flagged, hit_attr = is_identity_mod(player)
             if flagged then
                 g.notify("Warning", Format_UserName(player) .. " flagged via " .. hit_attr .. ". Hopping.", 5)
@@ -468,6 +475,7 @@ local function bind_attr_watch(player)
 end
 
 FL.connect("staffwatch_join", Players.PlayerAdded:Connect(function(player)
+    if is_whitelisted(player) then return end
     local result = get_staff_role(player)
     if result.Staff then
         g.notify("Warning", Format_UserName(player) .. " joined as " .. result.Role .. ". Hopping.", 5)
@@ -499,6 +507,7 @@ end
 local found = {}
 for _, player in ipairs(Players:GetPlayers()) do
     if not player:IsDescendantOf(game) then continue end
+    if is_whitelisted(player) then continue end
     local result = get_staff_role(player)
     if result.Staff then
         table.insert(found, Format_UserName(player) .. " — " .. result.Role)
