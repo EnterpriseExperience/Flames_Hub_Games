@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.5.8"
+local Raw_Version = "V1.6.0"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1907,6 +1907,11 @@ g.Auto_Farm_Categories = {
     Objective = true
 }
 
+g.Auto_Farm_Ignored_Items = {
+    house_firewood = true
+}
+
+g.Auto_Farm_Is_Ignored = function(item_id) return g.Auto_Farm_Ignored_Items[item_id] == true and not g.Auto_Farm_Is_Required(item_id) end
 g.Auto_Farm_Next_Loot = function()
     local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
     if not LootFolder or not LootFolder:IsA("Folder") then return nil end
@@ -1915,7 +1920,7 @@ g.Auto_Farm_Next_Loot = function()
     for _, Container in ipairs(LootFolder:GetChildren()) do
         local NodeId = Container:GetAttribute("SourceNode")
         local ItemId = Container:GetAttribute("ItemId")
-        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] and not g.Auto_Farm_Is_Skipped(NodeId) and g.Can_Lift_Item(ItemId) and (not g.Auto_Farm_Gave_Up(NodeId) or g.Auto_Farm_Is_Required(ItemId)) then
+        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] and not g.Auto_Farm_Is_Ignored(ItemId) and not g.Auto_Farm_Is_Skipped(NodeId) and g.Can_Lift_Item(ItemId) and (not g.Auto_Farm_Gave_Up(NodeId) or g.Auto_Farm_Is_Required(ItemId)) then
             local item_value = tonumber(Container:GetAttribute("Value")) or 0
             if g.Auto_Farm_Is_Required(ItemId) then item_value += 1e9 end
             if (lasers_on or pause_left) and g.Is_Behind_Lasers(Container) then item_value += lasers_on and -1e10 or 1e10 end
@@ -1947,14 +1952,16 @@ g.Auto_Farm_Wait_Message = function()
     if not LootFolder or not LootFolder:IsA("Folder") then return "Waiting for the loot to load.", 1, 0, 0 end
     local Reason_Counts, Parts = {}, {}
     local waiting_count, heavy_count, lowest_needed, soonest_retry = 0, 0, math.huge, math.huge
-    local gave_up_count, seen_value = 0, 0
+    local gave_up_count, ignored_count, seen_value = 0, 0, 0
     for _, Container in ipairs(LootFolder:GetChildren()) do
         local NodeId = Container:GetAttribute("SourceNode")
         local ItemId = Container:GetAttribute("ItemId")
         if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] then
             local can_lift, needed_level = g.Can_Lift_Item(ItemId)
             seen_value += tonumber(Container:GetAttribute("Value")) or 0
-            if not can_lift then
+            if g.Auto_Farm_Is_Ignored(ItemId) then
+                ignored_count += 1
+            elseif not can_lift then
                 heavy_count += 1
                 lowest_needed = math.min(lowest_needed, needed_level)
             elseif g.Auto_Farm_Gave_Up(NodeId) and not g.Auto_Farm_Is_Required(ItemId) then
@@ -1970,11 +1977,35 @@ g.Auto_Farm_Wait_Message = function()
     for wait_text, count in pairs(Reason_Counts) do table.insert(Parts, count .. " " .. wait_text) end
     if heavy_count > 0 then table.insert(Parts, heavy_count .. " too heavy, needs Strength " .. lowest_needed) end
     if gave_up_count > 0 then table.insert(Parts, gave_up_count .. " it couldn't reach") end
-    local left_count = heavy_count + gave_up_count
+    if ignored_count > 0 then table.insert(Parts, ignored_count .. " firewood it's leaving") end
+    local left_count = heavy_count + gave_up_count + ignored_count
     if #Parts == 0 then return "Everything's collected.", waiting_count, left_count, seen_value end
     local message = "Items left: " .. table.concat(Parts, ", ") .. "."
     if waiting_count > 0 then message ..= " Trying again in " .. math.max(math.ceil(soonest_retry - os.clock()), 1) .. "s." end
     return message, waiting_count, left_count, seen_value
+end
+
+g.Auto_Farm_Only_Junk_Left = function()
+    if not getgenv().Auto_Leave_House or not g.Auto_Farm_Can_Leave() or g.Auto_Farm_Required_Names() ~= "" then return false end
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder or not LootFolder:IsA("Folder") then return false end
+    local junk_count, untried_count, ignored_count = 0, 0, 0
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local NodeId = Container:GetAttribute("SourceNode")
+        local ItemId = Container:GetAttribute("ItemId")
+        local category = Container:GetAttribute("Category")
+        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[category] and g.Can_Lift_Item(ItemId) then
+            if g.Auto_Farm_Is_Ignored(ItemId) then
+                ignored_count += 1
+            elseif Container:GetAttribute("Rarity") == "Junk" and category ~= "Objective" then
+                junk_count += 1
+                if (g.Auto_Farm_Fail_Points[NodeId] or 0) == 0 and not (g.Are_Lasers_On() and g.Is_Behind_Lasers(Container)) then untried_count += 1 end
+            elseif not g.Auto_Farm_Rechecked or not g.Auto_Farm_Gave_Up(NodeId) then
+                return false
+            end
+        end
+    end
+    return junk_count == 1 or junk_count + ignored_count > 0 and untried_count == 0
 end
 
 g.Auto_Farm_Dead_Rejects = {
@@ -2337,12 +2368,13 @@ end
 g.Auto_Farm_Leave_House = function(noticed_message)
     local wait_message, waiting_count, left_count, seen_value = g.Auto_Farm_Wait_Message()
     local required_names = g.Auto_Farm_Required_Names()
-    if waiting_count > 0 then
+    local only_junk = g.Auto_Farm_Only_Junk_Left()
+    if waiting_count > 0 and not only_junk then
         g.Auto_Farm_Clear_Since = nil
         g.Auto_Farm_Status(required_names ~= "" and "Still needs: " .. required_names .. ". " .. wait_message or wait_message)
         return
     end
-    if not g.Auto_Farm_Rechecked and not noticed_message then
+    if not g.Auto_Farm_Rechecked and not noticed_message and not only_junk then
         g.Auto_Farm_Rechecked = true
         g.Auto_Farm_Skip = {}
         g.Auto_Farm_Skip_Reasons = {}
@@ -2381,15 +2413,21 @@ g.Auto_Farm_Leave_House = function(noticed_message)
 
     g.Auto_Farm_Clear_Since = g.Auto_Farm_Clear_Since or os.clock()
     local check_time = remaining_value > seen_value and 20 or 4
+    if only_junk and remaining_value - seen_value <= total_value * 0.01 then check_time = 4 end
     if noticed_message then check_time = remaining_value > seen_value and 4 or 0 end
     if os.clock() - g.Auto_Farm_Clear_Since < check_time or os.clock() < g.Auto_Farm_Leave_After then
-        g.Auto_Farm_Status("Checking the house one last time before leaving.")
+        g.Auto_Farm_Status(only_junk and "Only junk's left. Checking one last time before leaving." or "Checking the house one last time before leaving.")
+        return
+    end
+    if only_junk and not noticed_message then
+        g.Auto_Farm_Press_Leave("Only junk's left. Leaving for the hideout.")
         return
     end
     g.Auto_Farm_Press_Leave(noticed_message or left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.")
 end
 
 g.Auto_Farm_Has_All_Loot = function()
+    if g.Auto_Farm_Only_Junk_Left() then return true end
     if g.Auto_Farm_Next_Loot() then return false end
     local _, waiting_count = g.Auto_Farm_Wait_Message()
     return waiting_count == 0 and g.Auto_Farm_Required_Names() == ""
@@ -2468,7 +2506,7 @@ g.Auto_Farm_House_Step = function()
         return
     end
     g.Auto_Farm_Stuck_Held = math.min(g.Auto_Farm_Stuck_Held, held_count)
-    local Next_Item = g.Auto_Farm_Next_Loot()
+    local Next_Item = not g.Auto_Farm_Only_Junk_Left() and g.Auto_Farm_Next_Loot() or nil
     if not Next_Item and used_slots == 0 and held_count <= g.Auto_Farm_Stuck_Held then
         g.Auto_Farm_Hide()
         g.Auto_Farm_Leave_House()
