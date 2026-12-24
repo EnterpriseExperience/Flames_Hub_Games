@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.6.1"
+local Raw_Version = "V1.6.3"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1292,6 +1292,9 @@ g.Laser_Retry_After = 0
 g.Laser_House_Spent = false
 getgenv().Auto_Leave_House = true
 getgenv().Auto_Hack_Lasers = true
+getgenv().Auto_Crack_Vault = true
+g.Vault_Retry_After = 0
+g.Vault_Crack_Until = nil
 getgenv().Auto_Farm_Reject_Counts = {}
 g.Auto_Farm_Running = function() return getgenv().Auto_Sack_Cycle_Toggled == true end
 g.Find_Inventory_Snapshot_Remote_Function = function()
@@ -1831,6 +1834,18 @@ g.Find_Blocking_Openable = function(item_position)
     return Best_Openable
 end
 
+g.Auto_Farm_Find_Prompt_Spots = function(prompt_position, prompt_reach, Sight_Ignore_List)
+    local Holds = {}
+    local Spots, was_seen = g.Auto_Farm_Find_Spots(prompt_position, prompt_reach, Sight_Ignore_List)
+    if #Spots > 0 or was_seen then return Spots, was_seen, Holds end
+    local Tight_Spots, tight_seen = g.Auto_Farm_Find_Tight_Spots(prompt_position, prompt_reach, Sight_Ignore_List)
+    for _, Spot in ipairs(Tight_Spots) do
+        table.insert(Spots, Spot.position)
+        Holds[Spot.position] = Spot.needs_hold
+    end
+    return Spots, tight_seen, Holds
+end
+
 g.Auto_Farm_Open = function(Openable)
     if Openable:GetAttribute("OpenState") == "Open" then return "Open" end
     if Openable:GetAttribute("OpenableLocked") == true and Openable:GetAttribute("OpenableUnlocked") ~= true then return "Locked" end
@@ -1839,12 +1854,13 @@ g.Auto_Farm_Open = function(Openable)
     if not fireproximityprompt or typeof(fireproximityprompt) ~= "function" then return "NoPromptSupport" end
     local PromptParent = OpenPrompt.Parent
     local prompt_position = PromptParent:IsA("Attachment") and PromptParent.WorldPosition or PromptParent:IsA("BasePart") and PromptParent.Position or Openable:GetPivot().Position
-    local Spots, was_seen = g.Auto_Farm_Find_Spots(prompt_position, 5.5, g.Auto_Farm_Loot_Ignore_List(Openable))
+    local Spots, was_seen, Holds = g.Auto_Farm_Find_Prompt_Spots(prompt_position, 5.5, g.Auto_Farm_Loot_Ignore_List(Openable))
     if #Spots == 0 then return was_seen and "OwnerWatching" or "NoDrawerSpot" end
     for _, spot_position in ipairs(Spots) do
         if g.Auto_Farm_Should_Flee() then return "CopsCalled" end
         if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return "OwnerWatching" end
         if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
+        if Holds[spot_position] then g.Auto_Farm_Hold_At(spot_position) end
         if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return "TurnedAround" end
         if Openable:GetAttribute("OpenState") ~= "Open" then
             OpenPrompt.Enabled = true
@@ -2193,35 +2209,40 @@ g.Get_Gear_Entry = function(item_id)
     return nil, 0
 end
 
-g.Buy_Hacking_Device = function()
+g.Buy_Gear = function(item_id, item_name)
     local PurchaseRemote = g.Find_Remote_In_RS("gearstore", "requestpurchase")
     local ResultRemote = g.Find_Remote_In_RS("gearstore", "purchaseresult")
-    local Entry, run_cash = g.Get_Gear_Entry("hacking_device")
+    local Entry, run_cash = g.Get_Gear_Entry(item_id)
     if not PurchaseRemote or not ResultRemote or not Entry then return false, "The gear shop didn't answer" end
-    local device_price = tonumber(Entry.price) or 0
-    if Entry.locked == true then return false, "The Hacking Device needs level " .. tostring(Entry.levelRequired) end
-    if run_cash < device_price then return false, "A Hacking Device costs $" .. device_price .. " and you have $" .. run_cash end
+    local gear_price = tonumber(Entry.price) or 0
+    if Entry.locked == true then return false, "The " .. item_name .. " needs level " .. tostring(Entry.levelRequired) end
+    if run_cash < gear_price then return false, "A " .. item_name .. " costs $" .. gear_price .. " and you have $" .. run_cash end
     local stand_position = g.Get_Van_Door_Position()
     if not stand_position or not g.Auto_Farm_Move_To(stand_position) then return false, "The van's computer was not found" end
     if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return false, "Someone looked over" end
     local PurchaseReply = nil
     local ResultConn = ResultRemote.OnClientEvent:Connect(function(Payload)
-        if typeof(Payload) == "table" and (Payload.itemId == "hacking_device" or Payload.itemId == nil) then PurchaseReply = Payload end
+        if typeof(Payload) == "table" and (Payload.itemId == item_id or Payload.itemId == nil) then PurchaseReply = Payload end
     end)
     PurchaseRemote:FireServer({
         count = 1,
-        itemId = "hacking_device"
+        itemId = item_id
     })
     local start_time = os.clock()
     while not PurchaseReply and os.clock() - start_time < 3 do task.wait(0.05) end
     ResultConn:Disconnect()
     if PurchaseReply and PurchaseReply.ok then
-        g.notify("Success", "Bought a Hacking Device for $" .. tostring(PurchaseReply.spent or device_price) .. ".", 4)
+        g.notify("Success", "Bought a " .. item_name .. " for $" .. tostring(PurchaseReply.spent or gear_price) .. ".", 4)
         return true
     end
     local reject_reason = PurchaseReply and tostring(PurchaseReply.reason) or "NoReply"
+    return false, "Couldn't buy a " .. item_name .. " (" .. reject_reason .. ")", reject_reason
+end
+
+g.Buy_Hacking_Device = function()
+    local was_bought, fail_message, reject_reason = g.Buy_Gear("hacking_device", "Hacking Device")
     if reject_reason == "HouseUsesSpent" then g.Laser_House_Spent = true end
-    return false, "Couldn't buy a Hacking Device (" .. reject_reason .. ")"
+    return was_bought, fail_message
 end
 
 g.Find_Laser_Prompt = function(LaserField)
@@ -2308,9 +2329,212 @@ g.Auto_Farm_Lasers_Block = function(Next_Item)
     return true
 end
 
+g.Auto_Farm_Press_Prompt = function(Prompt, Sight_Ignore_List, Is_Finished)
+    if not fireproximityprompt or typeof(fireproximityprompt) ~= "function" then return "NoPromptSupport" end
+    local PromptParent = Prompt.Parent
+    local prompt_position = PromptParent and (PromptParent:IsA("Attachment") and PromptParent.WorldPosition or PromptParent:IsA("PVInstance") and PromptParent:GetPivot().Position)
+    if not prompt_position then return "NoStandingSpot" end
+    local prompt_reach = math.clamp(Prompt.MaxActivationDistance - 0.5, 3, 9.5)
+    local Spots, was_seen, Holds = g.Auto_Farm_Find_Prompt_Spots(prompt_position, prompt_reach, Sight_Ignore_List)
+    if #Spots == 0 then return was_seen and "OwnerWatching" or "NoStandingSpot" end
+    for _, spot_position in ipairs(Spots) do
+        if g.Auto_Farm_Should_Flee() then return "CopsCalled" end
+        if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return "OwnerWatching" end
+        if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
+        if Holds[spot_position] then g.Auto_Farm_Hold_At(spot_position) end
+        if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return "TurnedAround" end
+        if not Is_Finished() then fireproximityprompt(Prompt) end
+        local press_result = g.Auto_Farm_Watch_Wait(Prompt.HoldDuration + 2, Is_Finished)
+        if press_result == "Finished" then return "Pressed" end
+        if press_result == "Seen" then return "TurnedAround" end
+    end
+    return "NoReply"
+end
+
+g.Find_Treasure_Props = function()
+    local TwistProps = Workspace:FindFirstChild("RunTwistProps")
+    if not TwistProps then return nil, nil end
+    local TreasureMap = TwistProps:FindFirstChild("TreasureMap")
+    local DigSpot = TwistProps:FindFirstChild("BuriedTreasureSpot")
+    return TreasureMap and TreasureMap:IsA("Model") and TreasureMap or nil, DigSpot and DigSpot:IsA("Model") and DigSpot or nil
+end
+
+g.Is_Treasure_Marked = function()
+    local _, DigSpot = g.Find_Treasure_Props()
+    return DigSpot ~= nil and DigSpot:GetAttribute("Revealed") == true
+end
+
+g.Is_Chest_Loaded = function()
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder then return false end
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        if Container:GetAttribute("ItemId") == "treasure_chest" then return true end
+    end
+    return false
+end
+
+g.Is_Root_Anchored = function()
+    local Char = speaker.Character
+    local Root = Char and Char:FindFirstChild("HumanoidRootPart")
+    return Root ~= nil and Root.Anchored
+end
+
+g.Stop_Digging = function(DigSpot)
+    local StopRemote = g.Find_Remote_In_RS("buriedtreasure", "requestdigstop")
+    local dig_session = DigSpot:GetAttribute("DigSession")
+    if StopRemote and dig_session ~= nil then StopRemote:FireServer(dig_session) end
+    local start_time = os.clock()
+    while g.Is_Root_Anchored() and os.clock() - start_time < 2.5 do task.wait(0.05) end
+    g.Auto_Farm_Hide()
+end
+
+g.Watch_Dig = function(DigSpot)
+    local start_time = os.clock()
+    while g.Auto_Farm_Running() and DigSpot.Parent and os.clock() - start_time < 30 do
+        local is_dug = DigSpot:GetAttribute("ChestRevealAt") ~= nil
+        if is_dug and not g.Is_Root_Anchored() then return "Dug" end
+        if not is_dug then
+            if DigSpot:GetAttribute("DiggerUserId") ~= speaker.UserId then return "Stopped" end
+            local char_position = g.Get_Character_Position()
+            if g.Auto_Farm_Should_Flee() or g.Auto_Farm_Is_Alerted() or char_position and g.Auto_Farm_Is_Seen_At(char_position) then
+                g.Stop_Digging(DigSpot)
+                return "TurnedAround"
+            end
+        end
+        task.wait(0.05)
+    end
+    if DigSpot.Parent and DigSpot:GetAttribute("ChestRevealAt") ~= nil then return "Dug" end
+    if DigSpot.Parent then g.Stop_Digging(DigSpot) end
+    return "Stopped"
+end
+
+g.Auto_Farm_Dig_Treasure = function()
+    if not g.Auto_Farm_Is_Required("treasure_chest") or g.Is_Chest_Loaded() or g.Auto_Farm_Is_Skipped("buried_treasure") then return false end
+    local TreasureMap, DigSpot = g.Find_Treasure_Props()
+    if not TreasureMap and not DigSpot then return false end
+    if DigSpot and DigSpot:GetAttribute("ChestRevealAt") ~= nil then
+        g.Auto_Farm_Status("Waiting for the treasure chest to load.")
+        g.Auto_Farm_Skip.buried_treasure = os.clock() + 2
+        return true
+    end
+    local is_marked = g.Is_Treasure_Marked()
+    local TargetModel = is_marked and DigSpot or TreasureMap
+    local TreasurePrompt = TargetModel and TargetModel:FindFirstChildWhichIsA("ProximityPrompt", true)
+    local Sight_Ignore_List = {speaker.Character, Workspace:FindFirstChild("RunTwistProps"), g.Find_Client_Loose_Loot_Folder_WS()}
+    local treasure_result = "NoPrompt"
+    if TreasurePrompt and TreasurePrompt.Enabled then
+        g.Auto_Farm_Status(is_marked and "Digging up the treasure chest." or "Reading the treasure map.")
+        treasure_result = g.Auto_Farm_Press_Prompt(TreasurePrompt, Sight_Ignore_List, function()
+            if not is_marked then return g.Is_Treasure_Marked() end
+            return DigSpot:GetAttribute("DiggerUserId") == speaker.UserId or DigSpot:GetAttribute("ChestRevealAt") ~= nil
+        end)
+        g.Auto_Farm_Release_Hold()
+        if is_marked and treasure_result == "Pressed" then treasure_result = g.Watch_Dig(DigSpot) end
+    end
+    if treasure_result == "Dug" then
+        g.notify("Success", "Dug up the treasure chest.", 4)
+        return true
+    end
+    if treasure_result == "Pressed" then
+        g.notify("Success", "Read the treasure map. Digging at the red X next.", 4)
+        return true
+    end
+    g.Auto_Farm_Note("Treasure" .. treasure_result)
+    local was_watched = treasure_result == "OwnerWatching" or treasure_result == "TurnedAround"
+    g.Auto_Farm_Skip.buried_treasure = os.clock() + (was_watched and 5 or 10)
+    local place_name = is_marked and "The dig spot" or "The treasure map"
+    g.Auto_Farm_Status(place_name .. (was_watched and " is being watched, trying again in 5s." or " didn't respond, trying again in 10s."))
+    if not was_watched then g.Auto_Farm_Go_To_Van() end
+    return true
+end
+
+g.Find_Vault_Door = function()
+    for _, DoorModel in ipairs(CollectionService:GetTagged("Door")) do
+        if DoorModel:IsDescendantOf(Workspace) and DoorModel:GetAttribute("DoorType") == "Vault" then return DoorModel end
+    end
+    return nil
+end
+
+g.Is_Required_Loaded = function()
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder then return false end
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local ItemId = Container:GetAttribute("ItemId")
+        if ItemId ~= nil and g.Auto_Farm_Is_Required(ItemId) then return true end
+    end
+    return false
+end
+
+g.Find_Vault_Prompt = function(VaultDoor)
+    for _, v in ipairs(VaultDoor:GetDescendants()) do
+        if v:IsA("ProximityPrompt") and v.Name == "DoorPrompt" and v.Enabled then
+            local prompt_verb = v:GetAttribute("InteractionVerb")
+            if prompt_verb == "VaultCrack" or prompt_verb == "Vault" then return v, prompt_verb end
+        end
+    end
+    return nil, nil
+end
+
+g.Auto_Farm_Crack_Vault = function()
+    if not getgenv().Auto_Crack_Vault or g.Auto_Farm_Required_Names() == "" or g.Is_Required_Loaded() then return false end
+    local VaultDoor = g.Find_Vault_Door()
+    if not VaultDoor or VaultDoor:GetAttribute("DoorState") ~= "Closed" then return false end
+    if g.Vault_Crack_Until and os.clock() < g.Vault_Crack_Until and VaultDoor:GetAttribute("VaultCracked") ~= true then
+        g.Auto_Farm_Hide()
+        g.Auto_Farm_Status("Cracking the vault, about " .. math.ceil(g.Vault_Crack_Until - os.clock()) .. "s left.")
+        task.wait(0.5)
+        return true
+    end
+    if os.clock() < g.Vault_Retry_After then return false end
+    g.Vault_Retry_After = os.clock() + 15
+    local VaultPrompt, prompt_verb = g.Find_Vault_Prompt(VaultDoor)
+    if not VaultPrompt then
+        g.notify("Warning", "The vault door has nothing to press right now.", 5)
+        return false
+    end
+    if prompt_verb == "VaultCrack" and g.Get_Owned_Tool_Count("safe_cracker") == 0 then
+        g.Auto_Farm_Status("Buying a Safe Cracker for the vault.")
+        local was_bought, fail_message = g.Buy_Gear("safe_cracker", "Safe Cracker")
+        if not was_bought then
+            g.notify("Warning", fail_message .. ", so the vault stays shut.", 5)
+            return false
+        end
+    end
+
+    local crack_duration = nil
+    local StartedRemote = g.Find_Remote_In_RS("vault", "vaultcrackstarted")
+    local StartedConn = StartedRemote and StartedRemote.OnClientEvent:Connect(function(Payload)
+        if typeof(Payload) == "table" and Payload.doorId == VaultDoor:GetAttribute("DoorId") then crack_duration = tonumber(Payload.duration) or 15 end
+    end)
+    g.Auto_Farm_Status("Opening the vault.")
+    local vault_result = g.Auto_Farm_Press_Prompt(VaultPrompt, {speaker.Character, VaultDoor, g.Find_Client_Loose_Loot_Folder_WS()}, function()
+        return crack_duration ~= nil or VaultDoor:GetAttribute("DoorState") ~= "Closed"
+    end)
+    if StartedConn then StartedConn:Disconnect() end
+    g.Auto_Farm_Release_Hold()
+    if crack_duration then
+        g.Vault_Crack_Until = os.clock() + crack_duration + 5
+        g.notify("Success", "The Safe Cracker is on the vault. Hiding until it opens.", 4)
+        g.Auto_Farm_Hide()
+        return true
+    end
+    if VaultDoor:GetAttribute("DoorState") ~= "Closed" then
+        g.notify("Success", "The vault is open.", 4)
+        return true
+    end
+    g.Auto_Farm_Note("Vault" .. vault_result)
+    local was_watched = vault_result == "OwnerWatching" or vault_result == "TurnedAround"
+    if was_watched then g.Vault_Retry_After = os.clock() + 5 end
+    g.Auto_Farm_Status(was_watched and "The vault door is being watched, trying again in 5s." or "The vault door didn't respond, trying again in 15s.")
+    g.Auto_Farm_Hide()
+    return true
+end
+
 g.Auto_Farm_Reset_House = function()
     g.Laser_Retry_After = 0
     g.Laser_House_Spent = false
+    g.Vault_Retry_After = 0
+    g.Vault_Crack_Until = nil
     g.Auto_Farm_Skip = {}
     g.Auto_Farm_Skip_Reasons = {}
     g.Auto_Farm_Fail_Points = {}
@@ -2513,6 +2737,7 @@ g.Auto_Farm_House_Step = function()
         g.Auto_Farm_Bank()
         return
     end
+    if g.Auto_Farm_Dig_Treasure() then return end
 
     local used_slots, max_slots, held_count = g.Get_Sack_Slots()
     if not used_slots then
@@ -2524,6 +2749,7 @@ g.Auto_Farm_House_Step = function()
     g.Auto_Farm_Stuck_Held = math.min(g.Auto_Farm_Stuck_Held, held_count)
     local Next_Item = not g.Auto_Farm_Only_Junk_Left() and g.Auto_Farm_Next_Loot() or nil
     if not Next_Item and used_slots == 0 and held_count <= g.Auto_Farm_Stuck_Held then
+        if g.Auto_Farm_Crack_Vault() then return end
         g.Auto_Farm_Hide()
         g.Auto_Farm_Leave_House()
         task.wait(1)
@@ -3172,6 +3398,14 @@ Flag = "AutoHackLasersToggleUI",
 Default = true,
 Callback = function(value)
     getgenv().Auto_Hack_Lasers = value
+end,})
+
+CollectSection:Toggle({
+Name = "Auto Crack Vault",
+Flag = "AutoCrackVaultToggleUI",
+Default = true,
+Callback = function(value)
+    getgenv().Auto_Crack_Vault = value
 end,})
 
 CollectSection:Toggle({
