@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.6.0"
+local Raw_Version = "V1.6.1"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1463,13 +1463,28 @@ g.Auto_Farm_Alert_Reactions = {
     Angry = true
 }
 
-g.Auto_Farm_Is_Alerted = function()
-    for _, Npc in ipairs(g.Auto_Farm_Get_Watchers()) do
-        if (tonumber(Npc:GetAttribute("NpcAwareness")) or 0) > 0 then return true end
-        local reaction = Npc:GetAttribute("NpcReaction")
-        if reaction ~= nil and g.Auto_Farm_Alert_Reactions[reaction] then return true end
+g.Auto_Farm_Awareness_Log = setmetatable({}, {__mode = "k"})
+
+g.Auto_Farm_Is_Npc_Alerted = function(Npc)
+    local reaction = Npc:GetAttribute("NpcReaction")
+    if reaction ~= nil and g.Auto_Farm_Alert_Reactions[reaction] then return true end
+    local awareness = tonumber(Npc:GetAttribute("NpcAwareness")) or 0
+    local Last_Entry = g.Auto_Farm_Awareness_Log[Npc]
+    if not Last_Entry or Last_Entry.awareness ~= awareness then
+        Last_Entry = {awareness = awareness, changed_at = os.clock()}
+        g.Auto_Farm_Awareness_Log[Npc] = Last_Entry
     end
-    return false
+    if awareness <= 0 then return false end
+    if awareness <= 0.1 and Npc:GetAttribute("NpcAwarenessPhase") ~= 0 then return false end
+    return os.clock() - Last_Entry.changed_at < 4
+end
+
+g.Auto_Farm_Is_Alerted = function()
+    local is_alerted = false
+    for _, Npc in ipairs(g.Auto_Farm_Get_Watchers()) do
+        if g.Auto_Farm_Is_Npc_Alerted(Npc) then is_alerted = true end
+    end
+    return is_alerted
 end
 
 g.Auto_Farm_Is_Seen_At = function(position)
@@ -1482,9 +1497,10 @@ g.Auto_Farm_Is_Seen_At = function(position)
             local eye_position = NpcHead.Position
             local offset = head_position - eye_position
             local distance = offset.Magnitude
-            if distance < 14 then return true end
+            if distance < 11 then return true end
+            local facing = math.max(NpcRoot.CFrame.LookVector:Dot(offset.Unit), NpcHead.CFrame.LookVector:Dot(offset.Unit))
+            if distance < 14 and (facing > -0.5 or Npc:GetAttribute("RoutinePhase") ~= "Perform") then return true end
             if distance <= 120 and Npc:GetAttribute("NpcReaction") ~= "Sleep" then
-                local facing = math.max(NpcRoot.CFrame.LookVector:Dot(offset.Unit), NpcHead.CFrame.LookVector:Dot(offset.Unit))
                 if facing >= (distance <= 20 and 0 or 0.3) then
                     local Ignore_List = {Npc, speaker.Character}
                     for _, body_position in ipairs(Body_Points) do
