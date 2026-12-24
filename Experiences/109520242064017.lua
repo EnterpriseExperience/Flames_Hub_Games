@@ -92,9 +92,10 @@ local TweenService = cloneref and cloneref(game:GetService("TweenService")) or g
 local HttpService = cloneref and cloneref(game:GetService("HttpService")) or game:GetService("HttpService")
 local ProximityPromptService = cloneref and cloneref(game:GetService("ProximityPromptService")) or game:GetService("ProximityPromptService")
 local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or game:GetService("StarterPlayer")
+local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.4.1"
+local Raw_Version = "V1.4.8"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -459,30 +460,117 @@ g.Find_Remote_In_RS = function(folder_name, remote_name)
 end
 
 g.Find_Cutscene_Done_Remote_Event = function() return g.Find_Remote_In_RS("cutscene", "cutscenedone") end
+g.Auto_Close_State = {
+    enabled = false,
+    Close_Thread = nil
+}
+
+g.Get_Newspaper_Close_Button = function()
+    local PlayerGui = speaker:FindFirstChildOfClass("PlayerGui")
+    local PaperGui = PlayerGui and PlayerGui:FindFirstChild("RobberyPaper")
+    if not PaperGui or not PaperGui:IsA("ScreenGui") or not PaperGui.Enabled then return nil end
+    local Content = PaperGui:FindFirstChild("Content")
+    local CloseSlot = Content and Content:FindFirstChild("CloseSlot")
+    if not CloseSlot or not CloseSlot:IsA("GuiObject") or not CloseSlot.Visible then return nil end
+    local CloseButton = CloseSlot:FindFirstChild("Close")
+    if not CloseButton or not CloseButton:IsA("GuiButton") then return nil end
+    return CloseButton
+end
+
+g.Auto_Close_Newspaper = function(state)
+    if state ~= true and state ~= false then return end
+    local Manager = g.Auto_Close_State
+    if state == Manager.enabled then return end
+    if state then
+        if not firesignal or typeof(firesignal) ~= "function" then
+            g.notify("Error", "Your executor doesn't support firesignal.", 3)
+            return
+        end
+
+        Manager.enabled = true
+        Manager.Close_Thread = task.spawn(function()
+            if setthreadidentity and typeof(setthreadidentity) == "function" then pcall(setthreadidentity, 2) end
+            while Manager.enabled do
+                if speaker:GetAttribute("RobberyPaperState") == "Up" then
+                    local CloseButton = g.Get_Newspaper_Close_Button()
+                    if CloseButton then
+                        local ok, err = pcall(firesignal, CloseButton.Activated)
+                        if not ok then warn("Auto Close Newspaper: " .. tostring(err)) end
+                        task.wait(0.5)
+                    end
+                end
+                task.wait(0.1)
+            end
+        end)
+    else
+        Manager.enabled = false
+        if Manager.Close_Thread then
+            pcall(task.cancel, Manager.Close_Thread)
+            Manager.Close_Thread = nil
+        end
+    end
+end
+
 g.Auto_Skip_State = {
     enabled = false,
-    thread = nil
+    SkipPrompt = nil,
+    original_bind = nil,
+    wrapped_bind = nil
 }
+
+g.Get_Skip_Prompt_Module = function()
+    local PromptModule = g.Find_Module_Script_ReplicatedModules_RS("SkipVotePrompt")
+    if not PromptModule then return nil end
+    local ok, SkipPrompt = pcall(require, PromptModule)
+    if not ok or typeof(SkipPrompt) ~= "table" or typeof(SkipPrompt.BindInput) ~= "function" then return nil end
+    return SkipPrompt
+end
+
+g.Auto_Press_Skip = function(Skip_Bind, press_skip)
+    task.spawn(function()
+        if setthreadidentity and typeof(setthreadidentity) == "function" then pcall(setthreadidentity, 2) end
+        task.wait()
+        while g.Auto_Skip_State.enabled == true and Skip_Bind.is_active do
+            local ok, err = pcall(press_skip, "action")
+            if not ok then
+                warn("Auto Skip Cutscenes: " .. tostring(err))
+                return
+            end
+            task.wait(0.25)
+        end
+    end)
+end
 
 g.Auto_Skip_Cutscenes = function(state)
     if state ~= true and state ~= false then return end
     local Manager = g.Auto_Skip_State
     if state == Manager.enabled then return end
     if state then
+        local SkipPrompt = g.Get_Skip_Prompt_Module()
+        if not SkipPrompt then
+            g.notify("Error", "ModuleScript: SkipVotePrompt was not found.", 3)
+            return
+        end
+
+        local original_bind = SkipPrompt.BindInput
         Manager.enabled = true
-        Manager.thread = task.spawn(function()
-            while Manager.enabled == true do
-                local CutsceneDone = g.Find_Cutscene_Done_Remote_Event()
-                if CutsceneDone and CutsceneDone:IsA("RemoteEvent") then
-                    CutsceneDone:FireServer(true)
-                    CutsceneDone:FireServer(false)
-                end
-                task.wait(0.1)
+        Manager.SkipPrompt = SkipPrompt
+        Manager.original_bind = original_bind
+        Manager.wrapped_bind = function(action_name, press_skip)
+            local unbind_skip = original_bind(action_name, press_skip)
+            local Skip_Bind = {is_active = true}
+            g.Auto_Press_Skip(Skip_Bind, press_skip)
+            return function()
+                Skip_Bind.is_active = false
+                unbind_skip()
             end
-            Manager.thread = nil
-        end)
+        end
+        SkipPrompt.BindInput = Manager.wrapped_bind
     else
         Manager.enabled = false
+        if Manager.SkipPrompt and Manager.SkipPrompt.BindInput == Manager.wrapped_bind then
+            Manager.SkipPrompt.BindInput = Manager.original_bind
+        end
     end
 end
 
@@ -523,100 +611,6 @@ local function GetSackCapacity()
         end
     end
     return 0
-end
-
-local function CountLooseSackLoot()
-    local LootFolder = Workspace:FindFirstChild("_ClientLooseLoot")
-    if not LootFolder or not LootFolder:IsA("Folder") then return 0 end
-    local Count = 0
-    for _, Container in ipairs(LootFolder:GetChildren()) do
-        if (Container:IsA("Model") or Container:IsA("Tool")) and Container:GetAttribute("Category") == "Sack" then
-            Count += 1
-        end
-    end
-    return Count
-end
-
-if getgenv().Auto_Sack_Cycle_Toggled == nil then getgenv().Auto_Sack_Cycle_Toggled = false end
-g.Auto_Sack_Cycle = function(state)
-    if state ~= true and state ~= false then return end
-    if state == getgenv().Auto_Sack_Cycle_Toggled then return end
-    if state then
-        local RequestPickup = g.Find_Request_Pickup_Remote_Event()
-        if not RequestPickup or not RequestPickup:IsA("RemoteEvent") then
-            g.notify("Error", "RemoteEvent: RequestPickup was not found.", 3)
-            return
-        end
-
-        local PadModel = g.Find_Glow_Spawn_Pad_WS()
-        if not PadModel then
-            g.notify("Error", "Model: spawn pad was not found.", 3)
-            return
-        end
-
-        local SpawnGlow = PadModel:FindFirstChild("Glow")
-        if not SpawnGlow or not SpawnGlow:IsA("BasePart") then
-            g.notify("Error", "BasePart: Glow was not found under the spawn pad.", 3)
-            return
-        end
-
-        local ReturnCFrame = CFrame.new(SpawnGlow.Position)
-        getgenv().Auto_Sack_Cycle_Toggled = true
-        g.Auto_Sack_Cycle_Thread = task.spawn(function()
-            while getgenv().Auto_Sack_Cycle_Toggled == true do
-                if CountLooseSackLoot() <= 0 then
-                    getgenv().Auto_Sack_Cycle_Toggled = false
-                    break
-                end
-                local Char = LocalPlayer.Character or g.get_char(speaker)
-                local Root = Char and Char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
-                local LootFolder = Workspace:FindFirstChild("_ClientLooseLoot")
-                if Char and Root and Root.Parent and LootFolder and LootFolder:IsA("Folder") then
-                    local RoomLeft = math.max(0, 8 - GetSackCapacity())
-                    local Picked = 0
-                    for _, Container in ipairs(LootFolder:GetChildren()) do
-                        if getgenv().Auto_Sack_Cycle_Toggled ~= true or Picked >= RoomLeft then break end
-                        if (Container:IsA("Model") or Container:IsA("Tool")) and Container:GetAttribute("Category") == "Sack" then
-                            local NodeId = Container:GetAttribute("SourceNode")
-                            local ItemId = Container:GetAttribute("ItemId")
-                            if NodeId and ItemId then
-                                local TargetCFrame
-                                if Container:IsA("Model") then
-                                    local ok, Cf = pcall(function() return Container:GetPivot() end)
-                                    if ok then TargetCFrame = Cf end
-                                else
-                                    local Handle = Container:FindFirstChildWhichIsA("BasePart", true)
-                                    if Handle then TargetCFrame = Handle.CFrame end
-                                end
-
-                                if TargetCFrame then
-                                    Char:PivotTo(TargetCFrame)
-                                    task.wait(0.2)
-                                    local Attempts = 0
-                                    while Container.Parent == LootFolder and getgenv().Auto_Sack_Cycle_Toggled == true and Attempts < 30 do
-                                        RequestPickup:FireServer({
-                                            nodeId = NodeId,
-                                            itemId = ItemId
-                                        })
-                                        task.wait(0.2)
-                                        Attempts += 1
-                                    end
-                                    if Container.Parent ~= LootFolder then Picked += 1 end
-                                end
-                            end
-                        end
-                    end
-                    Char:PivotTo(ReturnCFrame)
-                    task.wait(2.5)
-                else
-                    task.wait(0.5)
-                end
-            end
-            g.Auto_Sack_Cycle_Thread = nil
-        end)
-    else
-        getgenv().Auto_Sack_Cycle_Toggled = false
-    end
 end
 
 local function Validate_Number(str)
@@ -1262,6 +1256,862 @@ g.Get_Character_Position = function()
     return Root.Position
 end
 
+getgenv().Auto_Sack_Cycle_Toggled = false
+g.Auto_Farm_Skip = {}
+g.Auto_Farm_Skip_Reasons = {}
+g.Auto_Farm_Heavy_Rejects = {}
+g.Auto_Farm_Status_After = 0
+g.Auto_Farm_Last_Reject = nil
+g.Auto_Farm_Fail_Points = {}
+g.Auto_Farm_Stuck_Held = 0
+g.Auto_Farm_Clear_Since = nil
+g.Auto_Farm_Rechecked = false
+g.Auto_Farm_Leave_After = 0
+g.Auto_Farm_House_Epoch = nil
+getgenv().Auto_Leave_House = true
+getgenv().Auto_Farm_Reject_Counts = {}
+g.Auto_Farm_Running = function() return getgenv().Auto_Sack_Cycle_Toggled == true end
+g.Find_Inventory_Snapshot_Remote_Function = function()
+    local Folder = g.Find_Folder_RS("inventory")
+    if not Folder or not Folder:IsA("Folder") then return nil end
+    for _, v in ipairs(Folder:GetChildren()) do
+        if v:IsA("RemoteFunction") and v.Name:lower() == "requestinventorysnapshot" then
+            return v
+        end
+    end
+    return nil
+end
+
+g.Get_Sack_Slots = function()
+    local SnapshotRemote = g.Find_Inventory_Snapshot_Remote_Function()
+    if not SnapshotRemote then return nil, nil, 0 end
+    local ok, Snapshot = pcall(function() return SnapshotRemote:InvokeServer() end)
+    if not ok or typeof(Snapshot) ~= "table" or typeof(Snapshot.sack) ~= "table" then return nil, nil, 0 end
+    local used_slots = tonumber(Snapshot.sack.usedSlots)
+    local max_slots = tonumber(Snapshot.sack.maxSlots) or GetSackCapacity()
+    if not used_slots then return nil, nil, 0 end
+    local held_count = 0
+    local Toolbar = typeof(Snapshot.toolbar) == "table" and Snapshot.toolbar.items
+    if typeof(Toolbar) == "table" then
+        for _, Entry in pairs(Toolbar) do
+            if typeof(Entry) == "table" and g.Is_Held_Loot(Entry.id) then held_count += 1 end
+        end
+    end
+    return used_slots, max_slots, held_count
+end
+
+g.Auto_Farm_Move_To = function(position)
+    local Char = speaker.Character or g.get_char(speaker)
+    if not Char or not Char:IsDescendantOf(game or Workspace) then return false end
+    local Root = Char and Char:FindFirstChild("HumanoidRootPart") or g.get_root(speaker)
+    if not Root or not Root.Parent then return false end
+    Char:PivotTo(CFrame.new(position))
+    Root.AssemblyLinearVelocity = Vector3.zero
+    return true
+end
+
+g.Auto_Farm_Is_Skipped = function(key)
+    local skip_until = g.Auto_Farm_Skip[key]
+    return skip_until ~= nil and os.clock() < skip_until
+end
+
+g.Auto_Farm_Note = function(reason)
+    local Counts = getgenv().Auto_Farm_Reject_Counts
+    reason = tostring(reason)
+    Counts[reason] = (Counts[reason] or 0) + 1
+end
+
+g.Auto_Farm_Status = function(message)
+    if os.clock() < g.Auto_Farm_Status_After then return end
+    g.Auto_Farm_Status_After = os.clock() + 3
+    g.notify("Warning", message, 3)
+end
+
+g.Loot_Constants_Module = nil
+g.Get_Loot_Constants = function()
+    if g.Loot_Constants_Module ~= nil then return g.Loot_Constants_Module or nil end
+    local Module = ReplicatedStorage
+    for _, child_name in ipairs({"ReplicatedModules", "Shared", "LootDirector", "LootConstants"}) do
+        Module = Module and Module:FindFirstChild(child_name)
+    end
+    if not Module or not Module:IsA("ModuleScript") then return nil end
+    local ok, Constants = pcall(require, Module)
+    g.Loot_Constants_Module = ok and typeof(Constants) == "table" and Constants or false
+    return g.Loot_Constants_Module or nil
+end
+
+g.Is_Held_Loot = function(item_id)
+    local LootConstants = g.Get_Loot_Constants()
+    local Items = LootConstants and LootConstants.ItemById
+    local Item = typeof(Items) == "table" and Items[item_id]
+    if typeof(Item) == "table" then return Item.heldLoot == true end
+    return item_id == "camera"
+end
+
+g.Fallback_Lift_Levels = {
+    shipping_crate = 1,
+    big_tv = 1,
+    wall_tv = 1,
+    boxed_smart_tv = 1,
+    flatscreen_tv = 1,
+    desktop_pc = 1,
+    telescope = 1,
+    metal_guitar = 1,
+    gold_bar = 2,
+    master_painting = 2,
+    home_safe = 4,
+    tall_safe = 5
+}
+
+g.Get_Needed_Strength = function(item_id)
+    local LootConstants = g.Get_Loot_Constants()
+    local needed_level = nil
+    if LootConstants and typeof(LootConstants.LiftLevelFor) == "function" then
+        local ok, level = pcall(LootConstants.LiftLevelFor, item_id)
+        needed_level = ok and tonumber(level) or nil
+    end
+    needed_level = needed_level or g.Fallback_Lift_Levels[item_id] or 0
+    return math.max(needed_level, g.Auto_Farm_Heavy_Rejects[item_id] or 0)
+end
+
+g.Can_Lift_Item = function(item_id)
+    local strength_level = tonumber(speaker:GetAttribute("SkillLiftLevel"))
+    local needed_level = g.Get_Needed_Strength(item_id)
+    return strength_level == nil or strength_level >= needed_level, needed_level
+end
+
+g.Auto_Farm_Settle_Time = function()
+    local ok, ping = pcall(function() return speaker:GetNetworkPing() end)
+    return math.clamp(0.25 + (ok and tonumber(ping) or 0) * 2, 0.3, 0.8)
+end
+
+g.Auto_Farm_Path_Clear = function(from_position, to_position, Ignore_List, see_through)
+    local Params = RaycastParams.new()
+    Params.FilterType = Enum.RaycastFilterType.Exclude
+    Params.RespectCanCollide = true
+    local Ignored = table.clone(Ignore_List)
+    for _ = 1, 6 do
+        Params.FilterDescendantsInstances = Ignored
+        local Hit = Workspace:Raycast(from_position, to_position - from_position, Params)
+        if not Hit then return true end
+        if not see_through or Hit.Instance.Transparency < 0.5 then return false end
+        table.insert(Ignored, Hit.Instance)
+    end
+    return false
+end
+
+g.Auto_Farm_Get_Watchers = function()
+    local Watchers, Seen = {}, {}
+    for _, List in ipairs({g.Get_All_NPCs(), CollectionService:GetTagged("StealthNPC")}) do
+        for _, Npc in ipairs(List) do
+            if not Seen[Npc] and Npc:IsA("Model") and Npc:IsDescendantOf(Workspace) then
+                Seen[Npc] = true
+                table.insert(Watchers, Npc)
+            end
+        end
+    end
+    return Watchers
+end
+
+g.Auto_Farm_Alert_Reactions = {
+    Suspicious = true,
+    Recognising = true,
+    Searching = true,
+    Alert = true,
+    Calling = true,
+    Angry = true
+}
+
+g.Auto_Farm_Is_Alerted = function()
+    for _, Npc in ipairs(g.Auto_Farm_Get_Watchers()) do
+        if (tonumber(Npc:GetAttribute("NpcAwareness")) or 0) > 0 then return true end
+        local reaction = Npc:GetAttribute("NpcReaction")
+        if reaction ~= nil and g.Auto_Farm_Alert_Reactions[reaction] then return true end
+    end
+    return false
+end
+
+g.Auto_Farm_Is_Seen_At = function(position)
+    local head_position = position + Vector3.new(0, 1.5, 0)
+    for _, Npc in ipairs(g.Auto_Farm_Get_Watchers()) do
+        local NpcRoot = Npc:FindFirstChild("HumanoidRootPart")
+        local NpcHead = Npc:FindFirstChild("Head") or NpcRoot
+        if NpcRoot and NpcHead then
+            local eye_position = NpcHead.Position
+            local offset = head_position - eye_position
+            local distance = offset.Magnitude
+            if distance < 14 then return true end
+            if distance <= 120 and Npc:GetAttribute("NpcReaction") ~= "Sleep" then
+                local facing = NpcRoot.CFrame.LookVector:Dot(offset.Unit)
+                if facing >= (distance <= 20 and 0 or 0.3) then
+                    local Ignore_List = {Npc, speaker.Character}
+                    if g.Auto_Farm_Path_Clear(eye_position, head_position, Ignore_List, true) or g.Auto_Farm_Path_Clear(eye_position, position, Ignore_List, true) then return true end
+                end
+            end
+        end
+    end
+    return false
+end
+
+g.Auto_Farm_Loot_Ignore_List = function(Openable)
+    local Ignore_List = CollectionService:GetTagged("LooseLootNode")
+    table.insert(Ignore_List, speaker.Character)
+    table.insert(Ignore_List, g.Find_Client_Loose_Loot_Folder_WS())
+    if Openable then
+        local Furniture = Openable.Parent
+        table.insert(Ignore_List, Openable)
+        if Furniture and Furniture ~= Workspace and Furniture:IsA("Model") then
+            local furniture_size = Furniture:GetExtentsSize()
+            if math.max(furniture_size.X, furniture_size.Y, furniture_size.Z) <= 40 then table.insert(Ignore_List, Furniture) end
+        end
+    end
+    return Ignore_List
+end
+
+g.Auto_Farm_Find_Spots = function(target_position, max_reach, Sight_Ignore_List)
+    local Spots, was_seen = {}, false
+    local Body_Ignore_List = {speaker.Character, g.Find_Client_Loose_Loot_Folder_WS()}
+    local FloorParams = RaycastParams.new()
+    FloorParams.FilterType = Enum.RaycastFilterType.Exclude
+    FloorParams.RespectCanCollide = true
+    FloorParams.FilterDescendantsInstances = Body_Ignore_List
+    local BodyParams = OverlapParams.new()
+    BodyParams.FilterType = Enum.RaycastFilterType.Exclude
+    BodyParams.RespectCanCollide = true
+    BodyParams.MaxParts = 1
+    BodyParams.FilterDescendantsInstances = Body_Ignore_List
+    for _, radius in ipairs({2.5, 4, 5.5, 7.5, 9.5}) do
+        for step = 0, 7 do
+            local angle = math.rad(step * 45)
+            local probe_position = target_position + Vector3.new(math.cos(angle) * radius, 1, math.sin(angle) * radius)
+            local FloorHit = Workspace:Raycast(probe_position, Vector3.new(0, -14, 0), FloorParams)
+            if FloorHit then
+                local stand_position = FloorHit.Position + Vector3.new(0, 3.1, 0)
+                local head_position = stand_position + Vector3.new(0, 1.5, 0)
+                local in_reach = (stand_position - target_position).Magnitude <= max_reach
+                if in_reach and #Workspace:GetPartBoundsInBox(CFrame.new(stand_position), Vector3.new(2, 4.2, 2), BodyParams) == 0 and g.Auto_Farm_Path_Clear(head_position, target_position, Sight_Ignore_List) then
+                    if g.Auto_Farm_Is_Seen_At(stand_position) then
+                        was_seen = true
+                    else
+                        table.insert(Spots, stand_position)
+                        if #Spots >= 4 then return Spots, was_seen end
+                    end
+                end
+            end
+        end
+    end
+    return Spots, was_seen
+end
+
+g.Find_Loot_Openable = function(node_id)
+    for _, LootNode in ipairs(CollectionService:GetTagged("LooseLootNode")) do
+        if LootNode:GetAttribute("LootNodeId") == node_id then
+            local Ancestor = LootNode.Parent
+            while Ancestor and Ancestor ~= Workspace do
+                if CollectionService:HasTag(Ancestor, "Openable") then return Ancestor end
+                Ancestor = Ancestor.Parent
+            end
+            return nil
+        end
+    end
+    return nil
+end
+
+g.Auto_Farm_Open = function(Openable)
+    if Openable:GetAttribute("OpenState") == "Open" then return "Open" end
+    if Openable:GetAttribute("OpenableLocked") == true and Openable:GetAttribute("OpenableUnlocked") ~= true then return "Locked" end
+    local OpenPrompt = Openable:FindFirstChild("OpenablePrompt", true)
+    if not OpenPrompt or not OpenPrompt:IsA("ProximityPrompt") then return "NoDrawerPrompt" end
+    if not fireproximityprompt or typeof(fireproximityprompt) ~= "function" then return "NoPromptSupport" end
+    local PromptParent = OpenPrompt.Parent
+    local prompt_position = PromptParent:IsA("Attachment") and PromptParent.WorldPosition or PromptParent:IsA("BasePart") and PromptParent.Position or Openable:GetPivot().Position
+    local Spots, was_seen = g.Auto_Farm_Find_Spots(prompt_position, 5.5, g.Auto_Farm_Loot_Ignore_List(Openable))
+    if #Spots == 0 then return was_seen and "OwnerWatching" or "NoDrawerSpot" end
+    for _, spot_position in ipairs(Spots) do
+        if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return "OwnerWatching" end
+        if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
+        task.wait(g.Auto_Farm_Settle_Time())
+        if Openable:GetAttribute("OpenState") ~= "Open" then
+            OpenPrompt.Enabled = true
+            fireproximityprompt(OpenPrompt)
+        end
+        local start_time = os.clock()
+        while os.clock() - start_time < 1.2 do
+            if Openable:GetAttribute("OpenState") == "Open" then
+                task.wait(0.4)
+                return "Open"
+            end
+            task.wait(0.05)
+        end
+    end
+    return "DrawerStayedShut"
+end
+
+g.Auto_Farm_Fail_Costs = {
+    OwnerWatching = 1,
+    HandsFull = 0,
+    CarryOccupied = 0,
+    SackFull = 0,
+    ToolbarFull = 0,
+    Locked = 13,
+    NoPromptSupport = 25,
+    UnknownNode = 25,
+    AlreadyClaimed = 25,
+    UnknownItem = 25,
+    ItemMismatch = 25,
+    AlreadyHeld = 25
+}
+
+g.Auto_Farm_Add_Fail = function(node_id, reason)
+    local fail_cost = g.Auto_Farm_Fail_Costs[reason] or 5
+    g.Auto_Farm_Fail_Points[node_id] = (g.Auto_Farm_Fail_Points[node_id] or 0) + fail_cost
+end
+
+g.Auto_Farm_Gave_Up = function(node_id) return (g.Auto_Farm_Fail_Points[node_id] or 0) >= 25 end
+g.Auto_Farm_Skip_Loot = function(node_id, seconds, reason)
+    g.Auto_Farm_Add_Fail(node_id, reason)
+    g.Auto_Farm_Skip[node_id] = os.clock() + seconds
+    g.Auto_Farm_Skip_Reasons[node_id] = reason
+    g.Auto_Farm_Note(reason)
+    return reason
+end
+
+g.Auto_Farm_Categories = {
+    Sack = true,
+    TwoHanded = true,
+    Tool = true,
+    Objective = true
+}
+
+g.Auto_Farm_Next_Loot = function()
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder or not LootFolder:IsA("Folder") then return nil end
+    local Best_Item, best_value = nil, -1
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local NodeId = Container:GetAttribute("SourceNode")
+        local ItemId = Container:GetAttribute("ItemId")
+        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] and not g.Auto_Farm_Is_Skipped(NodeId) and not g.Auto_Farm_Gave_Up(NodeId) and g.Can_Lift_Item(ItemId) then
+            local item_value = tonumber(Container:GetAttribute("Value")) or 0
+            if item_value > best_value and g.Get_Item_Position(Container) then
+                Best_Item, best_value = Container, item_value
+            end
+        end
+    end
+    return Best_Item
+end
+
+g.Auto_Farm_Wait_Texts = {
+    NoStandingSpot = "no open spot to stand",
+    OwnerWatching = "an owner can see it",
+    Guarded = "lasers in the way",
+    Locked = "locked drawer",
+    NoDrawerSpot = "no open spot by the drawer",
+    DrawerStayedShut = "drawer won't open",
+    ThroughWall = "wall in the way",
+    OutOfRange = "too far away",
+    HandsFull = "hands full",
+    CarryOccupied = "hands full",
+    ToolbarFull = "toolbar full"
+}
+
+g.Auto_Farm_Wait_Message = function()
+    local LootFolder = g.Find_Client_Loose_Loot_Folder_WS()
+    if not LootFolder or not LootFolder:IsA("Folder") then return "Waiting for the loot to load.", 1, 0, 0 end
+    local Reason_Counts, Parts = {}, {}
+    local waiting_count, heavy_count, lowest_needed, soonest_retry = 0, 0, math.huge, math.huge
+    local gave_up_count, seen_value = 0, 0
+    for _, Container in ipairs(LootFolder:GetChildren()) do
+        local NodeId = Container:GetAttribute("SourceNode")
+        local ItemId = Container:GetAttribute("ItemId")
+        if NodeId ~= nil and ItemId ~= nil and g.Auto_Farm_Categories[Container:GetAttribute("Category")] then
+            local can_lift, needed_level = g.Can_Lift_Item(ItemId)
+            seen_value += tonumber(Container:GetAttribute("Value")) or 0
+            if not can_lift then
+                heavy_count += 1
+                lowest_needed = math.min(lowest_needed, needed_level)
+            elseif g.Auto_Farm_Gave_Up(NodeId) then
+                gave_up_count += 1
+            else
+                local wait_text = g.Auto_Farm_Wait_Texts[g.Auto_Farm_Skip_Reasons[NodeId]] or "pickup didn't work"
+                waiting_count += 1
+                Reason_Counts[wait_text] = (Reason_Counts[wait_text] or 0) + 1
+                soonest_retry = math.min(soonest_retry, g.Auto_Farm_Skip[NodeId] or 0)
+            end
+        end
+    end
+    for wait_text, count in pairs(Reason_Counts) do table.insert(Parts, count .. " " .. wait_text) end
+    if heavy_count > 0 then table.insert(Parts, heavy_count .. " too heavy, needs Strength " .. lowest_needed) end
+    if gave_up_count > 0 then table.insert(Parts, gave_up_count .. " it couldn't reach") end
+    local left_count = heavy_count + gave_up_count
+    if #Parts == 0 then return "Everything's collected.", waiting_count, left_count, seen_value end
+    local message = "Items left: " .. table.concat(Parts, ", ") .. "."
+    if waiting_count > 0 then message ..= " Trying again in " .. math.max(math.ceil(soonest_retry - os.clock()), 1) .. "s." end
+    return message, waiting_count, left_count, seen_value
+end
+
+g.Auto_Farm_Dead_Rejects = {
+    UnknownNode = true,
+    AlreadyClaimed = true,
+    UnknownItem = true,
+    ItemMismatch = true,
+    AlreadyHeld = true
+}
+
+g.Auto_Farm_Collect = function(Container)
+    local RequestPickup = g.Find_Request_Pickup_Remote_Event()
+    if not RequestPickup or not RequestPickup:IsA("RemoteEvent") then return "NoRemote" end
+    local LootFolder = Container.Parent
+    local NodeId = Container:GetAttribute("SourceNode")
+    local ItemId = Container:GetAttribute("ItemId")
+    local Openable = g.Find_Loot_Openable(NodeId)
+    if Openable then
+        local open_result = g.Auto_Farm_Open(Openable)
+        if open_result == "OwnerWatching" then return g.Auto_Farm_Skip_Loot(NodeId, 5, open_result) end
+        if open_result ~= "Open" then return g.Auto_Farm_Skip_Loot(NodeId, 45, open_result) end
+    end
+
+    local item_position = g.Get_Item_Position(Container)
+    if Container.Parent ~= LootFolder or not item_position then return "Collected" end
+    local Spots, was_seen = g.Auto_Farm_Find_Spots(item_position, 12, g.Auto_Farm_Loot_Ignore_List(Openable))
+    if #Spots == 0 then
+        if was_seen then return g.Auto_Farm_Skip_Loot(NodeId, 5, "OwnerWatching") end
+        return g.Auto_Farm_Skip_Loot(NodeId, 15, "NoStandingSpot")
+    end
+
+    local last_reason = "NoReply"
+    for _, spot_position in ipairs(Spots) do
+        if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return g.Auto_Farm_Skip_Loot(NodeId, 5, "OwnerWatching") end
+        if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
+        task.wait(g.Auto_Farm_Settle_Time())
+        g.Auto_Farm_Last_Reject = nil
+        RequestPickup:FireServer({
+            nodeId = NodeId,
+            itemId = ItemId
+        })
+
+        local start_time = os.clock()
+        local reject_reason = "NoReply"
+        while os.clock() - start_time < 1.5 and Container.Parent == LootFolder do
+            local Reject = g.Auto_Farm_Last_Reject
+            if Reject and Reject.nodeId == NodeId then
+                reject_reason = tostring(Reject.reason)
+                break
+            end
+            task.wait(0.05)
+        end
+        if Container.Parent ~= LootFolder then
+            g.Auto_Farm_Note("Collected")
+            return "Collected"
+        end
+        if reject_reason == "SackFull" or reject_reason == "ToolbarFull" then return g.Auto_Farm_Skip_Loot(NodeId, 5, reject_reason) end
+        if reject_reason == "HandsFull" or reject_reason == "CarryOccupied" then return g.Auto_Farm_Skip_Loot(NodeId, 5, reject_reason) end
+        local heavy_level = tonumber(reject_reason:match("^TooHeavy(%d+)$"))
+        if heavy_level then
+            g.Auto_Farm_Heavy_Rejects[ItemId] = heavy_level
+            return g.Auto_Farm_Skip_Loot(NodeId, 5, reject_reason)
+        end
+        if reject_reason == "Guarded" then return g.Auto_Farm_Skip_Loot(NodeId, 10, reject_reason) end
+        if g.Auto_Farm_Dead_Rejects[reject_reason] then return g.Auto_Farm_Skip_Loot(NodeId, 60, reject_reason) end
+        last_reason = reject_reason
+        g.Auto_Farm_Note(reject_reason)
+        task.wait(0.35)
+    end
+    g.Auto_Farm_Add_Fail(NodeId, last_reason)
+    g.Auto_Farm_Skip[NodeId] = os.clock() + 30
+    g.Auto_Farm_Skip_Reasons[NodeId] = last_reason
+    return "Failed"
+end
+
+g.Get_Bank_Position = function()
+    local PadModel = g.Find_Glow_Spawn_Pad_WS()
+    local PadHitbox = PadModel and PadModel:FindFirstChild("Hitbox")
+    local SpawnGlow = PadModel and PadModel:FindFirstChild("Glow")
+    local BankPart = PadHitbox or SpawnGlow
+    if not BankPart or not BankPart:IsA("BasePart") then return nil end
+    local floor_height = SpawnGlow and SpawnGlow:IsA("BasePart") and SpawnGlow.Position.Y or BankPart.Position.Y - BankPart.Size.Y / 2
+    return Vector3.new(BankPart.Position.X, floor_height + 3.5, BankPart.Position.Z)
+end
+
+g.Auto_Farm_Go_To_Van = function()
+    local bank_position = g.Get_Bank_Position()
+    if not bank_position then return false end
+    local char_position = g.Get_Character_Position()
+    if not char_position or (char_position - bank_position).Magnitude > 5 then return g.Auto_Farm_Move_To(bank_position) end
+    return true
+end
+
+g.Auto_Farm_Bank = function()
+    local start_time = os.clock()
+    while g.Auto_Farm_Running() and os.clock() - start_time < 25 do
+        if Workspace:GetAttribute("HousePhase") ~= "House" then return false end
+        if not g.Auto_Farm_Go_To_Van() then return false end
+        task.wait(0.75)
+        local used_slots, _, held_count = g.Get_Sack_Slots()
+        if used_slots == 0 and speaker:GetAttribute("VanUnloading") ~= true and speaker:GetAttribute("CarryingHeavy") ~= true then
+            if held_count <= g.Auto_Farm_Stuck_Held then return true end
+            if os.clock() - start_time > 12 then
+                g.Auto_Farm_Stuck_Held = held_count
+                g.notify("Warning", "The van didn't take " .. held_count .. " item(s) from your toolbar.", 5)
+                return true
+            end
+        end
+        if os.clock() - start_time > 3 then g.Auto_Farm_Status("Waiting for the van to take your loot.") end
+    end
+    return false
+end
+
+g.Auto_Farm_Reset_House = function()
+    g.Auto_Farm_Skip = {}
+    g.Auto_Farm_Skip_Reasons = {}
+    g.Auto_Farm_Fail_Points = {}
+    g.Auto_Farm_Stuck_Held = 0
+    g.Auto_Farm_Clear_Since = nil
+    g.Auto_Farm_Rechecked = false
+    g.Auto_Farm_Leave_After = 0
+end
+
+g.Auto_Farm_Is_Leaving = function()
+    return speaker:GetAttribute("Extracted") == true or speaker:GetAttribute("LeftByVan") ~= nil or speaker:GetAttribute("ExtractEndsAt") ~= nil
+end
+
+g.Auto_Farm_Leave_House = function()
+    local wait_message, waiting_count, left_count, seen_value = g.Auto_Farm_Wait_Message()
+    if waiting_count > 0 then
+        g.Auto_Farm_Clear_Since = nil
+        g.Auto_Farm_Status(wait_message)
+        return
+    end
+    if not g.Auto_Farm_Rechecked then
+        g.Auto_Farm_Rechecked = true
+        g.Auto_Farm_Skip = {}
+        g.Auto_Farm_Skip_Reasons = {}
+        for node_id, fail_points in pairs(g.Auto_Farm_Fail_Points) do
+            g.Auto_Farm_Fail_Points[node_id] = math.min(fail_points, 14)
+        end
+        g.Auto_Farm_Status("Re-checking the house for anything missed.")
+        return
+    end
+    if not getgenv().Auto_Leave_House then
+        g.Auto_Farm_Status(wait_message .. " Auto Leave House is off.")
+        return
+    end
+
+    local total_value = tonumber(Workspace:GetAttribute("HouseLootTotal")) or 0
+    local remaining_value = tonumber(Workspace:GetAttribute("HouseLootRemaining")) or 0
+    local banked_value = tonumber(speaker:GetAttribute("HeistBanked")) or 0
+    if total_value > 0 and remaining_value >= total_value or total_value <= 0 and banked_value <= 0 then
+        g.Auto_Farm_Clear_Since = nil
+        g.Auto_Farm_Status("Waiting for the loot to load.")
+        return
+    end
+    if Workspace:GetAttribute("VanLeaveNeedsClear") == true and speaker:GetAttribute("HeistCleared") ~= true then
+        local owed_value = (tonumber(speaker:GetAttribute("HeistTarget")) or 0) - banked_value
+        if owed_value > 0 then
+            g.Auto_Farm_Status("The van won't leave until you've robbed $" .. math.ceil(owed_value) .. " more.")
+            return
+        end
+    end
+
+    g.Auto_Farm_Clear_Since = g.Auto_Farm_Clear_Since or os.clock()
+    local check_time = remaining_value > seen_value and 20 or 4
+    if os.clock() - g.Auto_Farm_Clear_Since < check_time or os.clock() < g.Auto_Farm_Leave_After then
+        g.Auto_Farm_Status("Checking the house one last time before leaving.")
+        return
+    end
+    local ExtractRequest = g.Find_Remote_In_RS("van", "vanextractrequest")
+    local leave_position = g.Get_Van_Start_Position()
+    if not ExtractRequest or not leave_position then
+        g.Auto_Farm_Leave_After = os.clock() + 30
+        g.notify("Error", "The van's leave button was not found.", 5)
+        return
+    end
+
+    if not g.Auto_Farm_Move_To(leave_position) then return end
+    task.wait(g.Auto_Farm_Settle_Time())
+    if Workspace:GetAttribute("HousePhase") ~= "House" or not getgenv().Auto_Leave_House then return end
+    g.notify("Success", left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.", 5)
+    ExtractRequest:FireServer("Button")
+    local start_time = os.clock()
+    while g.Auto_Farm_Running() and os.clock() - start_time < 8 do
+        if Workspace:GetAttribute("HousePhase") ~= "House" or g.Auto_Farm_Is_Leaving() then return end
+        task.wait(0.1)
+    end
+    g.Auto_Farm_Leave_After = os.clock() + 10
+    g.notify("Warning", "The van didn't leave, trying again soon.", 5)
+end
+
+g.Auto_Farm_House_Step = function()
+    g.Auto_Farm_Lot_Idle_Since = nil
+    if g.Auto_Farm_Is_Leaving() then
+        g.Auto_Farm_Status("Heading to the hideout.")
+        task.wait(0.5)
+        return
+    end
+    local house_epoch = Workspace:GetAttribute("HouseEpoch")
+    if house_epoch ~= g.Auto_Farm_House_Epoch then
+        g.Auto_Farm_House_Epoch = house_epoch
+        g.Auto_Farm_Reset_House()
+    end
+    if g.Auto_Farm_Is_Alerted() then
+        g.Auto_Farm_Go_To_Van()
+        g.Auto_Farm_Status("Someone noticed you. Waiting at the van until they calm down.")
+        task.wait(0.5)
+        return
+    end
+    if speaker:GetAttribute("CarryingHeavy") == true then
+        g.Auto_Farm_Bank()
+        return
+    end
+
+    local used_slots, max_slots, held_count = g.Get_Sack_Slots()
+    if not used_slots then
+        g.Auto_Farm_Go_To_Van()
+        g.Auto_Farm_Status("Waiting for the game to send your sack.")
+        task.wait(1)
+        return
+    end
+    g.Auto_Farm_Stuck_Held = math.min(g.Auto_Farm_Stuck_Held, held_count)
+    local Next_Item = g.Auto_Farm_Next_Loot()
+    if not Next_Item and used_slots == 0 and held_count <= g.Auto_Farm_Stuck_Held then
+        g.Auto_Farm_Go_To_Van()
+        g.Auto_Farm_Leave_House()
+        task.wait(1)
+        return
+    end
+    g.Auto_Farm_Clear_Since = nil
+    if used_slots >= max_slots or not Next_Item then
+        g.Auto_Farm_Bank()
+        return
+    end
+    local is_two_handed = Next_Item:GetAttribute("Category") == "TwoHanded"
+    local collect_result = g.Auto_Farm_Collect(Next_Item)
+    if collect_result == "SackFull" and used_slots > 0 or collect_result == "ToolbarFull" and held_count > g.Auto_Farm_Stuck_Held then
+        g.Auto_Farm_Bank()
+    elseif collect_result == "ToolbarFull" then
+        g.Auto_Farm_Fail_Points[Next_Item:GetAttribute("SourceNode")] = 25
+    end
+    if collect_result == "Collected" and is_two_handed then
+        local start_time = os.clock()
+        while speaker:GetAttribute("CarryingHeavy") ~= true and os.clock() - start_time < 1 do task.wait(0.05) end
+        g.Auto_Farm_Bank()
+    end
+end
+
+g.Find_Sell_Lift_WS = function()
+    local HideoutLot = g.Get_HideOut_Lot_Model_WS()
+    local ArtFolder = HideoutLot and HideoutLot:FindFirstChild("Art")
+    local SellYard = ArtFolder and ArtFolder:FindFirstChild("SellYard")
+    return SellYard and SellYard:FindFirstChild("SellLift") or nil
+end
+
+g.Find_Sell_Lever_Prompt = function()
+    local SellLift = g.Find_Sell_Lift_WS()
+    local LeverModel = SellLift and SellLift:FindFirstChild("Lever")
+    local LeverPrompt = LeverModel and LeverModel:FindFirstChild("SellLeverPrompt", true)
+    if not LeverPrompt or not LeverPrompt:IsA("ProximityPrompt") or not LeverPrompt.Parent:IsA("BasePart") then return nil end
+    return LeverPrompt
+end
+
+g.Get_Sell_Position = function()
+    local SellLift = g.Find_Sell_Lift_WS()
+    local LeverPrompt = g.Find_Sell_Lever_Prompt()
+    if not SellLift or not LeverPrompt then return nil end
+    local lift_position = SellLift:GetPivot().Position
+    local lever_position = LeverPrompt.Parent.Position
+    return Vector3.new((lift_position.X + lever_position.X) / 2, lever_position.Y, lever_position.Z + 2.5)
+end
+
+g.Auto_Farm_Next_Piece = function()
+    for _, Piece in ipairs(CollectionService:GetTagged("LotUnloadProp")) do
+        if Piece:IsA("Model") and Piece:IsDescendantOf(Workspace) and Piece:GetAttribute("LotShelfSlot") == nil and not g.Auto_Farm_Is_Skipped(Piece) then
+            return Piece
+        end
+    end
+    return nil
+end
+
+g.Get_Piece_Position = function(Piece)
+    for _, v in ipairs(Piece:GetDescendants()) do
+        if v:IsA("BasePart") and v:GetAttribute("LotUnloadAnchor") == true then return v.Position end
+    end
+    return g.Get_Item_Position(Piece)
+end
+
+g.Auto_Farm_Wait_For_Carry = function(should_carry, time_out)
+    local start_time = os.clock()
+    while g.Auto_Farm_Running() and os.clock() - start_time < time_out do
+        if (speaker:GetAttribute("LotCarry") ~= nil) == should_carry then return true end
+        task.wait(0.05)
+    end
+    return (speaker:GetAttribute("LotCarry") ~= nil) == should_carry
+end
+
+getgenv().Auto_Start_Next_Robbery = true
+g.Auto_Farm_Lot_Idle_Since = nil
+g.Auto_Farm_Start_After = 0
+g.Get_Van_Start_Position = function()
+    local SpawnModel = Workspace:FindFirstChild("Spawn")
+    local VanModel = SpawnModel and SpawnModel:FindFirstChild("Van")
+    local VanRoot = VanModel and VanModel:FindFirstChild("Root")
+    local ButtonPoint = VanRoot and VanRoot:FindFirstChild("RollOutButtonPoint")
+    if not ButtonPoint or not ButtonPoint:IsA("Attachment") then return nil end
+    local button_offset = VanRoot.CFrame:PointToObjectSpace(ButtonPoint.WorldPosition)
+    local stand_position = VanRoot.CFrame:PointToWorldSpace(button_offset - Vector3.new(math.sign(button_offset.X) * 3, 0, 0))
+    local Params = RaycastParams.new()
+    Params.FilterType = Enum.RaycastFilterType.Exclude
+    Params.RespectCanCollide = true
+    Params.FilterDescendantsInstances = {speaker.Character}
+    local FloorHit = Workspace:Raycast(stand_position, Vector3.new(0, -10, 0), Params)
+    return FloorHit and FloorHit.Position + Vector3.new(0, 3.1, 0) or stand_position
+end
+
+g.Auto_Farm_Has_Unsold = function()
+    for _, Piece in ipairs(CollectionService:GetTagged("LotUnloadProp")) do
+        if Piece:IsDescendantOf(Workspace) and Piece:GetAttribute("LotShelfSlot") == nil then return true end
+    end
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player:GetAttribute("LotCarry") ~= nil then return true end
+    end
+    return false
+end
+
+g.Auto_Farm_Start_Next = function()
+    if not getgenv().Auto_Start_Next_Robbery then
+        g.Auto_Farm_Status("Everything's sold. Auto Start Next Robbery is off.")
+        task.wait(0.5)
+        return
+    end
+    if g.Auto_Farm_Has_Unsold() then
+        g.Auto_Farm_Lot_Idle_Since = nil
+        g.Auto_Farm_Status("Something in the van hasn't sold, so the next robbery is on hold.")
+        task.wait(0.5)
+        return
+    end
+
+    g.Auto_Farm_Lot_Idle_Since = g.Auto_Farm_Lot_Idle_Since or os.clock()
+    if os.clock() - g.Auto_Farm_Lot_Idle_Since < 8 or os.clock() < g.Auto_Farm_Start_After then
+        g.Auto_Farm_Status("Everything's sold. Waiting to start the next robbery.")
+        task.wait(0.5)
+        return
+    end
+    local LotAction = g.Find_Remote_In_RS("party", "requestlotaction")
+    local start_position = g.Get_Van_Start_Position()
+    if not LotAction or not start_position then
+        g.Auto_Farm_Start_After = os.clock() + 30
+        g.notify("Error", "The van's start button was not found.", 5)
+        return
+    end
+
+    if not g.Auto_Farm_Move_To(start_position) then task.wait(1); return end
+    task.wait(g.Auto_Farm_Settle_Time())
+    if Workspace:GetAttribute("HousePhase") ~= "Hideout" or not getgenv().Auto_Start_Next_Robbery then return end
+    LotAction:FireServer("Start", "Lever")
+    local start_time = os.clock()
+    while g.Auto_Farm_Running() and os.clock() - start_time < 12 do
+        if Workspace:GetAttribute("HousePhase") ~= "Hideout" then return end
+        g.Auto_Farm_Status("Waiting for the next robbery to start.")
+        task.wait(0.25)
+    end
+    if Workspace:GetAttribute("LotStartPending") ~= true then g.notify("Warning", "The next robbery didn't start, trying again soon.", 5) end
+    g.Auto_Farm_Start_After = os.clock() + 15
+end
+
+g.Auto_Farm_Hideout_Step = function()
+    local LotGrab = g.Find_Remote_In_RS("party", "lotgrab")
+    local sell_position = g.Get_Sell_Position()
+    if not LotGrab or not sell_position then
+        g.Auto_Farm_Status("Waiting for the hideout to load.")
+        task.wait(1)
+        return
+    end
+    if speaker:GetAttribute("LotCarry") ~= nil then
+        g.Auto_Farm_Move_To(sell_position)
+        task.wait(0.25)
+        LotGrab:FireServer("Sell")
+        if not g.Auto_Farm_Wait_For_Carry(false, 2) then task.wait(1) end
+        return
+    end
+
+    local Piece = g.Auto_Farm_Next_Piece()
+    if Piece then
+        local piece_position = g.Get_Piece_Position(Piece)
+        if piece_position and g.Auto_Farm_Move_To(piece_position + Vector3.new(0, 3, 0)) then
+            task.wait(0.25)
+            LotGrab:FireServer("Grab", Piece)
+            if g.Auto_Farm_Wait_For_Carry(true, 1.5) then return end
+        end
+        g.Auto_Farm_Skip[Piece] = os.clock() + 10
+        return
+    end
+
+    if (tonumber(Workspace:GetAttribute("LotBinUnits")) or 0) <= 0 then g.Auto_Farm_Start_Next(); return end
+    local LeverPrompt = g.Find_Sell_Lever_Prompt()
+    g.Auto_Farm_Move_To(sell_position)
+    task.wait(0.5)
+    if LeverPrompt and LeverPrompt.Enabled and fireproximityprompt and typeof(fireproximityprompt) == "function" then fireproximityprompt(LeverPrompt) end
+    g.Auto_Farm_Start_After = os.clock() + 16
+    task.wait(1.5)
+end
+
+g.Auto_Sack_Cycle = function(state)
+    if state ~= true and state ~= false then return end
+    if state == getgenv().Auto_Sack_Cycle_Toggled then return end
+    if state then
+        local PickupRejected = g.Find_Remote_In_RS("inventory", "pickuprejected")
+        if not g.Find_Request_Pickup_Remote_Event() then
+            g.notify("Error", "RemoteEvent: RequestPickup was not found.", 3)
+            return
+        end
+
+        if not g.Find_Inventory_Snapshot_Remote_Function() then
+            g.notify("Error", "RemoteFunction: RequestInventorySnapshot was not found.", 3)
+            return
+        end
+
+        getgenv().Auto_Sack_Cycle_Toggled = true
+        g.Auto_Farm_Reset_House()
+        g.Auto_Farm_Lot_Idle_Since = nil
+        g.Auto_Farm_Start_After = 0
+        g.Auto_Farm_Status_After = 0
+        getgenv().Auto_Farm_Reject_Counts = {}
+        if PickupRejected then
+            g.Auto_Farm_Reject_Conn = PickupRejected.OnClientEvent:Connect(function(Payload)
+                if typeof(Payload) == "table" then g.Auto_Farm_Last_Reject = Payload end
+            end)
+        end
+
+        g.Auto_Sack_Cycle_Thread = task.spawn(function()
+            while g.Auto_Farm_Running() do
+                local house_phase = Workspace:GetAttribute("HousePhase")
+                local ok, err = true, nil
+                if house_phase == "House" then
+                    ok, err = pcall(g.Auto_Farm_House_Step)
+                elseif house_phase == "Hideout" then
+                    ok, err = pcall(g.Auto_Farm_Hideout_Step)
+                else
+                    g.Auto_Farm_Status("Waiting for the next house.")
+                    task.wait(1)
+                end
+                if not ok then
+                    warn("Auto Farm: " .. tostring(err))
+                    task.wait(1)
+                end
+                task.wait(0.1)
+            end
+        end)
+    else
+        getgenv().Auto_Sack_Cycle_Toggled = false
+        if g.Auto_Sack_Cycle_Thread then
+            pcall(task.cancel, g.Auto_Sack_Cycle_Thread)
+            g.Auto_Sack_Cycle_Thread = nil
+        end
+        if g.Auto_Farm_Reject_Conn then
+            g.Auto_Farm_Reject_Conn:Disconnect()
+            g.Auto_Farm_Reject_Conn = nil
+        end
+    end
+end
+
 if getgenv().Auto_Collect_Toggled then getgenv().Auto_Collect_Toggled = false end
 g.Auto_Collect = function(state, max_distance)
     if state ~= true and state ~= false then return end
@@ -1482,13 +2332,45 @@ Callback = function(value)
     g.Item_ESP(value)
 end,})
 
---[[CollectSection:Toggle({
+CollectSection:Toggle({
 Name = "Auto Farm",
 Flag = "AutoSackCycleToggleUI",
 Default = false,
 Callback = function(value)
     g.Auto_Sack_Cycle(value)
-end,})--]]
+end,})
+
+CollectSection:Toggle({
+Name = "Auto Leave House",
+Flag = "AutoLeaveHouseToggleUI",
+Default = true,
+Callback = function(value)
+    getgenv().Auto_Leave_House = value
+end,})
+
+CollectSection:Toggle({
+Name = "Auto Start Next Robbery",
+Flag = "AutoStartNextRobberyToggleUI",
+Default = true,
+Callback = function(value)
+    getgenv().Auto_Start_Next_Robbery = value
+end,})
+
+CollectSection:Toggle({
+Name = "Auto Skip Cutscenes",
+Flag = "AutoSkipCutscenesToggleUI",
+Default = false,
+Callback = function(value)
+    g.Auto_Skip_Cutscenes(value)
+end,})
+
+CollectSection:Toggle({
+Name = "Auto Close Newspaper",
+Flag = "AutoCloseNewspaperToggleUI",
+Default = false,
+Callback = function(value)
+    g.Auto_Close_Newspaper(value)
+end,})
 
 CollectSection:Toggle({
 Name = "Auto Collect (FE)",
@@ -1570,6 +2452,9 @@ end,})
 
 --Midnight:Watermark("Flames Hub | Where creativity, innovation and quality is the default.")
 UISection:Button():Add("Destroy UI", function()
+    g.Auto_Sack_Cycle(false)
+    g.Auto_Skip_Cutscenes(false)
+    g.Auto_Close_Newspaper(false)
     pcall(function() Midnight:Unload() end)
     getgenv().Sneaky_Thief_Script_Hub_Executed = false
     wait(0.1)
