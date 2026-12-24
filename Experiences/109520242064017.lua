@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.4.9"
+local Raw_Version = "V1.5.0"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1861,14 +1861,14 @@ g.Auto_Farm_Press_Leave = function(leave_message)
     g.notify("Warning", "The van didn't leave, trying again soon.", 5)
 end
 
-g.Auto_Farm_Leave_House = function()
+g.Auto_Farm_Leave_House = function(noticed_message)
     local wait_message, waiting_count, left_count, seen_value = g.Auto_Farm_Wait_Message()
     if waiting_count > 0 then
         g.Auto_Farm_Clear_Since = nil
         g.Auto_Farm_Status(wait_message)
         return
     end
-    if not g.Auto_Farm_Rechecked then
+    if not g.Auto_Farm_Rechecked and not noticed_message then
         g.Auto_Farm_Rechecked = true
         g.Auto_Farm_Skip = {}
         g.Auto_Farm_Skip_Reasons = {}
@@ -1901,11 +1901,18 @@ g.Auto_Farm_Leave_House = function()
 
     g.Auto_Farm_Clear_Since = g.Auto_Farm_Clear_Since or os.clock()
     local check_time = remaining_value > seen_value and 20 or 4
+    if noticed_message then check_time = remaining_value > seen_value and 4 or 0 end
     if os.clock() - g.Auto_Farm_Clear_Since < check_time or os.clock() < g.Auto_Farm_Leave_After then
         g.Auto_Farm_Status("Checking the house one last time before leaving.")
         return
     end
-    g.Auto_Farm_Press_Leave(left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.")
+    g.Auto_Farm_Press_Leave(noticed_message or left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.")
+end
+
+g.Auto_Farm_Has_All_Loot = function()
+    if g.Auto_Farm_Next_Loot() then return false end
+    local _, waiting_count = g.Auto_Farm_Wait_Message()
+    return waiting_count == 0
 end
 
 g.Auto_Farm_Handle_Alert = function()
@@ -1927,6 +1934,18 @@ g.Auto_Farm_Handle_Alert = function()
     end
     local cops_searching = (tonumber(Workspace:GetAttribute("PoliceSearchLeft")) or 0) > 0
     if not is_alerted and not cops_searching then return false end
+    if getgenv().Auto_Leave_House and os.clock() >= g.Auto_Farm_Leave_After and g.Auto_Farm_Has_All_Loot() then
+        local used_slots, _, held_count = g.Get_Sack_Slots()
+        if used_slots and (used_slots > 0 or held_count > g.Auto_Farm_Stuck_Held or speaker:GetAttribute("CarryingHeavy") == true) then
+            g.Auto_Farm_Status("Someone noticed you. Banking the last of your loot.")
+            if not g.Auto_Farm_Bank() then return true end
+        else
+            g.Auto_Farm_Hide()
+        end
+        if used_slots then g.Auto_Farm_Leave_House("Someone noticed you and the loot's all in. Leaving for the hideout.") end
+        task.wait(0.25)
+        return true
+    end
     g.Auto_Farm_Hide()
     g.Auto_Farm_Status(cops_searching and "The cops are searching. Hiding until they leave." or "Someone noticed you. Hiding until they calm down.")
     task.wait(0.25)
