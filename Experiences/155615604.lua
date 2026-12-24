@@ -33,7 +33,7 @@ else
     g.http_get = function(url) return http_game(game, url) end
 end
 wait(0.1)
-local Raw_Version = "V2.2.4"
+local Raw_Version = "V2.2.5"
 g.Script_Version = tostring(Raw_Version).."-PrisonLife"
 local StarterGui = cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")
 local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or game:GetService("StarterPlayer")
@@ -1330,6 +1330,7 @@ g.silent_aim_mode = "Mouse"
 g.silent_aim_wallbang_on = false
 g.silent_aim_team_blacklist_on = false
 g.silent_aim_team_blacklist = {Inmates = false, Criminals = false, Guards = false}
+g.silent_aim_ignore_friends = false
 g.silent_aim_autofire_on = false
 g.silent_aim_autofire_rate = 60
 g.silent_aim_autofire_ignore_tased = false
@@ -1366,9 +1367,29 @@ local function get_mouse_position()
     return UserInputService:GetMouseLocation()
 end
 
+g.killaura_friend_cache = {}
+g.Killaura_Is_Friend = function(Target_Player)
+    local friend_id = Target_Player.UserId
+    local Cached_Result = g.killaura_friend_cache[friend_id]
+    if Cached_Result ~= nil then return Cached_Result end
+
+    g.killaura_friend_cache[friend_id] = true
+    task.spawn(function()
+        local Check_Ok, is_friend = pcall(speaker.IsFriendsWith, speaker, friend_id)
+        if Check_Ok then
+            g.killaura_friend_cache[friend_id] = is_friend
+        else
+            task.wait(5)
+            g.killaura_friend_cache[friend_id] = nil
+        end
+    end)
+    return true
+end
+
 local function is_valid_target(Player)
     if g.silent_aim_team_check and Player.Team and speaker.Team and Player.Team == speaker.Team then return false end
     if g.silent_aim_team_blacklist_on and Player.Team and g.silent_aim_team_blacklist[Player.Team.Name] then return false end
+    if g.silent_aim_ignore_friends and g.Killaura_Is_Friend(Player) then return false end
     local char = Player.Character
     if char and char:FindFirstChildWhichIsA("ForceField") then return false end
     if g.is_hostile and g.is_hostile(Player) then return true end
@@ -2055,7 +2076,6 @@ g.killaura_wall_check = false
 g.killaura_require_mouse = false
 g.killaura_face_target = false
 g.killaura_ignore_friends = false
-g.killaura_friend_cache = {}
 g.killaura_show_target = false
 g.killaura_box_color = Color3.fromHSV(0, 1, 1)
 g.killaura_box_transparency = 0.5
@@ -2159,24 +2179,6 @@ end
 local function Is_Behind_Wall(origin, Target_Root, Target_Char)
     local hit_result = Workspace:Raycast(origin, Target_Root.Position - origin, Wall_Raycast_Params)
     return hit_result ~= nil and hit_result.Instance ~= nil and not hit_result.Instance:IsDescendantOf(Target_Char)
-end
-
-g.Killaura_Is_Friend = function(Target_Player)
-    local friend_id = Target_Player.UserId
-    local Cached_Result = g.killaura_friend_cache[friend_id]
-    if Cached_Result ~= nil then return Cached_Result end
-
-    g.killaura_friend_cache[friend_id] = true
-    task.spawn(function()
-        local Check_Ok, is_friend = pcall(speaker.IsFriendsWith, speaker, friend_id)
-        if Check_Ok then
-            g.killaura_friend_cache[friend_id] = is_friend
-        else
-            task.wait(5)
-            g.killaura_friend_cache[friend_id] = nil
-        end
-    end)
-    return true
 end
 
 local function Get_Targets(Self_Root)
@@ -4589,6 +4591,15 @@ for _, team in ipairs({"Inmates", "Criminals", "Guards"}) do
         g.silent_aim_team_blacklist[team] = state
     end,}, "Silent_Aim_Blacklist_" .. team .. "_Toggle_UI")
 end
+
+g.create_ui_element("Toggle", Home_Section, {
+Name = "Silent Aim Ignore Friends",
+Default = g.silent_aim_ignore_friends,
+Flag = "Silent_Aim_Ignore_Friends_Toggle_UI",
+Callback = function(state)
+    table.clear(g.killaura_friend_cache)
+    g.silent_aim_ignore_friends = state
+end,}, "Silent_Aim_Ignore_Friends_Toggle_UI")
 
 g.create_ui_element("Toggle", Home_Section, {
 Name = "Silent Aim AutoFire",
