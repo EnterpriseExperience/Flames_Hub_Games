@@ -95,7 +95,7 @@ local StarterPlayer = cloneref and cloneref(game:GetService("StarterPlayer")) or
 local CollectionService = cloneref and cloneref(game:GetService("CollectionService")) or game:GetService("CollectionService")
 local service_cache = {} :: {[string]: any}
 local get_gc_func = getconnections or get_signal_conns
-local Raw_Version = "V1.4.8"
+local Raw_Version = "V1.4.9"
 g.Script_Version = Raw_Version .. "-" .. HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 8)
 local function easy_wrapper(s)
     local service_map = {
@@ -1268,6 +1268,9 @@ g.Auto_Farm_Clear_Since = nil
 g.Auto_Farm_Rechecked = false
 g.Auto_Farm_Leave_After = 0
 g.Auto_Farm_House_Epoch = nil
+g.Auto_Farm_Hide_Point = nil
+g.Auto_Farm_Cops_Epoch = nil
+g.Auto_Farm_Start_Stars = 0
 getgenv().Auto_Leave_House = true
 getgenv().Auto_Farm_Reject_Counts = {}
 g.Auto_Farm_Running = function() return getgenv().Auto_Sack_Cycle_Toggled == true end
@@ -1419,6 +1422,7 @@ g.Auto_Farm_Alert_Reactions = {
     Searching = true,
     Alert = true,
     Calling = true,
+    Embarrassed = true,
     Angry = true
 }
 
@@ -1503,6 +1507,63 @@ g.Auto_Farm_Find_Spots = function(target_position, max_reach, Sight_Ignore_List)
     return Spots, was_seen
 end
 
+g.Auto_Farm_Hide = function()
+    local bank_position = g.Get_Bank_Position()
+    if not bank_position then return false end
+    local char_position = g.Get_Character_Position()
+    local hide_position = g.Auto_Farm_Hide_Point
+    if char_position and hide_position and (char_position - hide_position).Magnitude <= 6 and not g.Auto_Farm_Is_Seen_At(char_position) then return true end
+    hide_position = not g.Auto_Farm_Is_Seen_At(bank_position) and bank_position or nil
+    if not hide_position then
+        local SpawnModel = Workspace:FindFirstChild("Spawn")
+        local VanModel = SpawnModel and SpawnModel:FindFirstChild("Van")
+        local VanRoot = VanModel and VanModel:FindFirstChild("Root")
+        local Centers = {bank_position}
+        if VanRoot and VanRoot:IsA("BasePart") then table.insert(Centers, VanRoot.Position) end
+        for _, center_position in ipairs(Centers) do
+            local Spots = g.Auto_Farm_Find_Spots(center_position, 12, {speaker.Character, SpawnModel})
+            if #Spots > 0 then
+                hide_position = Spots[1]
+                break
+            end
+        end
+    end
+    g.Auto_Farm_Hide_Point = hide_position or bank_position
+    return g.Auto_Farm_Move_To(g.Auto_Farm_Hide_Point)
+end
+
+g.Auto_Farm_Watch_Wait = function(seconds, Is_Finished)
+    local start_time = os.clock()
+    while os.clock() - start_time < seconds do
+        if Is_Finished and Is_Finished() then return "Finished" end
+        local char_position = g.Get_Character_Position()
+        if g.Auto_Farm_Is_Alerted() or char_position and g.Auto_Farm_Is_Seen_At(char_position) then
+            g.Auto_Farm_Hide()
+            return "Seen"
+        end
+        task.wait(0.05)
+    end
+    return "TimedOut"
+end
+
+g.Auto_Farm_Cops_Called = function()
+    local house_epoch = Workspace:GetAttribute("HouseEpoch") or 0
+    if g.Auto_Farm_Cops_Epoch == house_epoch then return true end
+    local wanted_stars = tonumber(Workspace:GetAttribute("WantedStars")) or 0
+    g.Auto_Farm_Start_Stars = math.min(g.Auto_Farm_Start_Stars, wanted_stars)
+    local was_called = wanted_stars > g.Auto_Farm_Start_Stars or (tonumber(Workspace:GetAttribute("PoliceSearchLeft")) or 0) > 0
+    if not was_called then
+        for _, Npc in ipairs(g.Auto_Farm_Get_Watchers()) do
+            if Npc:GetAttribute("NpcReaction") == "Calling" then
+                was_called = true
+                break
+            end
+        end
+    end
+    if was_called then g.Auto_Farm_Cops_Epoch = house_epoch end
+    return was_called
+end
+
 g.Find_Loot_Openable = function(node_id)
     for _, LootNode in ipairs(CollectionService:GetTagged("LooseLootNode")) do
         if LootNode:GetAttribute("LootNodeId") == node_id then
@@ -1530,25 +1591,22 @@ g.Auto_Farm_Open = function(Openable)
     for _, spot_position in ipairs(Spots) do
         if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return "OwnerWatching" end
         if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
-        task.wait(g.Auto_Farm_Settle_Time())
+        if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return "TurnedAround" end
         if Openable:GetAttribute("OpenState") ~= "Open" then
             OpenPrompt.Enabled = true
             fireproximityprompt(OpenPrompt)
         end
-        local start_time = os.clock()
-        while os.clock() - start_time < 1.2 do
-            if Openable:GetAttribute("OpenState") == "Open" then
-                task.wait(0.4)
-                return "Open"
-            end
-            task.wait(0.05)
-        end
+        local open_result = g.Auto_Farm_Watch_Wait(1.2, function() return Openable:GetAttribute("OpenState") == "Open" end)
+        if open_result == "Finished" then open_result = g.Auto_Farm_Watch_Wait(0.4) == "Seen" and "Seen" or "Open" end
+        if open_result == "Seen" then return "TurnedAround" end
+        if open_result == "Open" then return "Open" end
     end
     return "DrawerStayedShut"
 end
 
 g.Auto_Farm_Fail_Costs = {
     OwnerWatching = 1,
+    TurnedAround = 2,
     HandsFull = 0,
     CarryOccupied = 0,
     SackFull = 0,
@@ -1603,6 +1661,7 @@ end
 g.Auto_Farm_Wait_Texts = {
     NoStandingSpot = "no open spot to stand",
     OwnerWatching = "an owner can see it",
+    TurnedAround = "someone looked over",
     Guarded = "lasers in the way",
     Locked = "locked drawer",
     NoDrawerSpot = "no open spot by the drawer",
@@ -1667,6 +1726,7 @@ g.Auto_Farm_Collect = function(Container)
     if Openable then
         local open_result = g.Auto_Farm_Open(Openable)
         if open_result == "OwnerWatching" then return g.Auto_Farm_Skip_Loot(NodeId, 5, open_result) end
+        if open_result == "TurnedAround" then return g.Auto_Farm_Skip_Loot(NodeId, 10, open_result) end
         if open_result ~= "Open" then return g.Auto_Farm_Skip_Loot(NodeId, 45, open_result) end
     end
 
@@ -1682,27 +1742,28 @@ g.Auto_Farm_Collect = function(Container)
     for _, spot_position in ipairs(Spots) do
         if g.Auto_Farm_Is_Alerted() or g.Auto_Farm_Is_Seen_At(spot_position) then return g.Auto_Farm_Skip_Loot(NodeId, 5, "OwnerWatching") end
         if not g.Auto_Farm_Move_To(spot_position) then return "NoCharacter" end
-        task.wait(g.Auto_Farm_Settle_Time())
+        if g.Auto_Farm_Watch_Wait(g.Auto_Farm_Settle_Time()) == "Seen" then return g.Auto_Farm_Skip_Loot(NodeId, 10, "TurnedAround") end
         g.Auto_Farm_Last_Reject = nil
         RequestPickup:FireServer({
             nodeId = NodeId,
             itemId = ItemId
         })
 
-        local start_time = os.clock()
         local reject_reason = "NoReply"
-        while os.clock() - start_time < 1.5 and Container.Parent == LootFolder do
+        local wait_result = g.Auto_Farm_Watch_Wait(1.5, function()
             local Reject = g.Auto_Farm_Last_Reject
-            if Reject and Reject.nodeId == NodeId then
-                reject_reason = tostring(Reject.reason)
-                break
-            end
-            task.wait(0.05)
+            if Reject and Reject.nodeId == NodeId then reject_reason = tostring(Reject.reason) end
+            return Container.Parent ~= LootFolder or reject_reason ~= "NoReply"
+        end)
+        if wait_result == "Seen" and Container.Parent == LootFolder then
+            local start_time = os.clock()
+            while Container.Parent == LootFolder and os.clock() - start_time < 0.5 do task.wait(0.05) end
         end
         if Container.Parent ~= LootFolder then
             g.Auto_Farm_Note("Collected")
             return "Collected"
         end
+        if wait_result == "Seen" then return g.Auto_Farm_Skip_Loot(NodeId, 10, "TurnedAround") end
         if reject_reason == "SackFull" or reject_reason == "ToolbarFull" then return g.Auto_Farm_Skip_Loot(NodeId, 5, reject_reason) end
         if reject_reason == "HandsFull" or reject_reason == "CarryOccupied" then return g.Auto_Farm_Skip_Loot(NodeId, 5, reject_reason) end
         local heavy_level = tonumber(reject_reason:match("^TooHeavy(%d+)$"))
@@ -1714,7 +1775,7 @@ g.Auto_Farm_Collect = function(Container)
         if g.Auto_Farm_Dead_Rejects[reject_reason] then return g.Auto_Farm_Skip_Loot(NodeId, 60, reject_reason) end
         last_reason = reject_reason
         g.Auto_Farm_Note(reject_reason)
-        task.wait(0.35)
+        if g.Auto_Farm_Watch_Wait(0.35) == "Seen" then return g.Auto_Farm_Skip_Loot(NodeId, 10, "TurnedAround") end
     end
     g.Auto_Farm_Add_Fail(NodeId, last_reason)
     g.Auto_Farm_Skip[NodeId] = os.clock() + 30
@@ -1768,10 +1829,36 @@ g.Auto_Farm_Reset_House = function()
     g.Auto_Farm_Clear_Since = nil
     g.Auto_Farm_Rechecked = false
     g.Auto_Farm_Leave_After = 0
+    g.Auto_Farm_Hide_Point = nil
+    g.Auto_Farm_Cops_Epoch = nil
+    g.Auto_Farm_Start_Stars = tonumber(Workspace:GetAttribute("WantedStars")) or 0
 end
 
 g.Auto_Farm_Is_Leaving = function()
     return speaker:GetAttribute("Extracted") == true or speaker:GetAttribute("LeftByVan") ~= nil or speaker:GetAttribute("ExtractEndsAt") ~= nil
+end
+
+g.Auto_Farm_Press_Leave = function(leave_message)
+    local ExtractRequest = g.Find_Remote_In_RS("van", "vanextractrequest")
+    local leave_position = g.Get_Van_Start_Position()
+    if not ExtractRequest or not leave_position then
+        g.Auto_Farm_Leave_After = os.clock() + 30
+        g.notify("Error", "The van's leave button was not found.", 5)
+        return
+    end
+
+    if not g.Auto_Farm_Move_To(leave_position) then return end
+    task.wait(g.Auto_Farm_Settle_Time())
+    if Workspace:GetAttribute("HousePhase") ~= "House" or not getgenv().Auto_Leave_House then return end
+    g.notify("Success", leave_message, 5)
+    ExtractRequest:FireServer("Button")
+    local start_time = os.clock()
+    while g.Auto_Farm_Running() and os.clock() - start_time < 8 do
+        if Workspace:GetAttribute("HousePhase") ~= "House" or g.Auto_Farm_Is_Leaving() then return end
+        task.wait(0.1)
+    end
+    g.Auto_Farm_Leave_After = os.clock() + 10
+    g.notify("Warning", "The van didn't leave, trying again soon.", 5)
 end
 
 g.Auto_Farm_Leave_House = function()
@@ -1818,26 +1905,32 @@ g.Auto_Farm_Leave_House = function()
         g.Auto_Farm_Status("Checking the house one last time before leaving.")
         return
     end
-    local ExtractRequest = g.Find_Remote_In_RS("van", "vanextractrequest")
-    local leave_position = g.Get_Van_Start_Position()
-    if not ExtractRequest or not leave_position then
-        g.Auto_Farm_Leave_After = os.clock() + 30
-        g.notify("Error", "The van's leave button was not found.", 5)
-        return
-    end
+    g.Auto_Farm_Press_Leave(left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.")
+end
 
-    if not g.Auto_Farm_Move_To(leave_position) then return end
-    task.wait(g.Auto_Farm_Settle_Time())
-    if Workspace:GetAttribute("HousePhase") ~= "House" or not getgenv().Auto_Leave_House then return end
-    g.notify("Success", left_count > 0 and wait_message .. " Leaving for the hideout." or "Everything's collected. Leaving for the hideout.", 5)
-    ExtractRequest:FireServer("Button")
-    local start_time = os.clock()
-    while g.Auto_Farm_Running() and os.clock() - start_time < 8 do
-        if Workspace:GetAttribute("HousePhase") ~= "House" or g.Auto_Farm_Is_Leaving() then return end
-        task.wait(0.1)
+g.Auto_Farm_Handle_Alert = function()
+    local is_alerted = g.Auto_Farm_Is_Alerted()
+    local cops_called = g.Auto_Farm_Cops_Called()
+    if not is_alerted and not cops_called then return false end
+    local can_leave = speaker:GetAttribute("HeistCleared") == true
+    if cops_called and can_leave and getgenv().Auto_Leave_House then
+        if os.clock() >= g.Auto_Farm_Leave_After then
+            g.Auto_Farm_Status("The cops were called. Banking your loot and leaving.")
+            g.Auto_Farm_Bank()
+            if Workspace:GetAttribute("HousePhase") == "House" and g.Auto_Farm_Running() then g.Auto_Farm_Press_Leave("The cops were called. Leaving for the hideout.") end
+            return true
+        end
+        g.Auto_Farm_Hide()
+        g.Auto_Farm_Status("The cops were called. Hiding until the van can leave.")
+        task.wait(0.25)
+        return true
     end
-    g.Auto_Farm_Leave_After = os.clock() + 10
-    g.notify("Warning", "The van didn't leave, trying again soon.", 5)
+    local cops_searching = (tonumber(Workspace:GetAttribute("PoliceSearchLeft")) or 0) > 0
+    if not is_alerted and not cops_searching then return false end
+    g.Auto_Farm_Hide()
+    g.Auto_Farm_Status(cops_searching and "The cops are searching. Hiding until they leave." or "Someone noticed you. Hiding until they calm down.")
+    task.wait(0.25)
+    return true
 end
 
 g.Auto_Farm_House_Step = function()
@@ -1852,12 +1945,7 @@ g.Auto_Farm_House_Step = function()
         g.Auto_Farm_House_Epoch = house_epoch
         g.Auto_Farm_Reset_House()
     end
-    if g.Auto_Farm_Is_Alerted() then
-        g.Auto_Farm_Go_To_Van()
-        g.Auto_Farm_Status("Someone noticed you. Waiting at the van until they calm down.")
-        task.wait(0.5)
-        return
-    end
+    if g.Auto_Farm_Handle_Alert() then return end
     if speaker:GetAttribute("CarryingHeavy") == true then
         g.Auto_Farm_Bank()
         return
@@ -1873,7 +1961,7 @@ g.Auto_Farm_House_Step = function()
     g.Auto_Farm_Stuck_Held = math.min(g.Auto_Farm_Stuck_Held, held_count)
     local Next_Item = g.Auto_Farm_Next_Loot()
     if not Next_Item and used_slots == 0 and held_count <= g.Auto_Farm_Stuck_Held then
-        g.Auto_Farm_Go_To_Van()
+        g.Auto_Farm_Hide()
         g.Auto_Farm_Leave_House()
         task.wait(1)
         return
